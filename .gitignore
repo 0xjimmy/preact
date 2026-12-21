@@ -1,0 +1,13 @@
+node_modules
+dist
+.turbo
+.DS_Store
+*.local
+coverage
+apps/demo/dist
+examples/*/dist
+packages/*/dist
+tmp
+reference/
+
+dist-ssr

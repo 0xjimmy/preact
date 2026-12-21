@@ -1,0 +1,617 @@
+# Porting work checklist
+
+Live reference snapshot checked with Browse on 2026-12-08. Reference clone: `c666d3c`. The checks record evidence, not estimates.
+
+- [x] Confirm the live catalogs contain 66 components and 21 AI Elements.
+- [x] Keep one shared Vite server at http://localhost:5173/.
+- [x] Use a shared component catalog for sidebar, search and prerendering. Use shared preset tokens for Create and CLI output. Use registry source items for CLI and Manual install.
+
+Use the [rules](./porting.md) and the [review guide](./visual-review.md). Open a row before implementation. List source dependencies separately from showcase dependencies. Add a new row for a reusable dependency that has no row. After a dependency changes, clear each affected check and add a nested **Reverify** item with the reason. Close the parent only when all applicable checks pass. Do not publish placeholder pages.
+
+See the [route parity checklist](./experience-parity.md) for the landing, Typeset, Create, and Blocks route and component tree.
+
+## Site pages
+
+- [ ] Landing and shell
+  - [x] Browse verified keyboard search, focus and route selection.
+  - [x] Compare Home side by side in Browse at desktop and mobile sizes. Hero and first desktop card grid positions match.
+  - [x] Verify the first interactive cards, mobile panning and lack of page overflow.
+  - [x] Match the desktop header height and left sidebar divider geometry with Browse.
+  - [x] Match the five 348px columns and 40px gaps at 2200px in Browse.
+  - [ ] Reverify the rendering and behavior of all sample cards.
+- [ ] Docs
+  - [x] Routes exist for Introduction, Installation, Config, Package Imports, Dark Mode, Monorepo, JavaScript and RTL.
+  - [x] Use the shared Docs Article, Card Link, Alert, Steps, Package Manager Tabs and Code Block on Installation.
+  - [x] Verify package-manager selection, Vite navigation and anchor highlighting in Browse.
+  - [x] Verify install selection, Manual sources, and short versus long showcase source at 390px in Browse.
+  - [x] Remove the extra right gap from package-manager labels and check equal padding in Browse.
+  - [x] Verify that the Installation page fits a 390px viewport and selects npm with Enter.
+  - [ ] Reverify these checks when Tabs or Code Block changes.
+  - [ ] Match additional editorial copy and sections where the upstream version uses Preact-compatible behavior.
+- [ ] Types
+  - [x] Route exists for public props, signals, theme config and registry types.
+  - [ ] Compare the documented types with the installed public API.
+- [ ] CLI and registry
+  - [ ] CLI commands, registry, directory and applicable schema docs.
+- [ ] Theming
+  - [x] Verify the writable theme signal applies Dark, Light and System across tabs.
+  - [ ] Reverify cross-tab behavior if the signal, site entry point or CSS dark variant changes.
+  - [ ] Semantic CSS tokens and light, dark and system modes.
+- [ ] Create
+  - [x] Local editor route exists.
+  - [x] Verify the CLI applies Create preset CSS and document attributes in a fresh fixture without duplicate rules.
+  - [ ] Compare the installed preset rendered in a clean app with Create.
+  - [x] Match the visible Create panel geometry side by side at desktop and mobile widths, with the known viewport scrollbar difference.
+  - [x] Verify preview switching, locks, shuffle, import and export in Browse.
+  - [x] Verify the mobile preview starts at y=60 and measures 358×609. The 358×143 settings strip starts at y=685.
+  - [ ] Compare the remaining Create sample cards and font choices. Keep Lucide fixed.
+- [ ] Typeset
+  - [x] Verify locks, shuffle, undo, fixture selection, mobile Get Code and standalone preview.
+  - [ ] Reverify the mode toggle after theme changes.
+  - [ ] Editor, docs, typography controls and CSS export.
+  - [x] Share lock rows and select styles with Create. Verify a Typeset lock in Browse.
+  - [ ] Share the remaining editor panel and preview controls with Create. Reverify both editors at desktop and mobile sizes.
+- [ ] Blocks
+  - [x] Featured gallery, file tree and preview exist.
+  - [x] Compare the live route inventory and add the Featured, Sidebar, Login and Sign-up pages.
+  - [ ] Dashboard 01
+    - [x] Add the Preact layout and installer item. The Chart work remains deferred.
+    - Source dependencies: Sidebar, Badge, Button, Card, Chart, Separator, and Table.
+    - [ ] Compare remaining dashboard layout and controls with the reference.
+  - [ ] Sidebar 01–08
+    - [x] Add all eight variants and installer identities.
+    - Source dependencies: Sidebar, Button, Dropdown Menu and Typography.
+    - [ ] Compare each desktop and mobile layout.
+  - [ ] Sidebar 09–16
+    - [x] Add all eight variants and installer identities.
+    - Source dependencies: Sidebar, File Tree, Calendar, Dialog, Input, Popover and Typography.
+    - [ ] Compare each desktop and mobile layout.
+  - [ ] Login 01–05 and Sign-up 01–05
+    - [x] Add ten variants and installer identities.
+    - Source dependencies: Auth Form, Button, Card, Field, Input and Separator.
+    - [ ] Compare the variants against the live layout and check their native form behavior.
+  - [x] Use Block Preview with File Tree and Code Block for the source view.
+  - [x] Add the standalone preview routes for all 27 blocks.
+  - [ ] Reverify the new viewer controls and layouts after Tabs, File Tree, or Code Block changes.
+- [ ] AI Elements index
+  - [x] Local index lists real AI demo routes and loads shared installation.
+  - [x] All 21 routes and installer identities exist.
+  - [ ] Compare remaining example details and mobile behavior with the reference.
+- [ ] Reusable docs UI
+  - [x] Verify the View Code fade animates out in Alert and hands focus to the code.
+  - [x] Verify Alert Manual installation shows dependency source files.
+  - [x] Publish Preview, Installation Tabs, Package Manager Tabs and Steps in the Documentation Controls installer item and demo.
+  - [x] Extract Docs Article, Page Actions, Table of Contents, Navigation Bar, Preset Control, Portfolio Preview and Device Pairing. Add showcase routes and installer entries.
+  - [x] Use Card Link for Installation choices and demonstrate it on the Card page.
+  - [x] Verify Markdown opens in the shared Dialog and Escape closes it.
+  - [x] Verify that the last clicked right-rail anchor stays bold at the page bottom.
+  - [x] Check the wide Installation header and sidebar gradient divider against the reference. The title and divider positions match, and the setup card positions are within 2px vertically.
+  - [ ] Reverify installer steps, manual source, copy actions and keyboard focus after shared Docs Controls changes.
+  - [x] Browse verified short code fits its content and long code scrolls at 360px.
+- [ ] Charts gallery **Deferred.** Preserve the existing Chart component.
+  - [x] Inventory the live gallery. All 68 examples across seven sections need local gallery entries.
+    - [ ] Area (10). Add stacking, percentage stacking, curve options, gradients, axes, and interactive examples.
+    - [ ] Bar (10). Add horizontal, stacked, negative, active, and custom label examples.
+    - [ ] Line (10). Add curve options, custom dots and labels, and interactive examples.
+    - [ ] Pie and Donut (11). Add slice layouts, labels, legends, active states, and interaction.
+    - [ ] Radar (12). Add radial grids, axis labels, series overlays, and point markers.
+    - [ ] Radial (6). Add gauges, center labels, and stacked arcs.
+    - [ ] Tooltips (9). Add a shared tooltip with pointer and keyboard access, formatters, and indicators.
+  - [ ] Correct the existing SVG renderer before adding examples. Align bar labels with their groups, render negative bars, handle non-finite values, and fix the RTL area fill.
+  - [ ] Add shared scales, axes, legends, and accessible data details. Keep the public Chart API compatible and add no charting dependency.
+  - [ ] Add the gallery routes, code previews, and copy controls. Verify chart changes in Dashboard 01, Home, and Create.
+
+## Verification passes
+
+- [x] Reuse native choice styling across Checkbox, Radio Group, and Questionnaire. Verify that Questionnaire retains an answer after Next and Previous.
+- [x] Compare Dialog, Drawer, and Sheet motion with the live reference. Browse measured intermediate panel and backdrop opacity during entry and exit. Escape returned focus to the trigger.
+- [x] Verify Popover and Tooltip render above a clipped preview at 390 px. Use the top layer and viewport-aware placement in the library.
+- [ ] Reverify Date Picker, Create, Typeset, and nested overlays after changes to top-layer placement or modal motion.
+
+- [x] Inspect the current heading structure on all 87 live standard and AI detail routes with Browse.
+- [x] Build and verify 120 primary prerendered routes, including 66 standard components and 21 AI Elements. Check for duplicate heading IDs.
+- [x] Copy and typecheck 124 public installer items in a clean ES2022 fixture.
+- [x] Browser-smoke all 86 in-scope detail routes at 390px, excluding deferred Chart work. All rendered a heading and fit the viewport before the last shell changes.
+- [ ] Repeat responsive and interaction checks after changes to each listed dependency.
+- [ ] Finish exact visual comparisons for secondary variants and alternate viewport sizes. Route and installer checks do not establish pixel parity.
+  - Treat upstream migration notes and framework or AI provider integrations as deliberate exclusions.
+  - Keep the local Typography component page and link to the separate Typeset docs.
+  - Keep Charts gallery work deferred. The header links to the existing Chart component page.
+
+## Standard components
+
+- [ ] [Accordion](https://ui.shadcn.com/docs/components/base/accordion)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [x] Browse measured intermediate heights for open and close and native state returned to the start.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Alert](https://ui.shadcn.com/docs/components/base/alert)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Alert Dialog](https://ui.shadcn.com/docs/components/base/alert-dialog)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: dialog, button.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Aspect Ratio](https://ui.shadcn.com/docs/components/base/aspect-ratio)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Showcase dependencies: image asset.
+  - [x] Verify the dimensions of the 16:9, 1:1 and 9:16 examples.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Attachment](https://ui.shadcn.com/docs/components/base/attachment)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, scroll-fade, shimmer.
+  - Showcase dependencies: Button, Spinner, Dialog, Scroll Fade and Shimmer.
+  - [x] Browse verified preview, image load, cancellation and keyboard dismissal.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Avatar](https://ui.shadcn.com/docs/components/base/avatar)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Badge](https://ui.shadcn.com/docs/components/base/badge)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Breadcrumb](https://ui.shadcn.com/docs/components/base/breadcrumb)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Bubble](https://ui.shadcn.com/docs/components/base/bubble)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Showcase dependencies: Button, Collapsible, Tooltip, Popover and Toast.
+  - [x] Browse verified reactions, disclosure and popover.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Button](https://ui.shadcn.com/docs/components/base/button)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Button Group](https://ui.shadcn.com/docs/components/base/button-group)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: separator.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Calendar](https://ui.shadcn.com/docs/components/base/calendar)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, native-select.
+  - Showcase dependencies: Button, Date Picker, Field and Input.
+  - [x] Browse verified keyboard date selection and month navigation.
+  - [x] Compare calendar geometry in Browse at 390, 2560 and 4000 pixels. The local grid is 196×202.39px inside a 214×264.39px calendar; date buttons and month controls are 28×28px. Their positions match the live reference.
+  - [x] Verify two-click range selection with Browse clicks. Verify both endpoints cross the other endpoint with synthetic pointer events.
+  - [ ] Reverify Date Picker and sidebar calendar examples after range pointer handling changes.
+  - [ ] Verify a trusted mouse or touch drag. Browse's drag helper sends HTML drag-and-drop events, and locator drag timed out before the pointer handler ran.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Card](https://ui.shadcn.com/docs/components/base/card)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Carousel](https://ui.shadcn.com/docs/components/base/carousel)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button.
+  - Showcase dependencies: Card and its content.
+  - [x] Browse advanced to slide two using the Next button.
+  - [x] Compare the main, Sizes, Spacing, Orientation, and RTL examples with the live reference. Check local sizing at 390 and 2560 pixels.
+  - [x] Check that pointer events move the horizontal, vertical, and RTL viewports. Check keyboard direction and loop wrap.
+  - [x] Match main example geometry and arrows in Browse at 390 and 4000 pixels. The viewport is 192×224px on small screens and 320×352px on wide screens; arrows are 28×28px at the same x positions as the reference.
+  - [x] Verify Next and Previous wrap to the correct slides. Next uses the 420ms ease-in-out scroll animation.
+  - [x] Verify one held pointer sequence advances through five slides in both directions. Verify both directions in RTL. These checks dispatch pointer events in Browse; the tool's drag helper sends HTML drag-and-drop events.
+  - [ ] Reverify Sizes, Spacing, Orientation and RTL after loop recycling changes.
+  - [ ] Verify a trusted mouse drag and touch swipe in the browser. Browse's drag helper does not send pointer events, and locator drag timed out before the pointer handler ran.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Chart](https://ui.shadcn.com/docs/components/base/chart) **Deferred.**
+- [ ] [Checkbox](https://ui.shadcn.com/docs/components/base/checkbox)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Code Block](https://ui.shadcn.com/docs/components/base/code-block)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Collapsible](https://ui.shadcn.com/docs/components/base/collapsible)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Combobox](https://ui.shadcn.com/docs/components/base/combobox)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, input-group.
+  - Showcase dependencies: Field and Input Group.
+  - [x] Browse verified input focus, filtering, keyboard selection, removal and Escape.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Command](https://ui.shadcn.com/docs/components/base/command)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: dialog.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Context Menu](https://ui.shadcn.com/docs/components/base/context-menu)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: dropdown-menu.
+  - Showcase dependencies: Button and Dropdown Menu primitives.
+  - [x] Browse verified right-click, Shift+F10, submenu, disabled skip, checkbox and Escape.
+  - [x] Check that the menu opens in a clipped card inside a modal. Escape closes only the menu and returns focus to the card.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Data Table](https://ui.shadcn.com/docs/components/base/data-table)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, checkbox, table.
+  - Showcase dependencies: Badge, Checkbox, Input and Label.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Date Picker](https://ui.shadcn.com/docs/components/base/date-picker)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, calendar, popover.
+  - Showcase dependencies: Field, Input, Input Group, Popover and Calendar.
+  - [x] Browse verified open, selected day focus, selection and close.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Dialog](https://ui.shadcn.com/docs/components/base/dialog)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button.
+  - Showcase dependencies: Input, Field, Field Group, Native Select, Code Block, and Preview.
+  - [x] Compare the profile and Share dialogs with the live Base examples. Check the local examples at widths of 390 and 1440 pixels.
+  - [x] Check that the scroll region moves independently of the footer, the no-close example has no close button, and dismissing a dialog returns focus to its trigger.
+  - [ ] Recheck motion and the layouts of other components that use Dialog after changes to the shared styles.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Direction](https://ui.shadcn.com/docs/components/base/direction)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Showcase dependencies: Card and Native Select.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Drawer](https://ui.shadcn.com/docs/components/base/drawer)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button.
+  - Showcase dependencies: Button, Progress, Field, Input and Dialog.
+  - [x] Browse verified nested Escape, focus return and snap-point keyboard behavior.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Dropdown Menu](https://ui.shadcn.com/docs/components/base/dropdown-menu)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: anchored-layer.
+  - Showcase dependencies: Dialog, Card, Select, and Context Menu.
+  - [x] Check that menu and submenu items remain clickable outside a clipped card inside a modal at 390 pixels.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Empty](https://ui.shadcn.com/docs/components/base/empty)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Field](https://ui.shadcn.com/docs/components/base/field)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Hover Card](https://ui.shadcn.com/docs/components/base/hover-card)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Input](https://ui.shadcn.com/docs/components/base/input)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Input Group](https://ui.shadcn.com/docs/components/base/input-group)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Input OTP](https://ui.shadcn.com/docs/components/base/input-otp)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [x] Browse verified typing, formatted paste and native FormData.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Item](https://ui.shadcn.com/docs/components/base/item)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: separator.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Kbd](https://ui.shadcn.com/docs/components/base/kbd)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Showcase dependencies: button, tooltip, input-group, button-group.
+  - [x] Verify keyboard focus resolves the tooltip.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Label](https://ui.shadcn.com/docs/components/base/label)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Marker](https://ui.shadcn.com/docs/components/base/marker)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Showcase dependencies: Spinner, Toast and Shimmer.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Menubar](https://ui.shadcn.com/docs/components/base/menubar)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: dropdown-menu.
+  - Showcase dependencies: Dropdown Menu primitives.
+  - [x] Browse verified ArrowDown, ArrowRight, Escape and focus return.
+  - [x] Check the top-layer panel at 390 pixels.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Message](https://ui.shadcn.com/docs/components/base/message)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Showcase dependencies: Avatar, Bubble, Marker, Attachment, Button and Shimmer.
+  - [x] Browse verified local feedback and retry.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Message Scroller](https://ui.shadcn.com/docs/components/base/message-scroller)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, scroll-fade.
+  - Showcase dependencies: Message, Bubble, Marker and Button.
+  - [x] Browse verified auto-scroll and preserved reading position when prepending messages.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Native Select](https://ui.shadcn.com/docs/components/base/native-select)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Navigation Menu](https://ui.shadcn.com/docs/components/base/navigation-menu)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Showcase dependencies: Local navigation links.
+  - Source dependencies: anchored-layer.
+  - [x] Check that the open panel stays within the viewport at 390 pixels.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Pagination](https://ui.shadcn.com/docs/components/base/pagination)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Popover](https://ui.shadcn.com/docs/components/base/popover)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Progress](https://ui.shadcn.com/docs/components/base/progress)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Questionnaire](https://ui.shadcn.com/docs/components/base/questionnaire)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, kbd.
+  - Showcase dependencies: Card, Dialog, Button and Input.
+  - [x] Browse verified validation, shortcuts and native FormData.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Radio Group](https://ui.shadcn.com/docs/components/base/radio-group)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Resizable](https://ui.shadcn.com/docs/components/base/resizable)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [x] Browse verified pointer, keyboard and RTL resize.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Scroll Area](https://ui.shadcn.com/docs/components/base/scroll-area)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [x] Browse verified keyboard scroll on both axes.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Select](https://ui.shadcn.com/docs/components/base/select)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: anchored-layer.
+  - [x] Select an option outside a clipped card inside a modal, without closing the modal.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Separator](https://ui.shadcn.com/docs/components/base/separator)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Sheet](https://ui.shadcn.com/docs/components/base/sheet)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Sidebar](https://ui.shadcn.com/docs/components/base/sidebar)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button.
+  - Showcase dependencies: Typography and navigation fixtures.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Skeleton](https://ui.shadcn.com/docs/components/base/skeleton)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: aspect-ratio, kbd, spinner.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Slider](https://ui.shadcn.com/docs/components/base/slider)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Spinner](https://ui.shadcn.com/docs/components/base/spinner)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Showcase dependencies: item, empty, button, badge, input-group.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Switch](https://ui.shadcn.com/docs/components/base/switch)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Table](https://ui.shadcn.com/docs/components/base/table)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Tabs](https://ui.shadcn.com/docs/components/base/tabs)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Textarea](https://ui.shadcn.com/docs/components/base/textarea)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Toast](https://ui.shadcn.com/docs/components/base/toast)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Sonner remains a compatibility alias.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Toggle](https://ui.shadcn.com/docs/components/base/toggle)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Toggle Group](https://ui.shadcn.com/docs/components/base/toggle-group)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: toggle.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Tooltip](https://ui.shadcn.com/docs/components/base/tooltip)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Trace](https://ui.shadcn.com/docs/components/base/trace)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: collapsible, shimmer.
+  - Showcase dependencies: Code Block, Dialog, Sheet and Shimmer.
+  - [x] Browse verified disclosure keyboard activation.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Typography](https://ui.shadcn.com/docs/components/base/typography)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Showcase dependencies: Table and Arabic text fixture.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+
+## AI Elements
+
+Use local fixtures and caller callbacks. Do not add SDKs or API wrappers.
+
+- [ ] [Chain of Thought](https://ui.shadcn.com/docs/ai-elements/base/chain-of-thought)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: ai-workflow-step.
+  - [x] Browse verified local step replay.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Chat](https://ui.shadcn.com/docs/ai-elements/base/chat)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: message-scroller, ai-message.
+  - Showcase dependencies: Prompt Input and locally generated example replies.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Checkpoint](https://ui.shadcn.com/docs/ai-elements/base/checkpoint)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: marker.
+  - Showcase dependencies: AI Message and local restore state.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Confirmation](https://ui.shadcn.com/docs/ai-elements/base/confirmation)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, card.
+  - Showcase dependencies: Button and local decision state.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Context](https://ui.shadcn.com/docs/ai-elements/base/context)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, hover-card, progress.
+  - [x] Browse verified the context percentage and token counts.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [File Tree](https://ui.shadcn.com/docs/ai-elements/base/file-tree)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button.
+  - [x] Browse verified keyboard disclosure and source file selection.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Inline Citation](https://ui.shadcn.com/docs/ai-elements/base/inline-citation)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, hover-card.
+  - [x] Browse verified focus order, Escape and a mobile viewport.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Message](https://ui.shadcn.com/docs/ai-elements/base/message)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: bubble, message.
+  - [x] Browse verified local feedback and retry.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Model Selector](https://ui.shadcn.com/docs/ai-elements/base/model-selector)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: native-select.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Plan](https://ui.shadcn.com/docs/ai-elements/base/plan)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: ai-workflow-step.
+  - [x] Browse verified progress from zero to four steps.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Prompt Input](https://ui.shadcn.com/docs/ai-elements/base/prompt-input)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, input-group, native-select, ai-model-selector.
+  - Showcase dependencies: Model Selector and local files.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Queue](https://ui.shadcn.com/docs/ai-elements/base/queue)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: ai-workflow-step.
+  - [x] Browse verified queue transitions.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Reasoning](https://ui.shadcn.com/docs/ai-elements/base/reasoning)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: trace.
+  - [x] Browse verified local running and complete states.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Sources](https://ui.shadcn.com/docs/ai-elements/base/sources)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: trace.
+  - [x] Browse verified local replay and safe link attributes.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Stack Trace](https://ui.shadcn.com/docs/ai-elements/base/stack-trace)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: trace, code-block.
+  - Showcase dependencies: AI Terminal, Trace, Message, Bubble, Button and Code Block.
+  - [x] Browse verified internal frames and replay.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Subagent](https://ui.shadcn.com/docs/ai-elements/base/subagent)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: ai-workflow-step, badge.
+  - [x] Browse verified running and result states.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Suggestion](https://ui.shadcn.com/docs/ai-elements/base/suggestion)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: button, scroll-fade.
+  - [x] Browse verified prompt selection with pointer and Enter.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Task](https://ui.shadcn.com/docs/ai-elements/base/task)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: ai-workflow-step.
+  - [x] Browse verified local result replay.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Terminal](https://ui.shadcn.com/docs/ai-elements/base/terminal)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: trace, code-block.
+  - [x] Browse verified replay and transitive Manual installation.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Test Results](https://ui.shadcn.com/docs/ai-elements/base/test-results)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: trace, code-block.
+  - Showcase dependencies: Trace, Message, Bubble, Button and Code Block.
+  - [x] Browse verified result details and running-to-complete replay.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+- [ ] [Tool](https://ui.shadcn.com/docs/ai-elements/base/tool)
+  - [x] Local route and preview exist.
+  - [x] Installer entry exists.
+  - Source dependencies: trace, button, code-block, item, sheet.
+  - [x] Browse verified Sheet output and local approval or denial.
+  - [ ] Compare remaining docs, layout and interaction cases with the live reference.
+
+## Utilities
+
+- [ ] [Scroll Fade](https://ui.shadcn.com/docs/utils/scroll-fade)
+  - [x] Local page and installer item exist.
+  - [ ] Verify overflow, axes, edges, fallback and RTL.
+  - [ ] Verify the copied CSS and docs.
+- [ ] [Shimmer](https://ui.shadcn.com/docs/utils/shimmer)
+  - [x] Local page and installer item exist.
+  - Showcase dependencies: Marker and Spinner.
+  - [ ] Verify controls, fallback, reduced motion and RTL.
+  - [ ] Verify the copied CSS and docs.

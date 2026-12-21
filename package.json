@@ -1,0 +1,19 @@
+{
+  "name": "preact-shad-workspace",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "pnpm -r --filter './packages/**' build",
+    "dev": "pnpm --filter @preact-shad/demo dev",
+    "dev:example": "pnpm --filter @preact-shad/example-vite dev",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test",
+    "audit:composition": "node scripts/audit-composition.mjs",
+    "verify:catalog": "node scripts/verify-catalog.mjs",
+    "verify:copy": "node scripts/verify-copied-source.mjs"
+  }
+}

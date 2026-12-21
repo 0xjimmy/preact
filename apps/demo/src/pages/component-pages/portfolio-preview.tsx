@@ -1,0 +1,28 @@
+import { ContributionHistory, PayoutThreshold, PortfolioPreview, SavingsTargets } from "@preact-shad/ui";
+import type { ComponentDoc } from "../../docs/registry";
+import { Preview, SectionHeading } from "../../site/page";
+import { ComponentPageLayout } from "../component-page-layout";
+
+const code = 'import { PortfolioPreview } from "@/components/blocks/portfolio-preview";\n\n<PortfolioPreview />';
+function PortfolioExample() {
+  return <div class="@container w-full overflow-x-auto rounded-xl border" tabIndex={0} aria-label="Scrollable portfolio preview">
+    <PortfolioPreview />
+  </div>;
+}
+
+export const portfolioPreviewDoc: ComponentDoc = {
+  slug: "portfolio-preview", title: "Portfolio Preview", category: "Blocks",
+  description: "Compose interactive dashboard cards for a theme or landing preview.",
+  exportName: "PortfolioPreview", code, preview: PortfolioExample,
+};
+export function PortfolioPreviewPage() {
+  return <ComponentPageLayout slug="portfolio-preview" title="Portfolio Preview" description={portfolioPreviewDoc.description}
+    sections={["Installation", "Cards", "Usage"]} previewCode={code} preview={<PortfolioExample />}>
+    <SectionHeading id="cards">Cards</SectionHeading>
+    <Preview code={"<ContributionHistory />\n<PayoutThreshold />\n<SavingsTargets />"}>
+      <div class="grid w-full gap-4 sm:grid-cols-2"><ContributionHistory /><PayoutThreshold /><SavingsTargets /></div>
+    </Preview>
+    <SectionHeading id="usage">Usage</SectionHeading>
+    <p>Use the board to preview a theme. Use individual cards in another layout. The examples use local data.</p>
+  </ComponentPageLayout>;
+}

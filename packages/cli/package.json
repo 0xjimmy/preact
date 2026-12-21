@@ -1,0 +1,23 @@
+{
+  "name": "preact-shad",
+  "version": "0.1.0",
+  "description": "CLI for adding preact-shad components to a Preact project.",
+  "type": "module",
+  "license": "MIT",
+  "bin": {
+    "preact-shad": "./dist/index.js"
+  },
+  "files": ["dist"],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "dev": "tsc -p tsconfig.build.json --watch",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@preact-shad/ui": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "typescript": "^5.9.0"
+  }
+}

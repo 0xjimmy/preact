@@ -1,0 +1,35 @@
+{
+  "name": "@preact-shad/ui",
+  "version": "0.1.0",
+  "description": "shadcn-style UI primitives for Preact, powered by signals and native HTML.",
+  "type": "module",
+  "license": "MIT",
+  "sideEffects": [
+    "./src/styles/*.css"
+  ],
+  "exports": {
+    ".": "./src/index.ts",
+    "./lib/*": "./src/lib/*",
+    "./styles/*": "./src/styles/*",
+    "./registry": "./src/registry.ts",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "src",
+    "registry.json"
+  ],
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "peerDependencies": {
+    "preact": "^10.27.0"
+  },
+  "dependencies": {
+    "@preact/signals": "^2.0.0",
+    "lucide-preact": "^1.88.0"
+  },
+  "devDependencies": {
+    "preact": "^10.27.0",
+    "typescript": "^5.9.0"
+  }
+}
