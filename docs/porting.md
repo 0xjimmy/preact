@@ -1,6 +1,6 @@
 # Porting rules
 
-Use the live [shadcn/ui site](https://ui.shadcn.com/) and the local clone at `reference/shadcn-ui` as the source for page layout, component behavior, colors, spacing, type, motion, responsive rules and examples. The live site changes. Check it before each component group and update this document when its catalog changes.
+Use the live [shadcn/ui site](https://ui.shadcn.com/) as the source for page layout, component behavior, colors, spacing, type, motion, responsive rules and examples. The live site changes. Check it before each component group and update this document when its catalog changes.
 
 The goal is to port the complete current component and AI Elements catalogs. Keep the same default examples, sections, controls, navigation and installation guidance. Remove tabs that only select another framework or primitive library, such as Base UI, React Aria and Radix. Do not add React-only hooks, API clients, form libraries or other provider integrations. Rebuild the visible UI and behavior for Preact.
 
@@ -14,11 +14,11 @@ The goal is to port the complete current component and AI Elements catalogs. Kee
 6. Use Preact hooks only for stable identity, refs and component lifecycle. Use useSignalEffect for component-scoped synchronization that depends on signals. Use ordinary Preact lifecycle hooks for setup and cleanup that do not depend on signals. Prefer a native event or API when it removes custom state and event handling.
 7. Preserve keyboard behavior, focus, disabled states, labels, roles and reduced-motion preferences. Native controls should retain their browser behavior unless the reference requires a specific interaction.
 8. Match the reference at desktop and mobile sizes. Keep CSS transitions and animations from the reference. Disable or reduce them when `prefers-reduced-motion: reduce` is set.
-9. Keep the CLI output, copied component source, docs examples and demo API in sync. Show the Preact version of each example. Show no framework or provider selector.
+9. Keep the source downloads, copied component source, docs examples and demo API in sync. Show the Preact version of each example. Show no framework or provider selector.
 
 ## Code examples and installation controls
 
-Use the shared `CodeBlock` for every displayed source snippet, terminal command, preview example, installer source file and generated config. Do not add a page-local `<pre>` layout, line counter, copy button or expand control. Use `InstallationTabs` for the page-level Command / Manual selector. Use package-manager tabs inside Command as a separate selector. These selectors must not be part of `CodeBlock`.
+Use the shared `CodeBlock` for every displayed source snippet, terminal command, preview example, installer source file and generated config. Do not add a page-local `<pre>` layout, line counter, copy button or expand control. Use `InstallationTabs` for the page-level Command / Manual selector. Use package-manager tabs when a dependency command differs by package manager. These selectors must not be part of `CodeBlock`.
 
 Set each code display option from the reference example:
 
@@ -62,7 +62,7 @@ Build the docs, demos and editors with the library. Add reusable site controls t
 
 Use the [nested work checklist](./work-map.md) to track routes, source and showcase dependencies, installation and verification. Add newly discovered reusable dependencies as work items. Start a dependent item when the parts it uses are ready. Use the [review guide](./visual-review.md) to record evidence.
 
-Include the landing, docs, CLI, Theming, Types, Typeset, Create, Blocks, components, utilities and AI Elements. Do not add external form, table or AI integrations. Keep the Charts gallery deferred. Use the existing Chart for supported plots. For unsupported plots, use a shared Skeleton, retain the available values, and record a TODO in the [composition audit](./composition-reset.md).
+Include the landing, docs, commands, Theming, Types, Typeset, Create, Blocks, components, utilities and AI Elements. Do not add external form, table or AI integrations. Keep the Charts gallery deferred. Use the existing Chart for supported plots. For unsupported plots, use a shared Skeleton, retain the available values, and record a TODO in the [composition audit](./composition-reset.md).
 
 ## Native behavior notes
 

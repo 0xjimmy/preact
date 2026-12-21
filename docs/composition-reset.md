@@ -28,7 +28,7 @@ Check a group when the dependency map is recorded and the known duplicate contro
   - Name catalog entries for the reusable part. Keep scenario names such as Invoice, Shipping, and Browser Share as headings in the demo.
 - [ ] Continue the visual and interaction checks in the [route checklist](./experience-parity.md). The source audit does not prove visual parity.
 
-Run `pnpm audit:composition` to list native widgets and direct source imports. Add `--inventory` to see the public JSX dependencies for each app module. Keep plain HTML for page layout and document content. The native controls and displays that remain belong to the Typeset article fixture. The fixture does not use the interactive UI styles it tests around.
+Run `bun scripts/audit-composition.ts` to list native widgets and direct source imports. Add `--inventory` to see the public JSX dependencies for each app module. Keep plain HTML for page layout and document content. The native controls and displays that remain belong to the Typeset article fixture. The fixture does not use the interactive UI styles it tests around.
 
 ## Chart follow-up
 

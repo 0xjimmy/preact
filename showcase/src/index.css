@@ -1,0 +1,40 @@
+@import url("https://fonts.googleapis.com/css2?family=Geist:wght@100..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Geist+Mono:wght@100..900&display=swap");
+@import "tailwindcss";
+@import "@preact-shad/ui/styles/globals.css";
+
+@source "../../ui/src";
+@source "./";
+
+html {
+  scroll-behavior: smooth;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+body {
+  min-height: 100dvh;
+}
+
+@layer components {
+  .component-doc :where([data-doc-heading] + *) {
+    margin-block-start: 0.9375rem;
+  }
+}
+
+/* Native details/summary polish used across components. */
+summary::-webkit-details-marker {
+  display: none;
+}
+

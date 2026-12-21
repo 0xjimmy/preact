@@ -4,7 +4,7 @@ Live reference snapshot checked with Browse on 2026-12-08. Reference clone: `c66
 
 - [x] Confirm the live catalogs contain 66 components and 21 AI Elements.
 - [x] Keep one shared Vite server at http://localhost:5173/.
-- [x] Use a shared component catalog for sidebar, search and prerendering. Use shared preset tokens for Create and CLI output. Use registry source items for CLI and Manual install.
+- [x] Use a shared component catalog for sidebar, search and prerendering. Use shared preset tokens for Create and CSS export. Use one source list for local copies, downloads and Manual install.
 
 Use the [rules](./porting.md) and the [review guide](./visual-review.md). Open a row before implementation. List source dependencies separately from showcase dependencies. Add a new row for a reusable dependency that has no row. After a dependency changes, clear each affected check and add a nested **Reverify** item with the reason. Close the parent only when all applicable checks pass. Do not publish placeholder pages.
 
@@ -23,23 +23,23 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - [x] Routes exist for Introduction, Installation, Config, Package Imports, Dark Mode, Monorepo, JavaScript and RTL.
   - [x] Use the shared Docs Article, Card Link, Alert, Steps, Package Manager Tabs and Code Block on Installation.
   - [x] Verify package-manager selection, Vite navigation and anchor highlighting in Browse.
-  - [x] Verify install selection, Manual sources, and short versus long showcase source at 390px in Browse.
+  - [ ] Reverify install selection, Manual sources, and short versus long showcase source at 390px after the switch to downloads.
   - [x] Remove the extra right gap from package-manager labels and check equal padding in Browse.
   - [x] Verify that the Installation page fits a 390px viewport and selects npm with Enter.
   - [ ] Reverify these checks when Tabs or Code Block changes.
   - [ ] Match additional editorial copy and sections where the upstream version uses Preact-compatible behavior.
 - [ ] Types
-  - [x] Route exists for public props, signals, theme config and registry types.
+  - [x] Route exists for public props, signals, theme config.
   - [ ] Compare the documented types with the installed public API.
-- [ ] CLI and registry
-  - [ ] CLI commands, registry, directory and applicable schema docs.
+- [ ] Downloads and registry
+  - [ ] Reverify the download links, Manual tab and directory in the browser.
 - [ ] Theming
   - [x] Verify the writable theme signal applies Dark, Light and System across tabs.
   - [ ] Reverify cross-tab behavior if the signal, site entry point or CSS dark variant changes.
   - [ ] Semantic CSS tokens and light, dark and system modes.
 - [ ] Create
   - [x] Local editor route exists.
-  - [x] Verify the CLI applies Create preset CSS and document attributes in a fresh fixture without duplicate rules.
+  - [ ] Reverify the exported CSS and HTML attributes after manual setup.
   - [ ] Compare the installed preset rendered in a clean app with Create.
   - [x] Match the visible Create panel geometry side by side at desktop and mobile widths, with the known viewport scrollbar difference.
   - [x] Verify preview switching, locks, shuffle, import and export in Browse.
@@ -79,7 +79,7 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - [ ] Compare remaining example details and mobile behavior with the reference.
 - [ ] Reusable docs UI
   - [x] Verify the View Code fade animates out in Alert and hands focus to the code.
-  - [x] Verify Alert Manual installation shows dependency source files.
+  - [ ] Reverify Alert Manual installation after the switch to generated JSON.
   - [x] Publish Preview, Installation Tabs, Package Manager Tabs and Steps in the Documentation Controls installer item and demo.
   - [x] Extract Docs Article, Page Actions, Table of Contents, Navigation Bar, Preset Control, Portfolio Preview and Device Pairing. Add showcase routes and installer entries.
   - [x] Use Card Link for Installation choices and demonstrate it on the Card page.
@@ -109,8 +109,8 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
 - [ ] Reverify Date Picker, Create, Typeset, and nested overlays after changes to top-layer placement or modal motion.
 
 - [x] Inspect the current heading structure on all 87 live standard and AI detail routes with Browse.
-- [x] Build and verify 120 primary prerendered routes, including 66 standard components and 21 AI Elements. Check for duplicate heading IDs.
-- [x] Copy and typecheck 124 public installer items in a clean ES2022 fixture.
+- [x] Build and verify 162 primary prerendered routes, including 66 standard components and 21 AI Elements. Check for duplicate heading IDs.
+- [x] Extract all 131 downloads into separate directories and typecheck the copied source in an ES2022 fixture.
 - [x] Browser-smoke all 86 in-scope detail routes at 390px, excluding deferred Chart work. All rendered a heading and fit the viewport before the last shell changes.
 - [ ] Repeat responsive and interaction checks after changes to each listed dependency.
 - [ ] Finish exact visual comparisons for secondary variants and alternate viewport sizes. Route and installer checks do not establish pixel parity.

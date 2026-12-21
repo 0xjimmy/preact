@@ -1,6 +1,6 @@
 # Landing, Typeset, Create, and Blocks parity
 
-Reference checked in Browse on 2026-12-08. Use the live pages for layout and behavior. Use the reference checkout to trace fixtures and registry entries. Keep the Preact CLI and code examples. Do not add React runtimes, external SDK integrations, or another component library.
+Reference checked in Browse on 2026-12-08. Use the live pages for layout and behavior. Use upstream source to trace fixtures and registry entries. Keep the Preact installation commands and code examples. Do not add React runtimes, external SDK integrations, or another component library.
 
 ## Independent work
 
@@ -60,7 +60,7 @@ Reference checked in Browse on 2026-12-08. Use the live pages for layout and beh
   - [x] Open the picker above both editors' scrolling settings at 390 px without page overflow.
   - [ ] Compare option search and the remaining temporary preview behavior with the reference.
   - [x] Verify the change history, Shuffle, Get Code Theme tab, and local preview navigation.
-  - [ ] Match the desktop Get Code header placement and CLI Command and Prompt modes. Check import, share URL, and copied commands in a clean app.
+  - [ ] Match the desktop Get Code header placement and theme instructions. Check import, share URL, and copied commands in a clean app.
   - [ ] Reverify both specimens when shared theme tokens, Portfolio Preview, or editor controls change.
 
 - [ ] [Blocks](/blocks) ([live](https://ui.shadcn.com/blocks))
