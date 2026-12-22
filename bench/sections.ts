@@ -34,10 +34,10 @@ export async function checkSections(view: Bun.WebView, base: URL, staticOnly: bo
   }
 
   const layouts = [];
-  for (const width of [390, 1024]) {
+  for (const width of [390, 960, 1024, 1920, 2560]) {
     for (const theme of ["light", "dark"]) {
       await viewport(view, width, theme);
-      for (const path of pages) {
+      for (const path of width === 390 || width === 1024 ? pages : ["/"]) {
         await open(path);
         const result = await evaluate(view, () => {
           const header = document.querySelector<HTMLElement>('[data-slot="site-header"]')!;
@@ -66,11 +66,26 @@ export async function checkSections(view: Bun.WebView, base: URL, staticOnly: bo
             const card = document.querySelector<HTMLElement>('[data-slot="landing-center"]')!;
             const { left, width } = card.getBoundingClientRect();
             const header = document.querySelector('[data-slot="site-header"]')!.getBoundingClientRect();
-            return { offset: Math.abs(left + width / 2 - innerWidth / 2), fade: getComputedStyle(card.parentElement!).maskImage, headerTop: header.top };
+            const feed = document.querySelector<HTMLElement>('[data-slot="landing-preview"]')!;
+            const grid = card.parentElement!;
+            const first = [...grid.children].find((item) => item.getBoundingClientRect().width)!;
+            return {
+              offset: Math.abs(left + width / 2 - innerWidth / 2),
+              edge: first.getBoundingClientRect().left,
+              width: feed.offsetWidth,
+              background: getComputedStyle(feed).backgroundImage,
+              sides: getComputedStyle(grid).maskImage,
+              bottom: getComputedStyle(feed).maskImage,
+              headerTop: header.top,
+            };
           });
           assert.ok(center.offset < 1, name);
+          assert.ok(center.edge <= 1, name + " must fill the screen");
+          assert.equal(center.width, width, name);
+          assert.equal(center.background, "none", name);
           assert.equal(center.headerTop, 0, name);
-          assert.match(center.fade, /linear-gradient/, name);
+          assert.match(center.sides, /linear-gradient/, name);
+          assert.match(center.bottom, /linear-gradient/, name);
           await capture("landing-" + width + "-" + theme);
         }
         layouts.push({ path, width, theme, pageWidth: result.width, headerWidth: result.header });

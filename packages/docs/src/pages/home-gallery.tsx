@@ -20,10 +20,10 @@ export default function HomeExamples() {
     <div
       data-slot="landing-preview"
       inert
-      class="relative mx-auto max-h-[42rem] max-w-[110rem] scroll-mt-14 overflow-clip bg-linear-to-b from-background via-muted/60 to-background [contain-intrinsic-block-size:auto_42rem] [content-visibility:auto] sm:scroll-mt-16"
+      class="max-h-[42rem] scroll-mt-14 overflow-clip [contain-intrinsic-block-size:auto_42rem] [content-visibility:auto] [mask-image:linear-gradient(to_top,transparent,black_9rem)] sm:scroll-mt-16"
     >
       <div
-        class={`grid grid-cols-[repeat(3,min(19rem,73vw))] justify-center gap-3 pt-1 [mask-image:linear-gradient(to_right,transparent,black_11%,black_89%,transparent)] lg:grid-cols-[repeat(5,21rem)] lg:gap-6 lg:[mask-image:linear-gradient(to_right,transparent,black_8%,black_92%,transparent)] ${cards}`}
+        class={`grid grid-cols-[repeat(3,minmax(min(19rem,73vw),1fr))] justify-center gap-3 pt-1 [mask-image:linear-gradient(to_right,transparent,black_11%,black_89%,transparent)] lg:grid-cols-[repeat(5,minmax(21rem,1fr))] lg:gap-6 ${cards}`}
       >
         <div class={`${column} pt-16 max-lg:hidden`}>
           <PaymentsPreview />
@@ -45,7 +45,6 @@ export default function HomeExamples() {
           <BuyInvestment />
         </div>
       </div>
-      <div class="absolute inset-x-0 bottom-0 h-36 bg-linear-to-t from-background to-transparent" />
     </div>
   );
 }

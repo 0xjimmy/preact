@@ -53,6 +53,7 @@ Each docs page must hydrate its root once. Test the first tab click, an early Ct
 Home, Tabs and Installation each have a budget of five requests for HTML, CSS, one section script and two fonts.
 Gallery, Create and Typeset also have a five-request limit. At 390 pixels, use one initial script for Home, Gallery and Create.
 Scroll the landing preview into view. Check that its cards stay inert, the middle column stays centered, the header stays visible and no extra script loads.
+At 390, 960, 1024, 1920 and 2560 pixels, check that the grid fills the screen and fades into the page at each side and at the bottom.
 Use the arrow keys and Enter in the package manager tabs. Check that the copy button stays outside the tab list. Open the date picker with Enter, change the month with Page Down, press Escape and reopen it. Check focus, month and selection.
 Each gallery card owns its preview and restart button. On first load, only the first four cards have buttons. Every card has its link.
 Scroll through the component and AI galleries. Each new button must have the correct name. Its card must keep the original link.
