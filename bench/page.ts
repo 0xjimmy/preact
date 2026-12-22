@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { browser, endpoint, evaluate, flags, metrics, results, selection, serve, unnamedControls, viewport } from "./browser";
 
-const route = selection[0] ?? "/docs/components/accordion";
+const route = selection[0] ?? "/components/accordion";
 assert(selection.length <= 1 && /^\/(?:[a-z0-9-]+\/)*[a-z0-9-]*$/.test(route), "Expected one local showcase path");
 assert(await Bun.file("packages/docs/dist/public" + route.replace(/\/$/, "") + "/index.html").exists(), "Unknown showcase route " + route);
 

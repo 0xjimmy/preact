@@ -135,7 +135,7 @@ export const traceAiDocs = [
     preview: SuggestionDemo,
     examples: () => <>
       <SectionHeading id="scrolling">Scrolling</SectionHeading>
-      <p class="pt-2 text-sm text-muted-foreground">When the suggestions do not fit, the row scrolls across the page. Add the <a class="underline" href="/docs/utils/scroll-fade">Scroll Fade</a> stylesheet to show a fade at each scroll edge.</p>
+      <p class="pt-2 text-sm text-muted-foreground">When the suggestions do not fit, the row scrolls across the page. Add the <a class="underline" href="/components/utils/scroll-fade">Scroll Fade</a> stylesheet to show a fade at each scroll edge.</p>
       <SectionHeading id="selection">Selection</SectionHeading>
       <p class="pt-2 text-sm text-muted-foreground">Use <code>onSelect</code> to handle the selected text. The component does not submit a form or make a network request.</p>
     </>,

@@ -1,8 +1,9 @@
 import { copyFileSync, cpSync, lstatSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { basename, join, resolve } from "node:path";
-import framework from "../packages/preact/package.json";
+import framework from "../packages/framework/package.json";
 import ui from "../packages/ui/package.json";
 import starter from "../packages/starter/package.json";
+import { generateRegistry } from "./registry";
 
 const out = "dist/package";
 const { devDependencies: _workspace, ...manifest } = framework;
@@ -34,11 +35,16 @@ function template() {
 }
 
 const starterFiles = template();
+generateRegistry("dist/cli/r");
+await Bun.$`bun build scripts/add.ts --target=node --outfile dist/cli/add.js`;
+copyFileSync("scripts/installer.json", "dist/cli/package.json");
+copyFileSync("LICENSE", "dist/cli/LICENSE");
+
 const cli = new Bun.Transpiler({ loader: "ts", target: "node" }).transformSync(readFileSync("scripts/cli.ts", "utf8"));
 rmSync(out, { recursive: true, force: true });
 mkdirSync(out, { recursive: true });
 for (const [source, target] of [
-  ["packages/preact/src", "src"],
+  ["packages/framework/src", "src"],
   ["packages/ui/src", "ui"],
   ["dist/cli/r", "r"],
 ] as const) {
@@ -47,7 +53,7 @@ for (const [source, target] of [
     filter(path) {
       const entry = lstatSync(path);
       if (entry.isDirectory()) return !basename(path).startsWith(".");
-      return entry.isFile() && resolve(path) !== resolve("packages/preact/src/ui.ts") && /\.(tsx?|css|mjs|mts|json)$/.test(path);
+      return entry.isFile() && resolve(path) !== resolve("packages/framework/src/ui.ts") && /\.(tsx?|css|mjs|mts|json)$/.test(path);
     },
   });
 }

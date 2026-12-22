@@ -6,7 +6,7 @@ Keep those pages on separate paths. Keep a route that needs regeneration out of 
 ## Check the clocks in Bun preview
 
 Run `bun run build` and then `bun run preview` from the repository root. Keep the same process, host and port for each request.
-Open [Caching and ISR](http://localhost:4173/docs/framework/cache). Select **Read again** in the preview. The Network tab uses the original request.
+Open [Caching and ISR](http://localhost:4173/framework/cache). Select **Read again** in the preview. The Network tab uses the original request.
 
 | Result | What to check                                                                                                                         |
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------- |

@@ -38,6 +38,7 @@ test("the component index matches the registry", () => {
 });
 
 test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/public"))("static docs, links and installation examples", () => {
+  const { installer } = JSON.parse(readFileSync("packages/docs/.generated/distribution.json", "utf8"));
   const routes = [
     "/",
     "/blocks",
@@ -48,14 +49,29 @@ test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/publi
     "/create",
     "/typeset",
     "/docs",
-    "/docs/installation",
-    "/docs/theming",
-    "/docs/types",
+    "/docs/setup",
+    "/docs/packages",
+    "/framework",
+    "/framework/getting-started",
+    "/framework/routing",
+    "/framework/rendering",
+    "/framework/islands",
+    "/framework/cache",
+    "/framework/build",
+    "/framework/deployment",
+    "/framework/api",
+    "/blocks/docs",
+    "/charts",
+    "/create/docs",
+    "/components/gallery",
+    "/components/installation",
+    "/components/theming",
+    "/components/types",
     "/typeset/docs",
-    "/docs/components",
-    "/docs/ai-elements",
-    "/docs/utils/scroll-fade",
-    "/docs/utils/shimmer",
+    "/components",
+    "/components/ai-elements",
+    "/components/utils/scroll-fade",
+    "/components/utils/shimmer",
     ...documented,
     "/preview/base/preview",
     "/preview/base/preview-02",
@@ -66,6 +82,10 @@ test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/publi
   const incomplete = [];
   assert.ok(readFileSync("packages/docs/dist/public/typeset.css", "utf8").includes(".typeset"), "Missing Typeset stylesheet.");
   const pages = new Set(routes);
+  const sidebars = new Map<string, string[]>();
+  const targets = new Map<string, Set<string>>();
+  const anchors: [string, string, string][] = [];
+  const guides = new Set(["/components/installation", "/components/theming", "/components/types", "/components/gallery", "/components/ai-elements"]);
   for (const file of new Bun.Glob("**/index.html").scanSync({ cwd: "packages/docs/dist/public" })) {
     const route = "/" + path.dirname(file);
     if (file !== "index.html") pages.add(route);
@@ -78,28 +98,43 @@ test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/publi
     }
     const html = readFileSync(file, "utf8");
     if (/\.tar\.gz|Download files|Download theme files/.test(html)) incomplete.push(`Archive link on ${route}`);
-    const detail = route.match(/^\/docs\/(components|ai-elements|utils)\/([^/]+)$/);
+    const detail = !guides.has(route) && route.match(/^\/components\/(?:(ai-elements|utils)\/)?([^/]+)$/);
     if (detail) {
       if (!documented.has(route)) incomplete.push(`Missing inventory link for ${route}`);
       const slug = detail[1] === "ai-elements" ? `ai-${detail[2]}` : detail[2];
       if (!slug || !items.has(slug)) incomplete.push(`Missing installer entry for ${route}`);
       if (!html.includes(">CLI</button>") || !html.includes(">Manual</button>")) incomplete.push(`Missing installation tabs on ${route}`);
-      for (const runner of ["bunx", "npx", "pnpx", "yarn dlx"]) {
-        if (!new RegExp(`>${runner} [^ <]+ add ${slug}</code>`).test(html)) incomplete.push(`Missing ${runner} command on ${route}`);
+      const commands = installer
+        ? ["bunx", "npx", "pnpx", "yarn dlx"].map((run) => run + " " + installer)
+        : ["bun run preact", "npx --no-install preact", "pnpm exec preact", "yarn preact"];
+      for (const run of commands) {
+        if (!html.includes(`>${run} add ${slug}</code>`)) incomplete.push(`Missing ${run} command on ${route}`);
       }
     }
-    if (route.startsWith("/docs/")) {
+    if (route === "/components/gallery" || route === "/components/ai-elements") {
+      const ai = route === "/components/ai-elements";
+      const details = [...documented].filter((path) => (ai ? path.startsWith(route + "/") : /^\/components\/[^/]+$/.test(path) && !guides.has(path)));
+      const previews = html.match(/data-slot="catalog-preview"/g) ?? [];
+      const restarts = html.match(/aria-label="Restart [^"]+ preview"/g) ?? [];
+      if (restarts.length !== details.length) incomplete.push(`Missing restart controls on ${route}`);
+      if (previews.length !== details.length) incomplete.push(`Missing previews on ${route}`);
+    }
+    targets.set(route, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]!)));
+    for (const [, href, anchor] of html.matchAll(/<a\b[^>]*\shref="(\/(?:docs|framework|components|blocks|charts|typeset|create)(?:\/[^"#?]*)?)(?:\?[^"#]*)?(?:#([^"]*))?"/g)) {
+      if (!pages.has(href!)) incomplete.push(`Broken link: ${route} → ${href}`);
+      if (anchor) anchors.push([route, href!, anchor]);
+    }
+    const root = "/" + route.split("/")[1];
+    if (["/docs", "/framework", "/components"].includes(root)) {
       if (route.includes("/base/")) incomplete.push(`Duplicate base route: ${route}`);
-      for (const [, href] of html.matchAll(/href="(\/docs[^"#?]*)/g)) {
-        if (href && !pages.has(href)) incomplete.push(`Broken docs link: ${route} → ${href}`);
-      }
-      if (route === "/docs/components" || route === "/docs/ai-elements") {
-        const details = [...pages].filter((page) => page.startsWith(route + "/"));
-        const previews = html.match(/data-slot="catalog-preview"/g) ?? [];
-        const restarts = html.match(/aria-label="Restart [^"]+ preview"/g) ?? [];
-        if (restarts.length !== details.length) incomplete.push(`Missing restart controls on ${route}`);
-        if (previews.length !== details.length) incomplete.push(`Missing previews on ${route}`);
-      }
+      const sidebar = html.match(/<aside [^>]*data-slot="site-docs-sidebar"[^>]*>([\s\S]*?)<\/aside>/)?.[1] ?? "";
+      const links = [...sidebar.matchAll(/<a [^>]*href="([^"]+)"[^>]*>/g)];
+      const hrefs = links.map((match) => match[1]!);
+      if (!sidebars.has(root)) sidebars.set(root, hrefs);
+      if (hrefs.join() !== sidebars.get(root)!.join() || new Set(hrefs).size !== hrefs.length) incomplete.push(`Inconsistent sidebar on ${route}`);
+      if (hrefs.some((href) => href !== root && !href.startsWith(root + "/"))) incomplete.push(`Mixed sidebar on ${route}`);
+      const active = links.filter(([tag]) => tag.includes('aria-current="page"'));
+      if (active.length !== 1 || active[0]![1] !== route) incomplete.push(`Wrong current page on ${route}`);
     }
     const headingIds = new Set();
     for (const [, id] of html.matchAll(/<h[2-4][^>]* id="([^"]+)"/g)) {
@@ -110,6 +145,7 @@ test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/publi
       incomplete.push(`Invalid prerendered route ${route}`);
     }
   }
+  for (const [route, href, anchor] of anchors) if (!targets.get(href)?.has(anchor)) incomplete.push(`Broken anchor: ${route} → ${href}#${anchor}`);
   assert.deepEqual(incomplete, []);
 });
 

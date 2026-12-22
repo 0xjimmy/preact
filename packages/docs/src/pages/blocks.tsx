@@ -1,17 +1,5 @@
 import { Installation } from "../site/installation";
-import {
-  BlockPreview,
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogTitle,
-  DialogTrigger,
-  Button,
-  Badge,
-  ChevronRight,
-  DashboardBlock,
-  type FileTreeNode,
-} from "@0xjimmy/preact-ui-components";
+import { BlockPreview, Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Button, DashboardBlock, type FileTreeNode } from "@0xjimmy/preact-ui-components";
 import type { ComponentChildren } from "preact";
 import { usePath } from "../site/location";
 import { PrimarySidebarBlock, primarySidebarVariants, SecondarySidebarBlock } from "@0xjimmy/preact-ui-components";
@@ -72,7 +60,7 @@ const sidebarSources = { "components/blocks/sidebar-primary.tsx": primarySidebar
 
 const dashboard: BlockEntry = {
   id: "dashboard-01",
-  description: "A dashboard with sidebar, charts and data table",
+  description: "A dashboard with a sidebar and data table",
   code: dashboardCode,
   files: dashboardFiles,
   sources: { [dashboardPath]: dashboardSource },
@@ -142,27 +130,19 @@ export function BlocksPage() {
     path === "/blocks/all" ? entries : path === "/blocks/sidebar" ? sidebarEntries : path === "/blocks/login" ? loginEntries : path === "/blocks/signup" ? signupEntries : featured;
   return (
     <>
-      <section class="mx-auto flex max-w-[1560px] flex-col items-center gap-2 px-6 pt-6 pb-5 text-center lg:pt-20 lg:pb-12">
-        <Badge variant="secondary" class="bg-muted text-xs" asChild>
-          <a href="/docs/ai-elements">
-            Explore AI Elements <ChevronRight aria-hidden="true" />
-          </a>
-        </Badge>
-        <h1 class="text-balance text-3xl leading-[1.2] font-semibold tracking-tight text-primary xl:text-5xl xl:leading-[1.1] xl:tracking-tighter">Building Blocks for the Web</h1>
-        <p class="max-w-[36rem] text-balance text-base sm:text-lg">Clean, modern building blocks. Copy and paste into your apps. Built for Preact. Open Source. Free forever.</p>
-        <div class="flex flex-wrap justify-center gap-2 pt-2">
-          <Button asChild class="h-[35px] rounded-full px-3! shadow-none">
-            <a href="#blocks">Browse Blocks</a>
-          </Button>
-          <Button asChild variant="secondary" class="rounded-full px-3! shadow-none">
-            <a href="/docs/components">View Components</a>
-          </Button>
+      <section class="mx-auto flex max-w-[1560px] flex-wrap items-end justify-between gap-4 px-6 pt-10 sm:px-10 lg:ps-[60px] lg:pe-[74px]">
+        <div class="grid gap-2">
+          <h1 class="text-3xl font-semibold tracking-tight">Blocks</h1>
+          <p class="max-w-2xl text-base text-pretty text-muted-foreground">Preview a layout, inspect its files and copy the parts you need. The forms use sample data.</p>
         </div>
+        <Button asChild variant="outline">
+          <a href="/blocks/docs">Using blocks</a>
+        </Button>
       </section>
       <nav
         id="blocks"
         aria-label="Block categories"
-        class="mx-auto flex max-w-[1560px] scroll-mt-20 flex-wrap items-center gap-x-5 gap-y-2 px-6 sm:gap-x-8 pt-8 pb-4 sm:px-10 lg:ps-[60px] lg:pe-[74px] lg:pt-[50px]"
+        class="mx-auto flex max-w-[1560px] scroll-mt-20 flex-wrap items-center gap-x-5 gap-y-2 px-6 sm:gap-x-8 pt-8 pb-4 sm:px-10 lg:ps-[60px] lg:pe-[74px] lg:pt-8"
       >
         {categories.map(([href, name]) => (
           <a
@@ -180,7 +160,7 @@ export function BlocksPage() {
           </a>
         </Button>
       </nav>
-      <div class="mx-auto grid max-w-[1560px] gap-10 px-6 pt-1 pb-12 sm:px-8 lg:gap-12 lg:ps-[45px] lg:pe-[45px] lg:pt-[47px]">
+      <div class="mx-auto grid max-w-[1560px] gap-10 px-6 pt-1 pb-12 sm:px-8 lg:gap-12 lg:ps-[45px] lg:pe-[45px] lg:pt-3">
         {visible.map(({ id, description, code, files, sources, height }) => (
           <BlockPreview
             key={id}

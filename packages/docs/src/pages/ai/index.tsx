@@ -11,12 +11,11 @@ import { ComponentPageLayout } from "../component-page-layout";
 import { SectionHeading } from "../../site/page";
 import { NotFoundPage } from "../docs";
 
-export type AiDoc = CatalogEntry & {
-  code: string;
-  examples?: () => ComponentChildren;
-};
+export type AiDoc = CatalogEntry & { code: string; examples?: () => ComponentChildren };
 
-export const AI_DOCS: readonly AiDoc[] = [...traceAiDocs, ...sourceAiDocs, ...conversationAiDocs, ...workflowAiDocs, ...inspectionAiDocs, ...diagnosticAiDocs].sort((a, b) => a.title.localeCompare(b.title));
+export const AI_DOCS: readonly AiDoc[] = [...traceAiDocs, ...sourceAiDocs, ...conversationAiDocs, ...workflowAiDocs, ...inspectionAiDocs, ...diagnosticAiDocs].sort((a, b) =>
+  a.title.localeCompare(b.title),
+);
 
 export function AiElementsPage() {
   return <CatalogPage entries={AI_DOCS} family="ai-elements" />;
@@ -28,9 +27,15 @@ export function AiElementPage({ slug }: { slug?: string }) {
   const Example = doc.preview;
   const MoreExamples = doc.examples;
   return (
-    <ComponentPageLayout slug={doc.slug} title={doc.title} description={doc.description}
-      collection={{ entries: AI_DOCS, path: "/docs/ai-elements", prefix: "ai-" }}
-      preview={<Example />} previewCode={doc.code} sections={["Installation", "Usage"]}>
+    <ComponentPageLayout
+      slug={doc.slug}
+      title={doc.title}
+      description={doc.description}
+      collection={{ entries: AI_DOCS, path: "/components/ai-elements", prefix: "ai-" }}
+      preview={<Example />}
+      previewCode={doc.code}
+      sections={["Installation", "Usage"]}
+    >
       <SectionHeading id="usage">Usage</SectionHeading>
       <CodeBlock class="mt-4" code={doc.code} />
       {MoreExamples && <MoreExamples />}

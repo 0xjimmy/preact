@@ -5,29 +5,46 @@ import { ArticlePage } from "../../site/article";
 import { staticOnly } from "../../site/config";
 import { framework } from "../../site/navigation";
 import { SectionHeading } from "../../site/page";
+import { apiGuide } from "./api";
+import { createProject } from "../../site/commands";
 import { Example } from "./preview";
 
 function Source({ file }: { file: keyof typeof examples }) {
   return <CodeBlock label={file} code={examples[file].trimEnd()} collapsible collapsedHeight={235} syntaxHighlighting={false} />;
 }
 
-type Section = [id: string, title: string, content: ComponentChildren];
+type Section = readonly [id: string, title: string, content: ComponentChildren];
 type Article = { description: string; sections: Section[] };
 const guides: Record<(typeof framework)[number][1], () => Article> = {
-  "/docs/framework": () => ({
+  "/framework/api": apiGuide,
+  "/framework/getting-started": () => ({
     description: "Use Hono for HTTP, Preact 11 for HTML and Signals for the parts that change.",
     sections: [
       [
         "start",
         "Run the starter",
         <>
-          <p>From this repository, start the example app with Bun 1.5. It uses the same server, components and build as the previews in these guides.</p>
-          <CodeBlock mode="terminal" code={"bun install\nbun run --cwd packages/starter dev"} />
-          <p>Open the address that Bun prints. Use the counter. Then submit the form with JavaScript disabled. The form still opens a server-rendered greeting.</p>
+          <p>
+            Use Bun 1.5 at the repository root. The starter runs on port 5173. Set <code>PORT=5174</code> if the docs already use that port.
+          </p>
+          <CodeBlock mode="terminal" code={"bun install --frozen-lockfile\nbun run dev:starter"} />
+          <p>Open the address that Bun prints. Use the counter. Then submit the form with JavaScript disabled. The starter server returns a greeting after a valid submission.</p>
           <Example path="" title="Preact and Hono starter" />
           <p>
             Press <strong>Add one</strong>. Compare the initial value with the live count in <strong>Signals</strong>. The starter uses <code>IslandClicks</code> to keep early
             clicks while the browser entry loads. Drag the divider to resize the preview. Use the panel button to hide the tools.
+          </p>
+        </>,
+      ],
+      [
+        "project",
+        "Create a separate app",
+        <>
+          <p>Run this at the repository root. The command copies the starter and sets its package dependency to the local archive.</p>
+          <CodeBlock mode="terminal" code={createProject} />
+          <p>
+            Edit <code>src/app.tsx</code> to add a route. Run <code>bun run check</code> and <code>bun run preview</code> in the new app to test a production build.{" "}
+            <a href="/components/installation">UI components</a> are optional.
           </p>
         </>,
       ],
@@ -51,13 +68,13 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         <>
           <p>
             Open <strong>Source</strong> to see the Hono handler and the counter. Choose <code>src/app.tsx</code> for the full application. The docs mount it under{" "}
-            <code>/examples</code>. The standalone starter uses the site root.
+            <code>/examples</code>. The standalone starter uses the site root. See <a href="/framework">all examples</a> or check the <a href="/framework/api">API reference</a>.
           </p>
         </>,
       ],
     ],
   }),
-  "/docs/framework/routing": () => ({
+  "/framework/routing": () => ({
     description: "Define a route once. Let Hono infer its parameters, validated input and response.",
     sections: [
       [
@@ -66,7 +83,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         <>
           <p>
             Use <code>html(c, node, options)</code> inside a native Hono handler for typed parameters and dynamic metadata. Await independent reads together. Keep private values in
-            the handler and pass only public props to islands. This clock changes on every request. See <a href="/docs/framework/cache">Caching and ISR</a> for the cached clock.
+            the handler and pass only public props to islands. This clock changes on every request. See <a href="/framework/cache">Caching and ISR</a> for the cached clock.
           </p>
           <Example path="/live" title="Live server time" live compact />
         </>,
@@ -94,7 +111,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
       ],
     ],
   }),
-  "/docs/framework/rendering": () => ({
+  "/framework/rendering": () => ({
     description: "Choose when to generate HTML, how to send it and which parts need a browser module.",
     sections: [
       [
@@ -146,15 +163,15 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "Client rendering",
         <>
           <p>
-            Use <code>render</code> for an empty root. Open Source and compare the route with the <a href="/docs/framework/routing#search">hydrated search</a>. Both examples use
-            the same component. Only the hydrated version sends the form in the initial HTML.
+            Use <code>render</code> for an empty root. Open Source and compare the route with the <a href="/framework/routing#search">hydrated search</a>. Both examples use the
+            same component. Only the hydrated version sends the form in the initial HTML.
           </p>
           <Example path="/client" title="Browser-only search" live defer />
         </>,
       ],
     ],
   }),
-  "/docs/framework/islands": () => ({
+  "/framework/islands": () => ({
     description: "Attach events to selected components and keep the rest of the document static.",
     sections: [
       [
@@ -202,7 +219,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
       ],
     ],
   }),
-  "/docs/framework/cache": () => ({
+  "/framework/cache": () => ({
     description: "Regenerate a public response on demand and keep private requests out of shared storage.",
     sections: [
       [
@@ -218,6 +235,17 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             A cookie, a hard reload or <strong>Disable cache</strong> in browser tools can cause a <strong>Bypass</strong>. The page explains why. Select{" "}
             <strong>Compare the data cache</strong> to see a public value stay fixed while the server renders new HTML on each request.
           </p>
+        </>,
+      ],
+      [
+        "data",
+        "Cache a public value",
+        <>
+          <p>
+            Read the page twice within ten seconds. The first timestamp comes from <code>cache.data()</code>. The second changes on each request, even when the page cache is
+            disabled.
+          </p>
+          <Example path="/data" title="Public data inside fresh HTML" live defer compact />
         </>,
       ],
       [
@@ -246,7 +274,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
       ],
     ],
   }),
-  "/docs/framework/build": () => ({
+  "/framework/build": () => ({
     description: "Build explicit browser modules, generate public files and bundle the same Hono application for live requests.",
     sections: [
       [
@@ -304,7 +332,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
       ],
     ],
   }),
-  "/docs/framework/deployment": () => ({
+  "/framework/deployment": () => ({
     description: "Use the same Fetch application on Cloudflare, in a Bun process or in a container.",
     sections: [
       [
@@ -317,8 +345,8 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           <Source file="cloudflare.config.ts" />
           <CodeBlock mode="terminal" code={"bun run build:cf\nbun run cf deploy --prebuilt --dry-run"} />
           <p>
-            Static assets take precedence. Unmatched requests reach the Worker. Verify edge cache hits, refresh and purge on an authorized preview before you rely on a shared
-            cache.
+            Static files take precedence. Other requests reach the Worker. To publish, sign in to the target account and run <code>bun run cf deploy --prebuilt</code> from the same
+            directory. Check a static URL, a live URL and a missing path. Verify cache hits, refresh and purge on the deployed preview.
           </p>
         </>,
       ],
@@ -326,9 +354,16 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "bun",
         "Bun and containers",
         <>
-          <p>Set the host and port for your process. A container build needs a lockfile and an installable framework package.</p>
+          <p>
+            Run these commands in the <a href="/framework/getting-started#project">standalone app</a>. Set the host and port for Bun. For a container, keep the local archive and
+            lockfile in the build context.
+          </p>
           <CodeBlock mode="terminal" code={"bun run build\nHOST=127.0.0.1 PORT=3000 bun run preview"} />
           <CodeBlock mode="terminal" code={"docker build -t preact-app .\ndocker run --rm -p 127.0.0.1:3000:3000 preact-app"} />
+          <p>
+            On another Fetch host, serve files from <code>dist/public</code> first. Forward all other requests to the default export in <code>dist/server/index.js</code> with{" "}
+            <code>app.fetch(request)</code>.
+          </p>
         </>,
       ],
       [

@@ -175,10 +175,10 @@ export function ComponentSamples({ preset }: { preset: Preset }) {
     </div>
     <div class={grid}>
       <EnvironmentVariables className={card} description="Production · 8 variables" variables={[
-        { name: "DATABASE_URL", masked: true }, { name: "VITE_PUBLIC_API", value: "https://api.example.com" }, { name: "STRIPE_SECRET", masked: true },
+        { name: "DATABASE_URL", masked: true }, { name: "SITE_PUBLIC_API", value: "https://api.example.com" }, { name: "STRIPE_SECRET", masked: true },
       ]} actions={<><Button variant="outline" class="rounded-full">Edit</Button><Button class="rounded-full">Deploy</Button></>} />
       <Traffic /><InviteCard />
-      <Card className={card}><CardHeader><CardTitle>Ship faster & safer with Vercel Agent</CardTitle><CardDescription>Your use is subject to the Public Beta Agreement and AI Product Terms.</CardDescription></CardHeader></Card>
+      <Card className={card}><CardHeader><CardTitle>Release preview</CardTitle><CardDescription>Check your theme on a small screen before you publish.</CardDescription></CardHeader></Card>
     </div>
     <AdditionalSamples />
   </div>;

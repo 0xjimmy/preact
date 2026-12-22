@@ -5,11 +5,16 @@ import { typesetImport } from "./export-panel";
 import { defaultTypeset, typesetPreset } from "./model";
 
 const sections = [
-  ["principles", "Principles"], ["features", "Features"],
-  ["building-your-typeset", "Building your typeset"], ["custom-typesets", "Custom typesets"],
-  ["custom-themes", "Custom themes"], ["accessibility-and-dark-mode", "Accessibility and dark mode"],
-  ["responsive-table", "Responsive table"], ["overrides", "Overrides"],
-  ["opting-out", "Opting out"], ["streaming", "Streaming"], ["prior-art", "Prior art"],
+  ["principles", "Principles"],
+  ["features", "Features"],
+  ["building-your-typeset", "Building your typeset"],
+  ["custom-typesets", "Custom typesets"],
+  ["custom-themes", "Custom themes"],
+  ["accessibility-and-dark-mode", "Accessibility and dark mode"],
+  ["responsive-table", "Responsive table"],
+  ["overrides", "Overrides"],
+  ["opting-out", "Opting out"],
+  ["streaming", "Streaming"],
 ] as const;
 
 export function TypesetDocsPage() {
@@ -32,9 +37,9 @@ export function TypesetDocsPage() {
 
         <SectionHeading id="building-your-typeset">Building your typeset</SectionHeading>
         <p>Open the <a href="/typeset">Typeset editor</a>. Set the fonts and spacing. Test the settings against more than one sample.</p>
-        <p>Copy <code>typeset.css</code> from the Docs panel. Put it beside your main stylesheet and import it after Tailwind.</p>
+        <p>Download <a href="/typeset.css" download="typeset.css">typeset.css</a> or use the editor’s Docs panel. Put the file beside the main stylesheet and import it after Tailwind. Load the selected fonts or use the fallback font stack.</p>
         <CodeBlock code={typesetImport} label="index.css" />
-        <p>Copy the preset and apply its class to the element that contains the rendered HTML.</p>
+        <p>Paste the preset after the imports. Apply its class to the element that contains the rendered HTML. The preset in the editor includes a matching wrapper.</p>
         <CodeBlock code={'<article class="typeset typeset-docs max-w-[37em]">\n  {content}\n</article>'} />
 
         <SectionHeading id="custom-typesets">Custom typesets</SectionHeading>
@@ -83,8 +88,6 @@ export function TypesetDocsPage() {
         <SectionHeading id="streaming">Streaming</SectionHeading>
         <p>Update the current paragraph as text arrives. Append the next block when it is ready. Keep live-region behavior in the application and avoid announcing the same content twice.</p>
 
-        <SectionHeading id="prior-art">Prior art</SectionHeading>
-        <p>See <a href="https://ui.shadcn.com/docs/typeset">the upstream Typeset design</a> for the typography rules and original examples.</p>
       </Prose>
     </ArticlePage>
   );

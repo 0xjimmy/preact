@@ -48,6 +48,32 @@ body {
   min-height: 100dvh;
 }
 
+/* With scripting disabled, keep the section links available without the mobile sheet. */
+@media (scripting: none) {
+  [data-slot="site-header"] {
+    position: static;
+  }
+  [data-slot="site-header"] > div {
+    height: auto;
+    flex-wrap: wrap;
+    padding-block: 0.75rem;
+  }
+  [data-slot="site-header"] :is(button, [data-slot="separator"]),
+  [data-endpoint] [data-slot="card-action"] button,
+  [data-endpoint] .endpoint-panes > :not(:first-child),
+  [data-slot="code-block-actions"],
+  [data-slot="code-block-preview-fade"],
+  .site-article > article > .relative > nav :is(button, details) {
+    display: none;
+  }
+  [data-slot="site-header"] nav {
+    display: flex;
+    flex-wrap: wrap;
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
 /* Keep the article and outline in the same grid as the preview grows. */
 .site-article {
   max-inline-size: 92rem;
@@ -78,7 +104,7 @@ body {
   /* Every docs page includes these anchors. Share their styles across the whole list. */
   .site-nav-link {
     @apply inline-flex h-[30px] w-fit items-center rounded-md border border-transparent px-2 text-[0.8rem] font-medium whitespace-nowrap outline-none;
-    @apply hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:border-accent aria-[current=page]:bg-accent dark:hover:bg-accent/50;
+    @apply hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:border-accent aria-[current=page]:bg-accent aria-[current=location]:bg-accent dark:hover:bg-accent/50;
   }
 
   .component-doc :where([data-doc-heading] + *),
@@ -197,4 +223,17 @@ summary::-webkit-details-marker {
 
 .endpoint-panes [data-slot="file-tree"] {
   max-height: 21rem;
+}
+
+@media (scripting: none) {
+  .endpoint-panes[data-slot] {
+    height: 22rem;
+  }
+  .endpoint-panes:not([data-slot]) {
+    height: 5rem;
+  }
+  [data-slot="code-block-content"] {
+    max-height: none !important;
+    overflow: auto;
+  }
 }

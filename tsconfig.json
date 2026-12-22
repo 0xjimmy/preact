@@ -35,7 +35,7 @@
     "packages/docs/bench",
     "bench/*.ts",
     "tests/*.ts",
-    "packages/preact/src",
+    "packages/framework/src",
     "packages/starter/src",
     "packages/starter/*.ts",
     "tests/*.tsx",

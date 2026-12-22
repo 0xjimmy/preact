@@ -1,5 +1,6 @@
 import { distribution } from "./config";
-import { navigation } from "./navigation";
+import { mainLinks, sectionFor } from "./navigation";
+import icon from "../../.generated/icon.json";
 import { useSignal, type ReadonlySignal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
@@ -15,7 +16,6 @@ import {
   NavigationBarLink,
   Separator,
   Moon,
-  Plus,
   Search,
   Sheet,
   SheetContent,
@@ -58,6 +58,7 @@ function WhenOpen({ open, keep, children }: { open: ReadonlySignal<boolean>; kee
 
 export function Header() {
   const path = usePath();
+  const active = sectionFor(path) ?? path;
   const searchOpen = useSignal(false);
   const menuOpen = useSignal(false);
   // An early shortcut can start hydration in the capture phase. Subscribe before the key reaches window.
@@ -72,8 +73,17 @@ export function Header() {
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [searchOpen]);
   return (
-    <header class="sticky top-0 z-50 w-full bg-background" data-slot="site-header">
+    <header class="sticky top-0 z-50 w-full bg-background shadow-[0_1px_var(--border)]" data-slot="site-header">
       <div class="flex h-14 items-center gap-2 px-4 sm:h-16 md:px-6">
+        <a
+          class="me-1 inline-flex shrink-0 items-center gap-2 rounded-md font-semibold tracking-tight focus-visible:ring-2 xl:me-4"
+          href="/"
+          aria-label="Preact home"
+          aria-current={path === "/" ? "page" : undefined}
+        >
+          <img width={26} height={26} src={icon} class="dark:invert" alt="" />
+          <span>Preact</span>
+        </a>
         <Sheet open={menuOpen}>
           <SheetTrigger variant="ghost" class="h-9 gap-2 px-2 text-base lg:hidden" aria-label="Open navigation">
             <Menu aria-hidden="true" /> Menu
@@ -102,8 +112,13 @@ export function Header() {
         </Sheet>
 
         <NavigationBar aria-label="Main" class="hidden lg:flex">
-          {navigation.map(([label, href]) => (
-            <NavigationBarLink key={href} href={href} aria-current={path === href ? "page" : undefined}>
+          {mainLinks.map(([label, href]) => (
+            <NavigationBarLink
+              key={href}
+              href={href}
+              class={active === href ? "bg-muted" : "text-muted-foreground"}
+              aria-current={active === href ? (path === href ? "page" : "location") : undefined}
+            >
               {label}
             </NavigationBarLink>
           ))}
@@ -115,11 +130,12 @@ export function Header() {
             variant="ghost"
             size="sm"
             aria-label="Search documentation"
-            class="hidden size-8 shrink-0 justify-center sm:inline-flex rounded-lg border-none bg-muted p-0 font-medium text-foreground shadow-none hover:bg-muted/50 sm:w-48 sm:justify-start sm:ps-3 lg:w-40 xl:w-64 dark:bg-card"
+            class="hidden size-8 shrink-0 justify-center sm:inline-flex rounded-lg border-none bg-muted p-0 font-medium text-foreground shadow-none hover:bg-muted/50 sm:w-48 sm:justify-start sm:ps-3 lg:w-40 xl:w-56 dark:bg-card"
             onClick={() => (searchOpen.value = true)}
           >
-            <Search class="size-4 sm:hidden" />
-            <span class="hidden truncate whitespace-nowrap sm:inline">Search documentation...</span>
+            <Search aria-hidden="true" class="size-3.5 text-muted-foreground" />
+            <span class="hidden sm:inline">Search docs</span>
+            <kbd class="ms-auto hidden pe-1 text-[11px] text-muted-foreground xl:inline">Ctrl K</kbd>
           </Button>
           <Separator orientation="vertical" class="mx-1 hidden h-4! sm:block" />
           {distribution.repository && (
@@ -138,21 +154,11 @@ export function Header() {
           )}
           {distribution.repository && <Separator orientation="vertical" class="mx-0.5 h-4! sm:mx-0" />}
           <ThemeToggle />
-          {path !== "/typeset" && path !== "/create" && (
-            <>
-              <Separator orientation="vertical" class="mx-0.5 h-4! sm:mx-0" />
-              <Button variant="default" size="sm" asChild class="h-[31px] w-[67px] rounded-lg px-2.5 text-[0.8rem]">
-                <a href="/create" class="flex items-center gap-1">
-                  <Plus aria-hidden="true" class="size-3.5" /> New
-                </a>
-              </Button>
-            </>
-          )}
         </div>
       </div>
 
       <WhenOpen open={searchOpen} keep>
-        <CommandDialog open={searchOpen} title="Search documentation" description="Find a component or page">
+        <CommandDialog open={searchOpen} title="Search documentation" description="Find a guide, component or tool">
           <CommandInput aria-label="Search documentation" placeholder="Search documentation..." />
           <CommandList>
             <CommandEmpty>No results found.</CommandEmpty>

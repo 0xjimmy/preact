@@ -3,8 +3,8 @@ import { Hono } from "hono";
 import { mkdtemp, rm, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { applyCache, cacheBypassReason, createCache, memo, workersCache } from "../packages/preact/src/cache";
-import { fileStore } from "../packages/preact/src/cache/file";
+import { applyCache, cacheBypassReason, createCache, memo, workersCache } from "../packages/framework/src/cache";
+import { fileStore } from "../packages/framework/src/cache/file";
 
 const policy = { revalidate: 5, stale: 3, staleIfError: 6, browser: 1, tags: ["products"], vary: ["Accept-Language"] };
 test("explain a request bypass without disclosing credentials, cookies or query values", () => {

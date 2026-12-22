@@ -6,11 +6,11 @@ const output = results + "/catalog" + (selection.length ? "/selected" : "");
 const panel = 'div.p-6:has(+ [data-slot="code-block"])';
 function preview(name: string) {
   if (/^(sidebar|login|signup|dashboard)-\d+$/.test(name)) return { route: "/view/new-york-v4/" + name, selector: "#app > main" };
-  if (name === "theme") return { route: "/docs/theming", selector: '[data-slot="site-header"] button[aria-label="Toggle light or dark theme"]' };
-  if (name === "scroll-fade" || name === "shimmer") return { route: "/docs/utils/" + name, selector: panel };
-  if (name.startsWith("ai-")) return { route: "/docs/ai-elements/" + name.slice(3), selector: panel };
+  if (name === "theme") return { route: "/components/theming", selector: '[data-slot="site-header"] button[aria-label="Toggle light or dark theme"]' };
+  if (name === "scroll-fade" || name === "shimmer") return { route: "/components/utils/" + name, selector: panel };
+  if (name.startsWith("ai-")) return { route: "/components/ai-elements/" + name.slice(3), selector: panel };
   const slug = name === "sonner" ? "toast" : name === "styles" ? "theme-swatches" : name;
-  return { route: "/docs/components/" + slug, selector: panel };
+  return { route: "/components/" + slug, selector: panel };
 }
 const names = new Set(registry.map((item) => item.name));
 const requested = selection.map((slug) => (names.has(slug) ? slug : "ai-" + slug));

@@ -1,6 +1,6 @@
 # Development rules
 
-Read [design](docs/design.md) and [tests](docs/testing.md). Find each component in the [source and docs index](docs/components.md).
+Start with the [project guide](docs/README.md). Read [design](docs/design.md) and [tests](docs/testing.md). Find each component in the [source and docs index](docs/components.md).
 
 1. Edit reusable components in `packages/ui`. Use public workspace exports in `packages/docs`. Keep demo data and the inspector in docs.
 2. Start with semantic HTML and CSS. Use local `useSignal`, derived `useComputed` and direct DOM bindings. Avoid state hooks and duplicate writes. Explain each effect, context or added wrapper.

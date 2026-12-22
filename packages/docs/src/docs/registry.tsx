@@ -177,7 +177,7 @@ const entries: ComponentDoc[] = [
     exportName: "Avatar",
     preview: () => (
       <Row>
-        <Avatar><AvatarImage src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230f766e'/%3E%3Ctext x='16' y='21' font-size='14' fill='white' text-anchor='middle'%3EUI%3C/text%3E%3C/svg%3E" alt="preact-ui logo" /><AvatarFallback>UI</AvatarFallback></Avatar>
+        <Avatar><AvatarImage src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%230f766e'/%3E%3Ctext x='16' y='21' font-size='14' fill='white' text-anchor='middle'%3EUI%3C/text%3E%3C/svg%3E" alt="UI logo" /><AvatarFallback>UI</AvatarFallback></Avatar>
         <Avatar><AvatarFallback>AL</AvatarFallback></Avatar>
         <Avatar class="size-12"><AvatarFallback>Large</AvatarFallback></Avatar>
       </Row>
@@ -211,7 +211,7 @@ const entries: ComponentDoc[] = [
         <BreadcrumbList>
           <BreadcrumbItem><BreadcrumbLink href="/">Home</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
-          <BreadcrumbItem><BreadcrumbLink href="/docs/components">Components</BreadcrumbLink></BreadcrumbItem>
+          <BreadcrumbItem><BreadcrumbLink href="/components">Components</BreadcrumbLink></BreadcrumbItem>
           <BreadcrumbSeparator />
           <BreadcrumbItem><BreadcrumbEllipsis /></BreadcrumbItem>
           <BreadcrumbSeparator />
@@ -308,7 +308,7 @@ const entries: ComponentDoc[] = [
           <CodeBlockActions><CodeBlockCopyButton value={'const greeting = "Hello, world!";\nconsole.log(greeting);'} /></CodeBlockActions>
         </CodeBlockHeader>
         <CodeBlockContent lineNumbers startLine={1} wrap class="px-4 py-3">
-          <CodeBlockLine number={1}>const greeting = <span class="text-sky-300">"Hello, world!"</span>;</CodeBlockLine>
+          <CodeBlockLine number={1}>const greeting = "Hello, world!";</CodeBlockLine>
           <CodeBlockLine number={2} variant="added">console.log(greeting);</CodeBlockLine>
         </CodeBlockContent>
         <CodeBlockFooter>TypeScript · 2 lines</CodeBlockFooter>
@@ -436,12 +436,12 @@ const entries: ComponentDoc[] = [
     exportName: "HoverCard",
     preview: () => (
       <HoverCard>
-        <HoverCardTrigger href="#hover-card" class="text-sm font-medium underline underline-offset-4">@preact-ui</HoverCardTrigger>
+        <HoverCardTrigger href="#hover-card" class="text-sm font-medium underline underline-offset-4">@0xjimmy/preact</HoverCardTrigger>
         <HoverCardContent>
           <div class="flex gap-3">
             <Avatar><AvatarFallback>UI</AvatarFallback></Avatar>
             <div class="grid gap-1">
-              <p class="text-sm font-medium">preact-ui</p>
+              <p class="text-sm font-medium">@0xjimmy/preact</p>
               <p class="text-sm text-muted-foreground">UI components for Preact with signals.</p>
             </div>
           </div>
@@ -590,7 +590,7 @@ const entries: ComponentDoc[] = [
     exportName: "Separator",
     preview: () => (
       <div class="w-full max-w-sm">
-        <div class="space-y-1"><h4 class="text-sm font-medium">preact-ui</h4><p class="text-sm text-muted-foreground">UI components for Preact.</p></div>
+        <div class="space-y-1"><h4 class="text-sm font-medium">@0xjimmy/preact</h4><p class="text-sm text-muted-foreground">UI components for Preact.</p></div>
         <Separator class="my-4" />
         <div class="flex h-5 items-center gap-4 text-sm"><span>Docs</span><Separator orientation="vertical" /><span>Source</span><Separator orientation="vertical" /><span>License</span></div>
       </div>

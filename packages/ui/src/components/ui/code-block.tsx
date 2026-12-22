@@ -220,7 +220,14 @@ function highlightCodeLine(line: string, lineIndex: number): ComponentChildren {
     const position = match.index ?? 0;
     if (position > cursor) parts.push(line.slice(cursor, position));
     const token = match[0];
-    const color = match[1] !== undefined ? "text-sky-300" : match[2] !== undefined ? "text-rose-400" : match[3] !== undefined ? "text-violet-300" : "text-muted-foreground";
+    const color =
+      match[1] !== undefined
+        ? "text-sky-800 dark:text-sky-300"
+        : match[2] !== undefined
+          ? "text-rose-800 dark:text-rose-300"
+          : match[3] !== undefined
+            ? "text-violet-800 dark:text-violet-300"
+            : "text-muted-foreground";
     parts.push(<span key={`${lineIndex}-${position}`} class={color}>{token}</span>);
     cursor = position + token.length;
   }

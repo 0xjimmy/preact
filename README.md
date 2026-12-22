@@ -1,86 +1,51 @@
-# [preact-ui](https://github.com/0xjimmy/preact-ui)
+# @0xjimmy/preact
 
-Copy Preact, Signals and Tailwind v4 components into your app. The [UI library](packages/ui/src) uses Lucide Preact icons. The [showcase](packages/docs/src) is a Preact 11 application on Hono. Bun builds its browser modules and serves the same Fetch handler locally.
+Build a Preact 11 app with Hono routes and Bun. Return HTML, stream sections or prerender files. Add JavaScript to a page when it needs interaction. The optional UI library uses Preact Signals and Tailwind CSS v4.
 
-Use `@0xjimmy/preact` for framework subpaths, UI and styles. The existing `@0xjimmy/preact-ui-components` workspace and `@0xjimmy/preact-ui` installer remain available.
+## Run the examples
 
-## Application framework
-
-Read the [native Preact specification](docs/framework.md), [API examples](docs/api.md), and [implementation plan](docs/implementation.md).
-
-Start with the [standalone app](packages/starter) or [open the framework guides](http://localhost:5173/docs/framework) after starting the docs.
-The [build guide](docs/build.md) explains the output. See [packaging](docs/package.md) for the local `create` and `add` commands.
-
-## Develop
-
-Use Bun 1.5 from the repository root. The browser checks also need Chromium.
+Use Bun 1.5 at the repository root.
 
 ```sh
 bun install --frozen-lockfile
 bun dev
 ```
 
-Open [Components](http://localhost:5173/docs/components), [AI Elements](http://localhost:5173/docs/ai-elements) or the [inspector](http://localhost:5173/bench?name=tabs).
+Open [Docs](http://localhost:5173/docs) for setup, [Framework](http://localhost:5173/framework) for runnable routes or [Components](http://localhost:5173/components) for the UI. Explore [Blocks](http://localhost:5173/blocks), [Charts](http://localhost:5173/charts), [Typeset](http://localhost:5173/typeset) and [Create](http://localhost:5173/create).
 
-| Task                                                      | Command                                  |
-| --------------------------------------------------------- | ---------------------------------------- |
-| Test the installer, components and docs                   | `bun test`                               |
-| Run Bun lint and tests                                    | `bun lint`                               |
-| Format a file                                             | `bun fmt path/to/file.tsx`               |
-| Delete builds and generated source lists                  | `bun run clean`                          |
-| Typecheck, rebuild site and CLI, verify routes and copies | `bun run check`                          |
-| Run the standalone starter                                | `bun run --cwd packages/starter dev`     |
-| Run framework browser checks                              | `bun run test:framework`                 |
-| Serve the last docs build                                 | `bun run preview`                        |
-| Check every registry entry and run scripted interactions  | `bun bench`                              |
-| Measure page load and rendering                           | `bun bench --page /docs/components/tabs` |
-| Capture the primary previews                              | `bun bench --visual`                     |
-
-Read the [design rules](docs/design.md), [test guide](docs/testing.md) and [component inventory](docs/components.md).
-
-## Build outputs
-
-- `bun run build` creates the docs app. Serve `packages/docs/dist/public` as static files and send other requests to `packages/docs/dist/server/index.js`. The manifest stays outside public output.
-- `bun run build:static` produces files only and lists the live endpoints that need a server.
-- `bun run build:cf` prepares [Cloudflare Build Output](docs/cloudflare.md) for the docs. Use Node.js 24 for the Cloudflare tools.
-- `bun run build:starter` builds the small reference app in `packages/starter/dist`.
-- `bun run build:cli` creates the standalone installer in `dist/cli` and the combined package in `dist/package`. Run `bun run registry` to refresh the public copies.
-- `bun bench` builds the inspector separately. Cleanup preserves reports and baselines under `bench/results`.
-
-## Copy components
-
-Install missing dependencies with your package manager. The docs use the Tailwind CLI to produce a CSS entry.
+To run the [starter](packages/starter) alongside the docs, use `PORT=5174 bun run dev:starter`. To create a separate app, stop the docs server and run these commands. The app uses a local package archive while the repository is private.
 
 ```sh
-bun add preact @preact/signals lucide-preact
-bun add -d tailwindcss @tailwindcss/cli
+bun run create:app ../my-app
+cd ../my-app
+bun install
+bun dev
 ```
 
-Follow [Installation](http://localhost:5173/docs/installation) to copy the theme. Keep local overrides after these imports.
+## Write a route
 
-```css
-@import "tailwindcss";
-@import "./styles/globals.css";
+In `src/app.tsx`, use the Preact JSX runtime. This page builds to HTML and sends no browser script.
+
+```tsx
+import { Hono } from "hono";
+import { page } from "@0xjimmy/preact/framework";
+
+export default new Hono().get(
+  "/",
+  page({ title: "Home", prerender: true }, () => <h1>Hello from Preact</h1>),
+);
 ```
 
-Choose Manual on a component page and copy each missing file under `src`. The CLI copies the same files, including type imports, re-exports and CSS dependencies. It preserves existing files and configuration.
+Remove `prerender: true` to render on each request. Use the [API examples](docs/api.md) for typed parameters, streaming, islands, page caching and link prefetch. The [example index](docs/README.md#framework-examples) links each behavior to a running page.
 
-The [UI registry](packages/ui/registry.json) is a local list of component names and source paths. The build follows each file's imports to create the installer and the Manual files under `/r`. No registry service is required.
+## Add UI
 
-For a theme toggle, put [`ThemeScript`](packages/ui/src/components/theme.tsx) first in the root [document head](docs/api.md#set-the-theme-before-the-first-paint). It applies the saved mode before the stylesheet and the application load.
+Import `Button` from `@0xjimmy/preact/ui` or copy its source with `bun run preact add styles button` in the new app. Follow the [UI setup](docs/package.md#use-the-ui) to compile CSS. Find every file and demo in the [component index](docs/components.md).
 
-Until publication, use Manual or run `bun run build:cli` here and then `bun ../preact-ui/dist/cli/add.js add styles accordion` in a sibling app. The published command format is `bunx @0xjimmy/preact-ui add accordion`.
+## Build and verify
 
-## Showcase configuration
+- Run `bun run check` for the workspace build, types, CLI, lint and tests. Run `bun run test:framework` for the browser checks.
+- Run `bun run build` and `bun run preview` to serve the production build on port 4173.
+- Use the [deployment guide](docs/README.md#deployment) for Bun, a Fetch host, static files or Cloudflare with `cf`.
 
-Set optional public values in `packages/docs/.env.local`. Restart the dev server or rebuild after editing. The [docs preparation script](packages/docs/prepare.ts) also accepts the previous `VITE_` prefix for these five settings. Use `SITE_ORIGIN` to generate a sitemap with absolute URLs.
-
-| Setting                | Default                                          |
-| ---------------------- | ------------------------------------------------ |
-| SITE_REPOSITORY_URL    | https://github.com/0xjimmy/preact-ui             |
-| SITE_REPOSITORY_REF    | main                                             |
-| SITE_SOURCE_URL        | /r                                               |
-| SITE_UI_PACKAGE        | Name in packages/ui/package.json                 |
-| SITE_INSTALLER_PACKAGE | Name in [installer.json](scripts/installer.json) |
-
-[MIT](LICENSE)
+See the [commands and development rules](docs/README.md#development), [framework specification](docs/framework.md), [implementation record](docs/implementation.md) and [MIT license](LICENSE).

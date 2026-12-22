@@ -1,8 +1,8 @@
 {
-  "repository": "github:0xjimmy/preact-ui",
+  "repository": "github:0xjimmy/preact",
   "name": "@0xjimmy/preact-ui-components",
   "version": "0.1.0",
-  "description": "shadcn-style UI primitives for Preact, powered by signals and native HTML.",
+  "description": "Native Preact controls, blocks and themes with Signals and Tailwind CSS.",
   "type": "module",
   "license": "MIT",
   "sideEffects": [

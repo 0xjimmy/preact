@@ -38,20 +38,20 @@ Do not add a compiler plugin to optimize a state write that a direct Signals bin
 
 ## Owners and target structure
 
-Keep the current workspace directories. Moving the showcase would break registry paths and inspector fixtures without changing what a user can do.
+The private repository contains one package, a separate UI source tree and two applications.
 
-| Directory                        | Owner and public interface                                                                                    |
-| -------------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `packages/preact/src/server`     | `@0xjimmy/preact/server` renders documents, streams, fragments, and islands into Hono responses               |
-| `packages/preact/src/client`     | `@0xjimmy/preact/client` loads explicit browser entries and enhances anchors                                  |
-| `packages/preact/src/cache`      | `@0xjimmy/preact/cache` controls freshness and invalidation for reusable public results                       |
-| `packages/preact/src/build`      | `@0xjimmy/preact/build` runs Bun builds, emits static files, and reports their dependencies                   |
-| `packages/preact/src/cloudflare` | `@0xjimmy/preact/cloudflare` writes Cloudflare Build Output for `cf`                                          |
-| `packages/ui`                    | Reusable controls, themes, and the copy registry. The package also supplies the `/ui` and `/styles/*` exports |
-| `packages/starter`               | Small application that can run outside the workspace                                                          |
-| `packages/docs`                  | Reference app, guides, independent examples, search, and the inspector                                        |
-| `scripts`                        | Source lists, packaging, and the `add` and `create` commands                                                  |
-| `tests`, `bench`                 | Contract tests, production browser checks, and measurements                                                   |
+| Directory                           | Owner and public interface                                                                                    |
+| ----------------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| `packages/framework/src/server`     | `@0xjimmy/preact/framework` and `/server` expose the same document, stream, fragment and island API           |
+| `packages/framework/src/client`     | `@0xjimmy/preact/client` loads explicit browser entries and enhances anchors                                  |
+| `packages/framework/src/cache`      | `@0xjimmy/preact/cache` controls freshness and invalidation for reusable public results                       |
+| `packages/framework/src/build`      | `@0xjimmy/preact/build` runs Bun builds, emits static files, and reports their dependencies                   |
+| `packages/framework/src/cloudflare` | `@0xjimmy/preact/cloudflare` writes Cloudflare Build Output for `cf`                                          |
+| `packages/ui`                       | Reusable controls, themes, and the copy registry. The package also supplies the `/ui` and `/styles/*` exports |
+| `packages/starter`                  | Small application that can run outside the workspace                                                          |
+| `packages/docs`                     | Reference app, guides, independent examples, search, and the inspector                                        |
+| `scripts`                           | Source lists, packaging, and the `add` and `create` commands                                                  |
+| `tests`, `bench`                    | Contract tests, production browser checks, and measurements                                                   |
 
 Use one npm package with subpath exports. Keep the existing UI and installer entry points working.
 A user who imports a button must not load Hono. A server import must not require Bun, Cloudflare, or the DOM.

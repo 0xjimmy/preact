@@ -175,7 +175,7 @@ export function AttachmentComponentPage() {
       <Usage imports={'import { Attachment, AttachmentContent, AttachmentDescription, AttachmentMedia, AttachmentTitle } from "@/components/ui/attachment";'}
         example={attachmentCode} composition={"AttachmentGroup\n└── Attachment\n    ├── AttachmentMedia\n    ├── AttachmentContent\n    │   ├── AttachmentTitle\n    │   └── AttachmentDescription\n    ├── AttachmentActions\n    │   └── AttachmentAction\n    └── AttachmentTrigger"} />
       <SectionHeading id="features">Features</SectionHeading>
-      <Notes>Use horizontal rows for document details and vertical cards for image previews. Import the <a href="/docs/utils/scroll-fade" class="underline">Scroll Fade</a> and <a href="/docs/utils/shimmer" class="underline">Shimmer</a> stylesheets to enable scroll fades and upload animation.</Notes>
+      <Notes>Use horizontal rows for document details and vertical cards for image previews. Import the <a href="/components/utils/scroll-fade" class="underline">Scroll Fade</a> and <a href="/components/utils/shimmer" class="underline">Shimmer</a> stylesheets to enable scroll fades and upload animation.</Notes>
       <Example title="Image" code={'<Attachment orientation="vertical"><AttachmentMedia variant="image"><img src={src} alt="Workspace" /></AttachmentMedia></Attachment>'}>
         <PhotoAttachments actionable />
       </Example>

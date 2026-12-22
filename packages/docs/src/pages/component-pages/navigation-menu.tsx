@@ -24,13 +24,13 @@ function NavigationExample({ dir }: { dir?: "ltr" | "rtl" }) {
             <NavigationMenuTrigger>Getting started</NavigationMenuTrigger>
             <NavigationMenuContent>
               <NavigationMenuLink href="/docs">Introduction</NavigationMenuLink>
-              <NavigationMenuLink href="/docs/installation">Installation</NavigationMenuLink>
-              <NavigationMenuLink href="/docs/theming">Theming</NavigationMenuLink>
+              <NavigationMenuLink href="/components/installation">Installation</NavigationMenuLink>
+              <NavigationMenuLink href="/components/theming">Theming</NavigationMenuLink>
             </NavigationMenuContent>
           </NavigationMenuDisclosure>
         </NavigationMenuItem>
         <NavigationMenuItem>
-          <NavigationMenuLink href="/docs/components">Components</NavigationMenuLink>
+          <NavigationMenuLink href="/components">Components</NavigationMenuLink>
         </NavigationMenuItem>
       </NavigationMenuList>
     </NavigationMenu>

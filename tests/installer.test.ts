@@ -8,7 +8,7 @@ import registry from "../packages/ui/registry.json";
 test("docs resolve the workspace UI and all generated copies match source", async () => {
   const ui = Bun.resolveSync("@0xjimmy/preact-ui-components", resolve("packages/docs/src"));
   expect(realpathSync(ui)).toBe(resolve("packages/ui/src/index.ts"));
-  const dirs = ["packages/docs/public/r", "packages/docs/dist/public/r", "dist/cli/r"].filter((dir) => process.env["CHECK_BUILD"] || existsSync(dir));
+  const dirs = ["packages/docs/public/r", "packages/docs/dist/public/r", "dist/cli/r", "dist/package/r"].filter((dir) => process.env["CHECK_BUILD"] || existsSync(dir));
   const names = registry.map((item) => item.name + ".json").sort();
   for (const dir of dirs) expect(readdirSync(dir).sort()).toEqual(names);
   for (const { name, file } of registry) {

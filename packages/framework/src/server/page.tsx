@@ -7,6 +7,7 @@ import { allowed, isBuild, register, type StaticPaths } from "./plan";
 export interface DocumentOptions {
   title?: string;
   lang?: string;
+  root?: { dir?: "ltr" | "rtl" | "auto"; [key: `data-${string}`]: string | undefined };
   head?: ComponentChildren;
   styles?: readonly string[];
   script?: string;
@@ -15,7 +16,7 @@ export interface DocumentOptions {
 
 type PageOptions<P extends string> = DocumentOptions & { cache?: CachePolicy | false; prerender?: boolean | StaticPaths<P> };
 
-export function Head({ title = "", head, styles, script, nonce }: DocumentOptions) {
+function Head({ title = "", head, styles, script, nonce }: DocumentOptions) {
   return (
     <head>
       <meta charset="utf-8" />
@@ -30,13 +31,23 @@ export function Head({ title = "", head, styles, script, nonce }: DocumentOption
   );
 }
 
-export function html(c: Context, content: ComponentChildren, options: DocumentOptions & { cache?: CachePolicy | false } = {}) {
-  const body = renderToString(
-    <html lang={options.lang ?? "en"}>
+// Write the same root attributes and head before both buffered and streamed content.
+export function renderDocument(content: ComponentChildren, options: DocumentOptions) {
+  if (options.root) {
+    for (const key of Object.keys(options.root)) {
+      if (key !== "dir" && !/^data-[a-z0-9_-]+$/.test(key)) throw new TypeError("Use dir or a data attribute on the document root");
+    }
+  }
+  return renderToString(
+    <html lang={options.lang ?? "en"} {...options.root}>
       <Head {...options} />
       <body>{content}</body>
     </html>,
   );
+}
+
+export function html(c: Context, content: ComponentChildren, options: DocumentOptions & { cache?: CachePolicy | false } = {}) {
+  const body = renderDocument(content, options);
   if (isBuild(c.req.raw)) {
     if (options.nonce) throw new Error("A prerendered document cannot use a request nonce");
   } else {

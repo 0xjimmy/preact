@@ -51,7 +51,7 @@ function Inspector() {
     <main class="mx-auto max-w-[66rem] px-4 py-[3vw] font-[system-ui] text-[15px] leading-[1.6] [&>header]:my-4 [&>header]:flex [&>header]:flex-wrap [&>header]:items-center [&>header]:justify-between [&>header]:gap-4 [&_h2]:text-base [&_h2]:font-semibold">
       <header>
         <h1 class="text-[1.6rem] font-semibold">Component inspector</h1>
-        <a href="/docs/components">Documentation</a>
+        <a href="/components">Documentation</a>
       </header>
       <nav aria-label="Inspector" class="my-4 flex flex-wrap items-center gap-2 sm:gap-4 [&_[data-slot=native-select]]:w-full sm:[&_[data-slot=native-select]]:w-48">
         <NativeSelect

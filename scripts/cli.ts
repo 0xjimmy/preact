@@ -27,9 +27,19 @@ function check(path: string, allowExisting = false) {
 
 const [command, ...args] = process.argv.slice(2);
 try {
-  if (command === "create" && args.length <= 1 && !args[0]?.startsWith("-")) {
+  const local = command === "create" && args[0] === "--archive";
+  const archive = local ? args.splice(0, 2)[1] : undefined;
+  if (command === "create" && (!local || archive) && args.length <= 1 && !args[0]?.startsWith("-")) {
     const root = resolve(args[0] ?? ".");
-    const entries = Object.entries(files("./starter.json"));
+    const template = files("./starter.json");
+    const entries: [string, string | Uint8Array][] = [];
+    if (archive) {
+      const manifest = JSON.parse(template["package.json"]!);
+      manifest.dependencies["@0xjimmy/preact"] = "file:./preact.tgz";
+      template["package.json"] = JSON.stringify(manifest, null, 2) + "\n";
+      entries.push(["preact.tgz", readFileSync(archive)]);
+    }
+    entries.push(...Object.entries(template));
     for (const [path] of entries) check(resolve(root, path));
     for (const [path, body] of entries) {
       const target = resolve(root, path);
@@ -44,7 +54,7 @@ try {
     }
     await import(new URL("./add.js", import.meta.url).href);
   } else {
-    console.error("Usage: preact create [dir] | preact add <component> [component...]");
+    console.error("Usage: preact create [--archive file.tgz] [dir] | preact add <component> [component...]");
     process.exitCode = 1;
   }
 } catch (error) {

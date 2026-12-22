@@ -1,6 +1,6 @@
 {
-  "repository": "github:0xjimmy/preact-ui",
-  "name": "@0xjimmy/preact-ui-docs",
+  "repository": "github:0xjimmy/preact",
+  "name": "@0xjimmy/preact-docs",
   "private": true,
   "version": "0.1.0",
   "type": "module",
@@ -10,7 +10,7 @@
     "build:static": "bun build.ts --static",
     "preview": "bun dev.ts --preview",
     "build:cf": "bun run build && node --input-type=module -e \"import { packageCloudflare } from '@0xjimmy/preact/cloudflare'; await packageCloudflare()\"",
-    "check": "tsc --noEmit && bun run build",
+    "check": "bun run build && bun --bun run tsc --noEmit",
     "prepare:site": "bun prepare.ts"
   },
   "dependencies": {

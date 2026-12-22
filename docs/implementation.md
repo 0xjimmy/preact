@@ -1,7 +1,8 @@
-# Implement the native Preact application
+# Framework implementation and verification
 
-Follow the [specification](framework.md), [API examples](api.md), and [component rules](design.md).
-Use the existing controls for the wider article and example panels. Update this record when the implementation or the checks change.
+Read the [project guide](README.md) for current commands and examples. The [specification](framework.md) defines the API boundaries. The measurements below identify the revisions used for each comparison.
+
+The remaining release check is [CDN verification](#5-implement-caching-and-regeneration) on a deployed preview. The compact [portfolio chart](../packages/ui/src/components/blocks/portfolio-preview.tsx) is separate UI work.
 
 ## Delivery record
 
@@ -17,6 +18,8 @@ Use the existing controls for the wider article and example panels. Update this 
 - `f719c09` groups the docs by section, defers later examples and reads the original requests in each preview.
 - `f565e6b` checks cold request counts across frames. `bf5b951` explains cache bypasses and adds the public data clock.
 - `9d34661` reduces work during hydration and measures it separately from browser script time.
+- `eaaa013` records the hydration and Bun preview cache checks.
+- The private package exposes `/framework` and `/ui`. The site separates `/docs`, `/framework` and `/components`. The [test guide](testing.md) covers section navigation, links and redirects.
 - Local verification covers the framework, the application shell and representative controls. A full review of the existing UI catalog is outside this change.
 
 The standalone test installed a local archive in a clean directory and used the generated application.
@@ -151,12 +154,12 @@ The tools animate on both axes and respect reduced motion. Static hosts omit con
 
 The first Bun build loaded the full component catalog on detail pages. Bun split its imports into many small files.
 On Tabs, Chromium requested 40 scripts, a document, a stylesheet, two fonts and an icon.
-The current server selects one script for related pages and includes the small icon in the HTML.
+The server at `f719c09` selects one script for related pages and includes the small icon in the HTML.
 The header creates each dialog on first use and releases its list on close. The guide loads the first preview and waits until later cards approach the viewport.
 
 The [framework test](../bench/framework.ts) counts HTTP requests from the top document and all frames.
 It runs the hybrid production build in Chromium at 1024 × 720 with an empty cache. It waits for fonts and one more second.
-The two builds are `bdbd5a2` and `f719c09`. The current totals and script counts are also the upper limits for the test. The same counts passed on `9d34661`.
+The two builds are `bdbd5a2` and `f719c09`. The totals and script counts at `f719c09` are also the upper limits for the test. The same counts passed on `9d34661`.
 
 | Page                   | Earlier requests | Current requests | Earlier scripts | Current scripts |
 | ---------------------- | ---------------: | ---------------: | --------------: | --------------: |

@@ -1,4 +1,4 @@
-import { outlineClass } from "../site/article";
+import { outlineClass, readMarkdown } from "../site/article";
 import type { ComponentChildren } from "preact";
 import {
   Button,
@@ -20,7 +20,7 @@ import { Installation, PageHeader, Preview, SectionHeading } from "../site/page"
 
 type Collection = { entries: readonly { title: string; slug: string }[]; path: string; prefix: string };
 // Each catalog provides its own links. Detail modules can load without importing their parent registry.
-export const CatalogLinks = createContext<Collection>({ entries: [], path: "/docs/components", prefix: "" });
+export const CatalogLinks = createContext<Collection>({ entries: [], path: "/components", prefix: "" });
 
 export type ComponentPageLayoutProps = {
   collection?: Collection;
@@ -131,18 +131,6 @@ export function OnThisPage({ sections, sectionIdOverrides }: Pick<ComponentPageL
   return <DocsTableOfContents items={items} className={outlineClass} />;
 }
 
-function pageMarkdown() {
-  return [...(document.querySelector("main article")?.querySelectorAll("h1, h2, h3, p, pre, li") ?? [])]
-    .map((element) => {
-      const content = element.textContent?.trim() ?? "";
-      if (content.length === 0) return "";
-      const level = element.tagName === "H1" ? "# " : element.tagName === "H2" ? "## " : element.tagName === "H3" ? "### " : "";
-      return `${level}${content}`;
-    })
-    .filter(Boolean)
-    .join("\n\n");
-}
-
 export function ComponentPageActions({ slug, collection: links }: { slug: string; collection?: Collection }) {
   const catalog = useContext(CatalogLinks);
   const collection = links ?? catalog;
@@ -158,7 +146,7 @@ export function ComponentPageActions({ slug, collection: links }: { slug: string
       previous={link(index - 1)}
       next={link(index + 1)}
       getText={() => document.querySelector<HTMLElement>("main article")?.innerText ?? ""}
-      getMarkdown={pageMarkdown}
+      getMarkdown={readMarkdown}
     />
   );
 }

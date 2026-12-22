@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "preact-ui",
+      "name": "preact-workspace",
       "devDependencies": {
         "@0xjimmy/preact": "workspace:*",
         "@preact/signals": "2.12.0",
@@ -17,7 +17,7 @@
       },
     },
     "packages/docs": {
-      "name": "@0xjimmy/preact-ui-docs",
+      "name": "@0xjimmy/preact-docs",
       "version": "0.1.0",
       "dependencies": {
         "@0xjimmy/preact": "workspace:*",
@@ -37,7 +37,7 @@
         "tailwindcss": "4.3.5",
       },
     },
-    "packages/preact": {
+    "packages/framework": {
       "name": "@0xjimmy/preact",
       "version": "0.1.0",
       "devDependencies": {
@@ -94,13 +94,13 @@
     },
   },
   "packages": {
-    "@0xjimmy/preact": ["@0xjimmy/preact@workspace:packages/preact"],
+    "@0xjimmy/preact": ["@0xjimmy/preact@workspace:packages/framework"],
+
+    "@0xjimmy/preact-docs": ["@0xjimmy/preact-docs@workspace:packages/docs"],
 
     "@0xjimmy/preact-starter": ["@0xjimmy/preact-starter@workspace:packages/starter"],
 
     "@0xjimmy/preact-ui-components": ["@0xjimmy/preact-ui-components@workspace:packages/ui"],
-
-    "@0xjimmy/preact-ui-docs": ["@0xjimmy/preact-ui-docs@workspace:packages/docs"],
 
     "@cloudflare/build-output-utils": ["@cloudflare/build-output-utils@1.0.5", "", { "dependencies": { "@cloudflare/config": "1.3.1" } }, "sha512-S6U7ySLsQqHHoPkliyd97G1JSzdklSb5WXzjmXkJhhAQWRbdLMBWvWI08Kt6Xk245HZ/MPqXWcYKPpEEFFt69A=="],
 

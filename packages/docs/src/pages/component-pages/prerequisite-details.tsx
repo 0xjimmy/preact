@@ -150,7 +150,7 @@ function ShareDialog() {
           <DialogTitle>Share link</DialogTitle>
           <DialogDescription>Anyone who has this link will be able to view this.</DialogDescription>
         </DialogHeader>
-        <Input class="h-8" aria-label="Link" readOnly value="https://ui.shadcn.com/docs/installation" />
+        <Input class="h-8" aria-label="Link" readOnly value="/components/installation" />
         <DialogFooter class="sm:justify-start">
           <DialogClose variant="default">Close</DialogClose>
         </DialogFooter>
@@ -557,7 +557,7 @@ export function ProfileDialog() {
       <DialogTitle>Share link</DialogTitle>
       <DialogDescription>Anyone who has this link will be able to view this.</DialogDescription>
     </DialogHeader>
-    <Input class="h-8" aria-label="Link" value="https://ui.shadcn.com/docs/installation" readOnly />
+    <Input class="h-8" aria-label="Link" value="/components/installation" readOnly />
     <DialogFooter class="sm:justify-start">
       <DialogClose variant="default">Close</DialogClose>
     </DialogFooter>

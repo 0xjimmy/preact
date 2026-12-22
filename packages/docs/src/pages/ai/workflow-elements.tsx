@@ -38,26 +38,14 @@ function stages(titles: readonly string[], current: number): readonly WorkflowSt
 }
 
 const researchSources = [
-  { url: "https://docs.astro.build/en/guides/images/", title: "Images | Astro docs" },
-  { url: "https://vite.dev/guide/assets.html", title: "Static asset handling | Vite" },
+  { url: "https://developer.mozilla.org/en-US/docs/Web/HTML/Guides/Responsive_images", title: "Responsive images" },
+  { url: "https://developer.mozilla.org/en-US/docs/Web/HTTP/Guides/Caching", title: "HTTP caching" },
 ] as const;
 
 const research: readonly { running: string; done: string; details: ComponentChildren }[] = [
-  {
-    running: "Reading the build log",
-    done: "Read the build log",
-    details: <CodeBlock code={"install    41s\ncompile    38s\nimages   3m 52s"} mode="terminal" />,
-  },
-  {
-    running: "Searching for image cache keys",
-    done: "Searched for image cache keys",
-    details: <Sources sources={researchSources} defaultOpen />,
-  },
-  {
-    running: "Checking the image script",
-    done: "Checked the image script",
-    details: <CodeBlock code={"vite.config.ts\nscripts/optimize-images.ts"} syntaxHighlighting={false} />,
-  },
+  { running: "Reading the build log", done: "Read the build log", details: <CodeBlock code={"install    41s\ncompile    38s\nimages   3m 52s"} mode="terminal" /> },
+  { running: "Searching for image cache keys", done: "Searched for image cache keys", details: <Sources sources={researchSources} defaultOpen /> },
+  { running: "Checking the image script", done: "Checked the image script", details: <CodeBlock code={"build.ts\nscripts/optimize-images.ts"} syntaxHighlighting={false} /> },
 ];
 
 function ResearchDemo() {

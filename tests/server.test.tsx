@@ -4,9 +4,28 @@ import { hc, type InferResponseType } from "hono/client";
 import { validator } from "hono/validator";
 import { ThemeScript } from "@0xjimmy/preact/ui";
 import { html, page, staticRoute } from "@0xjimmy/preact/server";
-import { getPrerender } from "../packages/preact/src/server/plan";
+import { getPrerender } from "../packages/framework/src/server/plan";
 
 describe("native Hono rendering", () => {
+  test("Create attributes are present before the theme loads and cannot replace document markup", async () => {
+    const app = new Hono()
+      .get(
+        "/",
+        page({ lang: "ar", root: { dir: "rtl", "data-style": "vega", "data-base-color": "stone" }, head: <ThemeScript /> }, () => <main />),
+      )
+      .get("/value", (c) => html(c, null, { root: { "data-note": 'a"b' } }))
+      .get("/bad", (c) => {
+        // @ts-expect-error Only direction and data attributes belong in root.
+        return html(c, null, { root: { onload: "invalid" } });
+      })
+      .onError((error, c) => c.text(error.message, 400));
+    expect(await (await app.request("/")).text()).toStartWith(
+      '<!doctype html><html lang="ar" dir="rtl" data-style="vega" data-base-color="stone"><head><meta charset="utf-8"/><script data-theme-init>',
+    );
+    expect(await (await app.request("/value")).text()).toContain('data-note="a&quot;b"');
+    expect((await app.request("/bad")).status).toBe(400);
+  });
+
   test("the optional theme script runs directly after the charset and supports the request nonce", async () => {
     const app = new Hono().get(
       "/",

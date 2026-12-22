@@ -1,5 +1,6 @@
 import { Toaster } from "@0xjimmy/preact-ui-components";
 import type { ComponentChildren } from "preact";
+import { hasSidebar } from "./site/navigation";
 import { SitePath } from "./site/location";
 import { Header } from "./site/header";
 import { SiteFooter } from "./site/footer";
@@ -17,10 +18,10 @@ export function view({ path, render }: Page) {
         <div class="min-h-dvh bg-background text-foreground">
           <Header />
           <div class="flex w-full">
-            {path.startsWith("/docs") && <Sidebar />}
+            {hasSidebar(path) && <Sidebar />}
             <main class="min-w-0 flex-1">{render()}</main>
           </div>
-          {(path === "/" || path.startsWith("/blocks")) && <SiteFooter />}
+          {(path === "/" || path === "/docs" || path.startsWith("/blocks")) && <SiteFooter />}
           <Toaster />
         </div>
       )}

@@ -1,25 +1,15 @@
 import { distribution } from "./config";
 
 export function SiteFooter() {
-  const link = "font-medium underline underline-offset-4 hover:text-foreground";
   return (
-    <footer class="px-4 py-6 text-center text-xs leading-loose text-muted-foreground sm:text-sm">
-      {distribution.repository ? (
-        <a href={distribution.repository} class={link}>
-          preact-ui
-        </a>
-      ) : (
-        "preact-ui"
-      )}{" "}
-      is a Preact port of{" "}
-      <a href="https://ui.shadcn.com/" class={link}>
-        shadcn/ui
+    <footer class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-5 gap-y-3 border-t px-6 py-6 text-sm text-muted-foreground [&_a:hover]:text-foreground">
+      <a class="me-auto font-medium text-foreground" href="/">
+        @0xjimmy/preact
       </a>
-      . View the{" "}
-      <a href="https://github.com/shadcn-ui/ui" class={link}>
-        upstream source
-      </a>
-      .
+      <a href="/docs">Documentation</a>
+      <a href="/framework/api">API reference</a>
+      <a href="/framework/deployment">Deployment</a>
+      {distribution.repository && <a href={distribution.repository}>GitHub</a>}
     </footer>
   );
 }

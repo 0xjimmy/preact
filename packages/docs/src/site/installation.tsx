@@ -28,10 +28,26 @@ function InstallOptions({ slug }: { slug: string }) {
     }
   }
   const command = `${distribution.installer} add ${slug}`;
+  const commands = distribution.installer
+    ? { bun: `bunx ${command}`, npm: `npx ${command}`, pnpm: `pnpx ${command}`, yarn: `yarn dlx ${command}` }
+    : { bun: `bun run preact add ${slug}`, npm: `npx --no-install preact add ${slug}`, pnpm: `pnpm exec preact add ${slug}`, yarn: `yarn preact add ${slug}` };
   return (
     <InstallationTabs
       onManual={loadSources}
-      cli={<PackageManagerTabs commands={{ bun: `bunx ${command}`, npm: `npx ${command}`, pnpm: `pnpx ${command}`, yarn: `yarn dlx ${command}` }} />}
+      cli={
+        <>
+          {!distribution.installer && (
+            <p class="mb-3 text-sm text-muted-foreground">
+              Install the{" "}
+              <a class="text-foreground underline underline-offset-4" href="/components/installation#package">
+                local package
+              </a>{" "}
+              first, or use Manual.
+            </p>
+          )}
+          <PackageManagerTabs commands={commands} />
+        </>
+      }
     >
       {sources.value !== null ? (
         <div class="grid min-w-0 grid-cols-1 gap-3 text-sm">

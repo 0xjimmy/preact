@@ -1,10 +1,12 @@
 import { ThemeScript } from "@0xjimmy/preact-ui-components";
 import { Hono, type Context } from "hono";
-import { html, staticRoute } from "@0xjimmy/preact/server";
+import { html, staticRoute } from "@0xjimmy/preact/framework";
 import type { AssetMap } from "@0xjimmy/preact/build";
 import type { entries } from "../build";
 import * as sections from "../.generated/sections";
 import icon from "../.generated/icon.json";
+import { bookmarks } from "./redirects";
+import { hasSidebar } from "./site/navigation";
 import { view, type Page } from "./app";
 import { examples } from "./examples/pages";
 import { streams } from "./examples/streams";
@@ -13,18 +15,19 @@ import createStarter from "../../starter/src/app";
 export default function createDocs(assets: AssetMap<typeof entries>) {
   const app = new Hono({ strict: false });
   function document(c: Context, page: Page, script: string) {
-    const article = page.path.startsWith("/docs") && page.path !== "/docs/components" && page.path !== "/docs/ai-elements";
+    const preloadCode =
+      page.path === "/" || page.path === "/charts" || (hasSidebar(page.path) && !["/docs", "/components", "/components/gallery", "/components/ai-elements"].includes(page.path));
     return html(c, <div id="app">{view(page)}</div>, {
-      title: page.title + " · preact-ui",
+      title: page.title + " · @0xjimmy/preact",
       styles: [assets.style],
       script,
       head: (
         <>
           <ThemeScript />
-          <meta name="description" content="Preact components, Signals and native HTML with Bun and Hono." />
+          <meta name="description" content="Build and deploy Preact 11 apps with Hono and Bun. Explore rendering, Signals and UI components." />
           <link rel="icon" href={icon} type="image/svg+xml" />
           <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-          {article && <link rel="preload" href="/fonts/geist-mono.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />}
+          {preloadCode && <link rel="preload" href="/fonts/geist-mono.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />}
         </>
       ),
     });
@@ -42,6 +45,11 @@ export default function createDocs(assets: AssetMap<typeof entries>) {
       } else app.get(page.path, staticRoute(), (c) => document(c, page, assets[name]));
     }
   }
+  const moved = bookmarks(paths);
+  app.get("/docs/*", (c) => {
+    const target = moved.get(c.req.path.replace(/\/$/, ""));
+    return target ? c.redirect(target + new URL(c.req.url).search, 301) : c.notFound();
+  });
   app.get("/favicon.ico", (c) => c.body(null, 204));
   return app
     .route(

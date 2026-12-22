@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { Hono } from "hono";
 import { h } from "preact";
 import { page, staticRoute } from "@0xjimmy/preact/server";
-import { prerender } from "../packages/preact/src/build/prerender";
+import { prerender } from "../packages/framework/src/build/prerender";
 
 let outDir: string;
 beforeEach(async () => {

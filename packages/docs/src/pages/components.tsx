@@ -348,7 +348,7 @@ export function ButtonComponentPage() {
       <SectionHeading id="as-link">As Link</SectionHeading>
       <p class="pt-2 text-sm leading-6 text-muted-foreground">Use the buttonVariants helper to make a link look like a button.</p>
       <Preview code={asLinkCode} minHeight="min-h-40" className="mt-4 mb-12">
-        <a href="/docs/components" class={buttonVariants({ variant: "outline" })}>
+        <a href="/components" class={buttonVariants({ variant: "outline" })}>
           Login
         </a>
       </Preview>

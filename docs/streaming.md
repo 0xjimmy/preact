@@ -7,7 +7,7 @@ Use a complete page for a static export. To add private content to that page, us
 ## Keep document order
 
 ```tsx
-import { stream } from "@0xjimmy/preact/server";
+import { stream } from "@0xjimmy/preact/framework";
 
 app.get("/orders", (c) =>
   stream(
@@ -30,7 +30,7 @@ Pass the signal to each read so that work can stop on timeout, request abort or 
 ## Show each result when it is ready
 
 ```tsx
-import { progressive } from "@0xjimmy/preact/server";
+import { progressive } from "@0xjimmy/preact/framework";
 
 app.get("/overview", (c) =>
   progressive(
@@ -51,7 +51,7 @@ Keep the completion comments in the response. A failed section, timeout or missi
 ## Load a private fragment from a static page
 
 ```tsx
-import { Deferred, page } from "@0xjimmy/preact/server";
+import { Deferred, page } from "@0xjimmy/preact/framework";
 import { renderToString } from "preact-render-to-string";
 
 app.get(

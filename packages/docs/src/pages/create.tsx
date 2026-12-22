@@ -1,3 +1,4 @@
+import { createProject } from "../site/commands";
 import { Installation } from "../site/installation";
 import { useSignal, useSignalEffect } from "@preact/signals";
 import { useQuery } from "../site/location";
@@ -205,7 +206,7 @@ export function CreatePage() {
   }
   function importPreset() {
     const parsed = parsePreset(draft.value);
-    error.value = parsed === null ? "Enter a valid preact-ui preset." : "";
+    error.value = parsed === null ? "Enter a valid Create preset." : "";
     if (parsed !== null) {
       commit(parsed);
       importOpen.value = false;
@@ -246,7 +247,10 @@ export function CreatePage() {
         preview={
           <section aria-label="Theme preview" class={presetPreviewClass}>
             <CreatePreview key={previewName} preset={{ ...current, ...override.value }} name={previewName} />
-            <div class={cn(presetToolbarClass, "justify-end pe-3")}>
+            <div class={cn(presetToolbarClass, "justify-between px-3")}>
+              <Button asChild variant="ghost" size="xs" class="h-8 rounded-xl bg-card/95 text-xs text-foreground shadow-sm">
+                <a href="/create/docs">Preset guide</a>
+              </Button>
               <div class={presetToolbarGroupClass} role="group" aria-label="Preview layout">
                 {["preview-02", "preview"].map((name, index) => (
                   <Button
@@ -340,10 +344,14 @@ export function CreatePage() {
                     <DialogTitle>Get Code</DialogTitle>
                     <DialogDescription>
                       Complete the{" "}
-                      <a href="/docs/installation" class="underline">
-                        Vite setup
+                      <a href="/components/installation" class="underline">
+                        UI setup
                       </a>
-                      , then copy the attributes and CSS from Theme.
+                      , then copy the attributes and CSS from Theme.{" "}
+                      <a href="/create/docs" class="underline">
+                        Read the preset guide
+                      </a>
+                      .
                     </DialogDescription>
                     <Button asChild variant="outline" class="w-fit">
                       <a download="preset.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(current, null, 2))}`}>
@@ -357,13 +365,18 @@ export function CreatePage() {
                         <TabsTrigger value="theme">Theme</TabsTrigger>
                       </TabsList>
                       <TabsContent value="new">
-                        <CodeBlock mode="terminal" code={"bun install\nbun run --cwd packages/starter dev"} />
+                        <CodeBlock wrap mode="terminal" code={createProject} />
                       </TabsContent>
                       <TabsContent value="existing">
                         <Installation slug="styles" />
                       </TabsContent>
                       <TabsContent value="theme" class="grid gap-2">
-                        <p>Add these attributes to your document root. Add the CSS after your base theme CSS.</p>
+                        <p>Set the root option on your Hono page, or copy the attributes to your HTML document. Load the preset CSS after the base theme.</p>
+                        <CodeBlock
+                          wrap
+                          label="src/app.tsx"
+                          code={`import { page } from "@0xjimmy/preact/framework";\n\nconst root = ${JSON.stringify(presetAttributes(current), null, 2)};\n\napp.get("/", page({ root, styles: [assets.style] }, () => <Home />));`}
+                        />
                         <CodeBlock
                           code={`<html ${Object.entries(presetAttributes(current))
                             .map(([name, value]) => `${name}="${value}"`)

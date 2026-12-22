@@ -21,6 +21,9 @@ It saves the counter results and light and dark captures under `bench/results/fr
 Verify that dragging or hiding the panel keeps the current document, counter and form input. Check the divider and file controls with the keyboard.
 Check both axes of the panel transition. With reduced motion enabled the change must take effect immediately.
 
+The [section checks](../bench/sections.ts) visit the landing page, section roots, guides and detail pages in both themes at 390 and 1024 pixels. They check the selected section, mobile menu, chart keyboard input and RTL layout.
+The [catalog checks](../tests/catalog.test.ts) verify that each Docs, Framework and Components page has the same sidebar links as its section root. They also check links and guide anchors. The [production tests](../tests/framework.test.ts) check bookmark redirects and query strings.
+
 The [theme test](../bench/theme.ts) blocks CSS and browser modules during the first load. It checks the root color scheme as the body appears and the computed background before CSS loads.
 It then tests a click before scheduled hydration, the saved choice, system changes, blocked storage, cross-tab updates, navigation and reload. The production tests also check the order of tags in every docs document.
 
@@ -35,7 +38,7 @@ Use Bun 1.5 and Chromium. Set `CHROME_PATH` if required. Bun builds the Preact i
 
 - Run `bun test` for installer behavior, source lists, composition, hook limits and the component index. Static route checks run when a site build exists.
 - Run `bun lint` for native Bun lint and the same tests. Existing generated copies must match the UI source. Inspect stale copies before rebuilding.
-- Run `bun run check` for TypeScript, both builds, lint and all tests. This requires all three sets of generated source lists. Run `bun run clean` to delete the builds and generated lists.
+- Run `bun run check` for TypeScript, both builds, lint and all tests. This regenerates the source lists for the site and both packages. Run `bun run clean` to delete the builds and generated lists.
 - Use `bun fmt path/to/file.tsx` for edited files. Use `bun fmt --check path/to/file.tsx` to verify formatting. Keep unrelated formatting changes out of a component review.
 
 ## Browser checks
@@ -82,11 +85,11 @@ The CLI option takes priority over CDP_URL. The runner closes its own tab. A fai
 ## Page metrics
 
 ```sh
-bun bench --page /docs/components/tabs
-bun bench --page /docs/components/tabs --cdp http://127.0.0.1:9222
+bun bench --page /components/tabs
+bun bench --page /components/tabs --cdp http://127.0.0.1:9222
 ```
 
-The default route is `/docs/components/accordion`. The runner builds the showcase, serves it on loopback and measures one uncached navigation at 1024 × 720 with light mode and normal motion. It waits for fonts and one additional second. The inspector links to [the latest page report](http://localhost:5173/bench/results/page.json). The report is separate from fixture results.
+The default route is `/components/accordion`. The runner builds the showcase, serves it on loopback and measures one uncached navigation at 1024 × 720 with light mode and normal motion. It waits for fonts and one additional second. The inspector links to [the latest page report](http://localhost:5173/bench/results/page.json). The report is separate from fixture results.
 
 - Paint times, CLS and long tasks cover the observation window. Missing paint entries return null. Resource timings include the document. Transfer bytes reflect the local server. The script totals cover requests for `.js` and `.mjs` files in the top document. They exclude inline code and resources inside frames.
 - CDP reports task, script, layout and style time, JS heap bytes, DOM nodes and event listeners. Unnamed controls fail the run. Use the interaction bench for keyboard and input latency checks.

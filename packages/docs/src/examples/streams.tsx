@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { Deferred, page, progressive, stream } from "@0xjimmy/preact/server";
+import { Deferred, page, progressive, stream } from "@0xjimmy/preact/framework";
 
 function delay(ms: number, signal: AbortSignal) {
   return new Promise<void>((resolve, reject) => {

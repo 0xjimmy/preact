@@ -24,12 +24,12 @@ built("each docs page loads one section script and server-rendered examples stay
   }
   const { components } = await Bun.file("packages/docs/.generated/navigation.json").json();
   for (const { slug } of components) {
-    const src = byPath.get("/docs/components/" + slug);
+    const src = byPath.get("/components/" + slug);
     expect(src, slug).toBeDefined();
     expect(src, slug).not.toBe(assets.catalog);
   }
-  expect(byPath.get("/docs/components/tabs")).toBe(byPath.get("/docs/components/accordion"));
-  for (const path of ["/docs/components/tabs", "/docs/framework", "/docs/installation"]) {
+  expect(byPath.get("/components/tabs")).toBe(byPath.get("/components/accordion"));
+  for (const path of ["/components/tabs", "/framework/getting-started", "/components/installation"]) {
     expect(scripts.get(byPath.get(path)!)!.bytes, path).toBeLessThan(250_000);
   }
   expect(scripts.get(assets.starter)?.imports.some((entry) => entry.endsWith(".js"))).toBeTrue();
@@ -84,10 +84,23 @@ built("the docs publish the source that runs and keep live routes outside public
   expect(await file("examples/about/index.html").text()).not.toContain("<script");
   expect(await file("examples/client/index.html").text()).not.toContain("<form");
   expect(await file("examples/search/index.html").text()).toContain("<form");
-  expect(await file("docs/framework/rendering/index.html").text()).toContain("Ordered streaming");
+  expect(await file("framework/rendering/index.html").text()).toContain("Ordered streaming");
   expect(await file("fonts/geist.woff2").exists()).toBeTrue();
   const server = await preview({ outDir: root, port: 0 });
   try {
+    for (const [old, current] of [
+      ["/docs/framework", "/framework/getting-started"],
+      ["/docs/framework/cache/", "/framework/cache"],
+      ["/docs/ai-elements/file-tree", "/components/ai-elements/file-tree"],
+      ["/docs/components", "/components/gallery"],
+      ["/docs/components/chart", "/components/chart"],
+      ["/docs/theming", "/components/theming"],
+    ] as const) {
+      const moved = await fetch(new URL(old + "?demo=1", server.url), { redirect: "manual" });
+      expect(moved.status, old).toBe(301);
+      expect(moved.headers.get("location"), old).toBe(current + "?demo=1");
+    }
+    expect((await fetch(new URL("/docs/components/missing", server.url), { redirect: "manual" })).status).toBe(404);
     const get = (path: string, init?: RequestInit) => fetch(new URL("/examples/" + path, server.url), init);
     const open = await get("cached/one");
     const hit = await get("cached/one");

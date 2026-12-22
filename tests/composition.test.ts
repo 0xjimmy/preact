@@ -46,7 +46,7 @@ test("docs use public UI imports and bind writable signals directly", async () =
       const moduleName = statement.moduleSpecifier.text;
       if (moduleName.includes("ui/src")) violations.push(path + " imports " + moduleName);
       const bindings = statement.importClause?.namedBindings;
-      if (moduleName !== "@0xjimmy/preact-ui-components" || !bindings || !ts.isNamedImports(bindings)) continue;
+      if ((moduleName !== "@0xjimmy/preact-ui-components" && moduleName !== "@0xjimmy/preact/ui") || !bindings || !ts.isNamedImports(bindings)) continue;
       for (const binding of bindings.elements) imports.set(binding.name.text, binding.propertyName?.text ?? binding.name.text);
     }
     function visit(node: ts.Node) {

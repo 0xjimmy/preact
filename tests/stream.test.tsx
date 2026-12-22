@@ -28,7 +28,7 @@ test("the head arrives before slow ordered content with the chosen status and he
         yield <p>First</p>;
         yield <p>Second</p>;
       },
-      { title: "A & B", lang: "fr", styles: ["/one.css"] },
+      { title: "A & B", lang: "fr", root: { "data-style": "nova" }, styles: ["/one.css"] },
     );
   });
   const response = await app.request("/");
@@ -38,7 +38,7 @@ test("the head arrives before slow ordered content with the chosen status and he
   expect(response.headers.get("CDN-Cache-Control")).toBeNull();
   const reader = response.body!.getReader();
   const head = await read(reader);
-  expect(head).toStartWith('<!doctype html><html lang="fr">');
+  expect(head).toStartWith('<!doctype html><html lang="fr" data-style="nova">');
   expect(head).toContain("<title>A &amp; B</title>");
   expect(head).toContain('href="/one.css"');
   expect(head).not.toContain("<script");

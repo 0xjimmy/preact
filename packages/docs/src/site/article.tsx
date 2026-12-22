@@ -9,10 +9,28 @@ type ArticlePageProps = { title: string; description: string; sections?: readonl
 function readArticle() {
   return document.querySelector<HTMLElement>("main article");
 }
-function readMarkdown() {
-  return [...(readArticle()?.querySelectorAll("h1,h2,h3,p,pre,li") ?? [])]
+export function readMarkdown() {
+  return [...(readArticle()?.querySelectorAll("h1,h2,h3,p,pre,li,dt,dd,table") ?? [])]
+    .filter((section) => !section.closest("dialog,nav,[data-endpoint]") && !section.parentElement?.closest("li,table"))
     .map((section) => {
+      if (section instanceof HTMLTableElement) {
+        const rows = [...section.rows].map((row) => [...row.cells].map((cell) => (cell.textContent ?? "").trim().replaceAll("|", "\\|")));
+        if (!rows[0]) return "";
+        rows.splice(
+          1,
+          0,
+          rows[0].map(() => "---"),
+        );
+        return rows.map((cells) => "| " + cells.join(" | ") + " |").join("\n");
+      }
+      if (section.tagName === "LI") return "- " + section.textContent?.trim();
       const title = /^H[1-3]$/.test(section.tagName) ? "#".repeat(Number(section.tagName[1])) + " " : "";
+      if (section.tagName === "PRE") {
+        const lines = section.querySelectorAll('[data-slot="code-block-line-content"], [data-slot="code-block-code"] > span.block:not([data-slot])');
+        const code = lines.length ? [...lines].map((line) => line.textContent?.replace(/\n$/, "")).join("\n") : section.textContent;
+        return "```\n" + code + "\n```";
+      }
+      if (section.tagName === "DT") return "`" + section.textContent + "`";
       return title + (section.textContent?.trim() ?? "");
     })
     .filter(Boolean)

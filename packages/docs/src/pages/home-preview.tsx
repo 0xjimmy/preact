@@ -164,7 +164,7 @@ export function ChatSample() {
         {count === 0 ? <Empty class="h-full border-0 p-0">
           <EmptyHeader>
             <EmptyMedia variant="icon"><Info aria-hidden="true" /></EmptyMedia>
-            <EmptyTitle>Morning, shadcn!</EmptyTitle>
+            <EmptyTitle>Start a conversation</EmptyTitle>
             <EmptyDescription>Press send to start the sample conversation.</EmptyDescription>
           </EmptyHeader>
         </Empty> : <AiChat messages={messages.value} label="Preview chat transcript" className="h-full min-h-0"

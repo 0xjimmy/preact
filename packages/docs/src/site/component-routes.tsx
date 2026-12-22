@@ -2,7 +2,7 @@ import type { JSX } from "preact";
 import { components } from "../../.generated/navigation.json";
 import { CatalogLinks } from "../pages/component-page-layout";
 
-const links = { entries: components, path: "/docs/components", prefix: "" };
+const links = { entries: components, path: "/components", prefix: "" };
 
 // Pagination needs only labels and slugs. Keep the catalog's demo imports out of detail pages.
 export function componentPages(pages: Record<string, () => JSX.Element>) {

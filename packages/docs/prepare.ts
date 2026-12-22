@@ -1,7 +1,6 @@
 import { join } from "node:path";
 import ts from "typescript";
-import ui from "../ui/package.json";
-import installer from "../../scripts/installer.json";
+import framework from "../framework/package.json";
 
 async function write(name: string, text: string) {
   const path = join(import.meta.dir, ".generated", name);
@@ -81,11 +80,11 @@ export async function prepare() {
   await save("icon", "data:image/svg+xml," + encodeURIComponent((await Bun.file(join(import.meta.dir, "public/favicon.svg")).text()).trim()));
   const setting = (key: string) => Bun.env["SITE_" + key] ?? Bun.env["VITE_" + key];
   await save("distribution", {
-    repository: (setting("REPOSITORY_URL") ?? ui.repository.replace("github:", "https://github.com/")).replace(/\/+$/, ""),
+    repository: (setting("REPOSITORY_URL") ?? framework.repository.replace("github:", "https://github.com/")).replace(/\/+$/, ""),
     ref: setting("REPOSITORY_REF") || "main",
     sources: (setting("SOURCE_URL") || "/r").replace(/\/+$/, ""),
-    packageName: setting("UI_PACKAGE") || ui.name,
-    installer: setting("INSTALLER_PACKAGE") || installer.name,
+    packageName: setting("UI_PACKAGE") || framework.name + "/ui",
+    installer: setting("INSTALLER_PACKAGE") || "",
   });
   const blocks = join(import.meta.dir, "../ui/src/components/blocks");
   const sources: Record<string, string> = {};

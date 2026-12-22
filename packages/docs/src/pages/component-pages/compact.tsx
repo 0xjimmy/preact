@@ -87,7 +87,7 @@ function InputGroupDemo() {
     <div class="mx-auto w-full max-w-80"><SearchField end="12 results" /></div>
     <InputGroup><InputGroupInput aria-label="Website" placeholder="example.com" /><InputGroupAddon><InputGroupText>https://</InputGroupText></InputGroupAddon><InputGroupAddon align="inline-end"><Tooltip><TooltipTrigger className="h-6 w-6 p-0" aria-label="About the website field"><Info /></TooltipTrigger><TooltipContent>Enter the website address without its protocol.</TooltipContent></Tooltip></InputGroupAddon></InputGroup>
     <Composer />
-    <InputGroup><InputGroupInput aria-label="Username" placeholder="@shadcn" /><InputGroupAddon align="inline-end"><Check aria-label="Available" class="rounded-full bg-primary p-0.5 text-primary-foreground" /></InputGroupAddon></InputGroup>
+    <InputGroup><InputGroupInput aria-label="Username" placeholder="@0xjimmy" /><InputGroupAddon align="inline-end"><Check aria-label="Available" class="rounded-full bg-primary p-0.5 text-primary-foreground" /></InputGroupAddon></InputGroup>
   </div>;
 }
 
@@ -95,16 +95,25 @@ function EmptyProjects({ class: className }: { class?: string } = {}) {
   return (
     <Empty class={className}>
       <EmptyHeader>
-        <EmptyMedia variant="icon"><Terminal aria-hidden="true" /></EmptyMedia>
+        <EmptyMedia variant="icon">
+          <Terminal aria-hidden="true" />
+        </EmptyMedia>
         <EmptyTitle>No Projects Yet</EmptyTitle>
         <EmptyDescription>You have not created any projects yet. Get started by creating your first project.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
         <div class="flex flex-wrap justify-center gap-2">
-          <Button type="button">Create Project</Button><Button type="button" variant="outline">Import Project</Button>
+          <Button type="button">Create Project</Button>
+          <Button type="button" variant="outline">
+            Import Project
+          </Button>
         </div>
       </EmptyContent>
-      <Button variant="link" size="sm" class="text-muted-foreground" asChild><a href="/docs/installation">Learn More <ChevronRight aria-hidden="true" /></a></Button>
+      <Button variant="link" size="sm" class="text-muted-foreground" asChild>
+        <a href="/components/installation">
+          Learn More <ChevronRight aria-hidden="true" />
+        </a>
+      </Button>
     </Empty>
   );
 }
@@ -117,7 +126,7 @@ function ItemDemo() {
         <ItemActions><Button type="button" variant="outline" size="sm">Action</Button></ItemActions>
       </Item>
       <Item variant="outline" size="sm" asChild>
-        <a href="/docs/components/avatar">
+        <a href="/components/avatar">
           <ItemMedia variant="icon"><CheckCircle aria-hidden="true" /></ItemMedia>
           <ItemContent><ItemTitle>Your profile has been verified.</ItemTitle></ItemContent>
           <ItemActions><ChevronRight aria-hidden="true" class="size-4 rtl:rotate-180" /></ItemActions>

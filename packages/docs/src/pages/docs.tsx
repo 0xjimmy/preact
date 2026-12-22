@@ -1,4 +1,4 @@
-import { Button, CodeBlock, PackageManagerTabs, Step, Steps } from "@0xjimmy/preact-ui-components";
+import { Button, CodeBlock, PackageManagerTabs } from "@0xjimmy/preact/ui";
 import { ArticlePage } from "../site/article";
 import { Installation, Page, Prose, SectionHeading } from "../site/page";
 import { DarkModeSection } from "./reference-docs";
@@ -8,69 +8,72 @@ export function InstallationPage() {
   return (
     <ArticlePage
       title="Installation"
-      description="Copy the source into your Preact app. You own the files and can edit them directly."
-      next={{ href: "/docs/theming", label: "Theming" }}
+      description="Use the UI package in a Preact 11 app or copy individual components into your source tree."
+      next={{ href: "/components/theming", label: "Theming" }}
       sections={[
-        { id: "new-project", label: "New project" },
-        { id: "setup", label: "Setup" },
-        { id: "components", label: "Add components" },
+        { id: "new-project", label: "Start an app" },
+        { id: "package", label: "Use the package" },
+        { id: "components", label: "Copy the source" },
+        { id: "setup", label: "Build the CSS" },
       ]}
     >
-      <div class="grid min-w-0 grid-cols-1 gap-4 text-[0.9375rem] leading-7">
-        <SectionHeading id="new-project">New project</SectionHeading>
+      <Prose>
+        <SectionHeading id="new-project">Start an app</SectionHeading>
         <p>
-          Start with the{" "}
-          <a href="/docs/framework" class="underline">
-            Bun and Hono starter
-          </a>{" "}
-          or add the components to an existing Preact app. The starter uses Preact 11 and native Signals.
+          The <a href="/framework/getting-started#project">standalone starter</a> includes the framework and UI package. In an existing app, set <code>jsxImportSource</code> to{" "}
+          <code>preact</code> and follow one of the two paths below.
         </p>
-        <CodeBlock mode="terminal" code={"bun install\nbun run --cwd packages/starter dev"} />
-        <SectionHeading id="setup">Setup</SectionHeading>
-        <Steps>
-          <Step>
-            Install any missing dependencies. Skip the second command if Tailwind v4 is ready.
-            <PackageManagerTabs dependency="preact @preact/signals lucide-preact" />
-            <PackageManagerTabs dependency="-D tailwindcss @tailwindcss/cli" />
-          </Step>
-          <Step>
-            Add the theme files. Import the theme once after Tailwind in your CSS entry file.
-            <Installation slug="styles" />
-            <CodeBlock label="src/index.css" code={'@import "tailwindcss";\n@import "./styles/globals.css";'} />
-          </Step>
-          <Step>
-            Build the stylesheet. Use the result as a style entry in the{" "}
-            <a class="underline" href="/docs/framework/build">
-              Bun build
-            </a>
-            .
-            <CodeBlock mode="terminal" code={"bunx @tailwindcss/cli -i ./src/index.css -o ./src/style.css --minify"} />
-          </Step>
-        </Steps>
-        <SectionHeading id="components">Add components</SectionHeading>
+
+        <SectionHeading id="package">Use the package</SectionHeading>
         <p>
-          Open a{" "}
-          <a class="underline" href="/docs/components">
-            component
-          </a>{" "}
-          or{" "}
-          <a class="underline" href="/docs/ai-elements">
-            AI element
-          </a>
-          . Choose CLI to add the component and its dependencies, or Manual to copy the files yourself. Try Button below.
+          If the starter already has the package, skip this command. Otherwise, run <code>bun run pack:local</code> at the repository root and copy <code>dist/preact.tgz</code> to
+          your app. Install it there.
         </p>
+        <CodeBlock wrap mode="terminal" code="bun add @0xjimmy/preact@file:./preact.tgz" />
+        <CodeBlock
+          wrap
+          label="src/app.tsx"
+          code={`import { Button } from "${distribution.packageName}";
+
+export function App() {
+  return <Button type="submit">Save</Button>;
+}`}
+        />
+        <p>
+          Import the packaged theme once. Tell Tailwind to scan the installed UI for class names. This path assumes the CSS entry is in <code>src</code>.
+        </p>
+        <CodeBlock wrap label="src/index.css" code={'@import "tailwindcss";\n@import "@0xjimmy/preact/styles/globals.css";\n@source "../node_modules/@0xjimmy/preact/ui";'} />
+
+        <SectionHeading id="components">Copy the source</SectionHeading>
+        <p>
+          For local files, install any missing dependencies. Select CLI if you installed the package. Otherwise, select Manual to copy each missing file. The installer preserves
+          files that already exist.
+        </p>
+        <PackageManagerTabs dependency="preact @preact/signals lucide-preact" />
+        <Installation slug="styles" />
         <Installation slug="button" />
         <p>
-          The UI registry is a local list of names and source paths in <code>packages/ui/registry.json</code>. The installer and the Manual tab use the same files. You can also
-          import a component from <code>@0xjimmy/preact/ui</code> if you installed the combined package.
+          Use local imports for both the component and the theme. In the examples, <code>@/</code> refers to <code>src/</code>. Use relative paths if you have no alias.
         </p>
-        <CodeBlock label="src/app.tsx" code={'import { Button } from "./components/ui/button";\n\nexport function App() {\n  return <Button>Save</Button>;\n}'} />
+        <CodeBlock
+          wrap
+          label="src/app.tsx"
+          code={'import { Button } from "./components/ui/button";\n\nexport function App() {\n  return <Button type="submit">Save</Button>;\n}'}
+        />
+        <CodeBlock wrap label="src/index.css" code={'@import "tailwindcss";\n@import "./styles/globals.css";'} />
+
+        <SectionHeading id="setup">Build the CSS</SectionHeading>
+        <p>If the app already builds Tailwind v4, add the imports to its existing CSS entry. Otherwise, install the CLI and compile the stylesheet. Run it again after changes.</p>
+        <PackageManagerTabs dependency="-D tailwindcss @tailwindcss/cli" />
+        <CodeBlock wrap mode="terminal" code="bunx --no-install @tailwindcss/cli -i ./src/index.css -o ./src/ui.css --minify" />
         <p>
-          In examples, <code>@/</code> refers to your source directory. Use relative paths if you have no alias. Imports from <code>{distribution.packageName}</code> refer to the
-          workspace library.
+          For the starter, point the <a href="/framework/build#config">style entry</a> in <code>build.ts</code> at <code>./src/ui.css</code>. Then run <code>bun run build</code>{" "}
+          and <code>bun run preview</code>.
         </p>
-        <p>In a monorepo, copy files into the package that owns the UI. Include its source in the app’s Tailwind scan.</p>
-      </div>
+        <p>
+          Browse <a href="/components">all components</a>, try <a href="/components/ai-elements">AI Elements</a> or <a href="/create/docs">apply a preset</a>.
+        </p>
+      </Prose>
     </ArticlePage>
   );
 }
@@ -80,6 +83,8 @@ export function ThemingPage() {
     <ArticlePage
       title="Theming"
       description="Use CSS variables to change colors, radius and style."
+      previous={{ href: "/components/installation", label: "Installation" }}
+      next={{ href: "/components/types", label: "TypeScript" }}
       sections={[
         { id: "token-convention", label: "Token Convention" },
         { id: "theme-tokens", label: "Theme Tokens" },
@@ -100,6 +105,7 @@ export function ThemingPage() {
           The <code>@theme inline</code> rule gives Tailwind access to shared CSS variables. The same Button, Card and Input styles use those tokens.
         </p>
         <CodeBlock
+          wrap
           code={`@theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);

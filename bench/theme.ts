@@ -38,7 +38,7 @@ try {
       document.documentElement.dataset.afterEarlyClick = document.documentElement.style.colorScheme;
     }, { once: true })`,
   });
-  await open("/docs/components/tabs");
+  await open("/components/tabs");
   await view.cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier });
   await settle(view);
   assert.equal((await read()).first, "light");
@@ -56,7 +56,7 @@ try {
     await evaluate(view, (key, mode) => (mode === null ? localStorage.removeItem(key) : localStorage.setItem(key, mode)), key, stored);
     // Hold back both styles and modules. The HTML alone must select the correct canvas.
     await view.cdp("Network.setBlockedURLs", { urls: ["*/assets/*.js", "*/assets/*.css"] });
-    await open("/docs/framework");
+    await open("/framework/getting-started");
     await settle(view);
     const early = await read();
     assert.equal(early.first, expected, JSON.stringify({ system, stored, early }));
@@ -64,7 +64,7 @@ try {
     assert.equal(early.dark, expected === "dark");
     assert.equal(early.background, expected === "dark" ? "rgb(10, 10, 10)" : "rgb(255, 255, 255)");
     await view.cdp("Network.setBlockedURLs", { urls: [] });
-    await open("/docs/theming");
+    await open("/components/theming");
     await settle(view);
     const loaded = await read();
     assert.equal(loaded.first, expected);
@@ -94,7 +94,7 @@ try {
   assert.deepEqual(changes, { mutations: ["class", "style"], focus: true, header: true });
   assert.equal((await read()).scheme, "dark");
   assert.equal(await evaluate(view, (key) => localStorage.getItem(key), key), "dark");
-  await open("/docs/components/tabs");
+  await open("/components/tabs");
   await settle(view);
   assert.equal((await read()).first, "dark");
   const previous = await evaluate(view, () => performance.timeOrigin);
@@ -105,7 +105,7 @@ try {
     await Bun.sleep(20);
   }
   assert.equal((await read()).first, "dark");
-  await open("/docs/framework");
+  await open("/framework/getting-started");
   await settle(view);
   await evaluate(view, (key) => document.querySelector("iframe")!.contentWindow!.localStorage.setItem(key, "light"), key);
   await settle(view);
@@ -113,7 +113,7 @@ try {
   await evaluate(view, (key) => localStorage.removeItem(key), key);
   await viewport(view, 390, "dark");
   await view.cdp("Page.addScriptToEvaluateOnNewDocument", { source: 'Object.defineProperty(window, "localStorage", {get(){throw new DOMException("Storage disabled");}})' });
-  await open("/docs/framework/build");
+  await open("/framework/build");
   await settle(view);
   assert.equal((await read()).first, "dark");
   await evaluate(view, () => document.querySelector<HTMLButtonElement>('[aria-label="Toggle light or dark theme"]')!.click());

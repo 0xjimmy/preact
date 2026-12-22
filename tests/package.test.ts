@@ -2,12 +2,20 @@ import { test, expect } from "bun:test";
 import { existsSync, mkdtempDisposableSync, symlinkSync, unlinkSync, mkdirSync } from "node:fs";
 import { join, resolve } from "node:path";
 import { tmpdir } from "node:os";
-import framework from "../packages/preact/package.json";
+import framework from "../packages/framework/package.json";
+
+test("framework and server share one renderer and the UI export resolves in the workspace", async () => {
+  const { page } = await import("@0xjimmy/preact/framework");
+  expect(page).toBe((await import("@0xjimmy/preact/server")).page);
+  expect(typeof (await import("@0xjimmy/preact/ui")).Button).toBe("function");
+});
 
 const built = !!process.env["CHECK_BUILD"];
 test.if(built)("the staged package contains portable subpaths and a standalone starter", async () => {
   const root = resolve("dist/package");
   const manifest = await Bun.file(join(root, "package.json")).json();
+  expect(manifest.repository).toBe("github:0xjimmy/preact");
+  expect(manifest.exports["./framework"]).toBe(manifest.exports["./server"]);
   expect(manifest.bin.preact).toBe("./cli.js");
   expect(JSON.stringify(manifest)).not.toContain("workspace:");
   expect(manifest.peerDependenciesMeta).toEqual(framework.peerDependenciesMeta);
@@ -29,12 +37,21 @@ test("create keeps unrelated files and rejects collisions and linked directories
   if (!built) {
     await Bun.write(cli, Bun.file("scripts/cli.ts"));
     await Bun.write(join(temp, "r/accordion.json"), JSON.stringify({ "components/ui/accordion.tsx": "example" }));
-    await Bun.write(join(temp, "starter.json"), JSON.stringify({ "package.json": "{}", "src/app.tsx": "example" }));
+    await Bun.write(join(temp, "starter.json"), JSON.stringify({ "package.json": '{"dependencies":{}}', "src/app.tsx": "example" }));
   }
   const run = (...args: string[]) => Bun.$`bun ${cli} ${args}`.cwd(temp).quiet().nothrow();
   await Bun.write(join(temp, "keep"), "local");
   expect((await run("create")).exitCode).toBe(0);
   expect(await Bun.file(join(temp, "keep")).text()).toBe("local");
+  await Bun.write(join(temp, "test.tgz"), "local package");
+  expect((await run("create", "--archive", "test.tgz", "app")).exitCode).toBe(0);
+  expect((await Bun.file(join(temp, "app/package.json")).json()).dependencies[framework.name]).toBe("file:./preact.tgz");
+  expect(await Bun.file(join(temp, "app/preact.tgz")).text()).toBe("local package");
+  await Bun.write(join(temp, "old/preact.tgz"), "existing package");
+  expect((await run("create", "--archive", "test.tgz", "old")).exitCode).toBe(1);
+  expect(await Bun.file(join(temp, "old/preact.tgz")).text()).toBe("existing package");
+  expect(existsSync(join(temp, "old/package.json"))).toBeFalse();
+  expect((await run("create", "--archive")).exitCode).toBe(1);
   const edited = join(temp, "other/src/app.tsx");
   await Bun.write(edited, "user");
   expect((await run("create", "other")).exitCode).toBe(1);

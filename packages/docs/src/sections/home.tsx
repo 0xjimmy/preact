@@ -1,2 +1,2 @@
 import { HomePage } from "../pages/home";
-export default [{ path: "/", title: "UI components for Preact", render: () => <HomePage /> }];
+export default [{ path: "/", title: "Preact, Hono and Bun", render: () => <HomePage /> }];

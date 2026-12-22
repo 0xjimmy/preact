@@ -2,7 +2,7 @@ import type { Context } from "hono";
 import type { ComponentChildren } from "preact";
 import { renderToString } from "preact-render-to-string";
 import { applyCache } from "../cache/http";
-import { Head, type DocumentOptions } from "./page";
+import { renderDocument, type DocumentOptions } from "./page";
 
 export interface StreamOptions extends DocumentOptions {
   timeout?: number;
@@ -21,12 +21,7 @@ const encoder = new TextEncoder();
 function send(c: Context, options: StreamOptions, initial: ComponentChildren, chunks: (signal: AbortSignal) => AsyncIterable<string>) {
   const { timeout, fallback } = options;
   if (timeout !== undefined && (!Number.isSafeInteger(timeout) || timeout <= 0 || timeout > 2147483647)) throw new RangeError("Use a positive timeout in milliseconds");
-  const shell = renderToString(
-    <html lang={options.lang ?? "en"}>
-      <Head {...options} />
-      <body>{initial}</body>
-    </html>,
-  );
+  const shell = renderDocument(initial, options);
   const failure = renderToString(<>{fallback}</>);
   const request = c.req.raw.signal;
   const work = new AbortController();

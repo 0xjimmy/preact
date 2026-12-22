@@ -12,14 +12,14 @@ export const genericDocs: readonly ComponentDoc[] = [
     description: "Filter a list of components and try their previews.",
     preview: () => (
       <div class="w-full">
-        <Catalog label="Examples" path="/docs/components" entries={catalogSample} />
+        <Catalog label="Examples" path="/components" entries={catalogSample} />
       </div>
     ),
     code: `import { Catalog } from "@/components/ui/catalog";
 import { Button } from "@/components/ui/button";
 
 const entries = [{ title: "Button", slug: "button", description: "Trigger an action.", preview: () => <Button>Save</Button> }];
-<Catalog label="Examples" path="/docs/components" entries={entries} />`,
+<Catalog label="Examples" path="/components" entries={entries} />`,
   },
   {
     slug: "copy-button",

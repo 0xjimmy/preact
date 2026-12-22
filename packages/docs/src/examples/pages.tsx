@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { html, island, IslandClicks, page, staticRoute, type Activation } from "@0xjimmy/preact/server";
+import { html, island, IslandClicks, page, staticRoute, type Activation } from "@0xjimmy/preact/framework";
 import { cacheBypassReason, createCache } from "@0xjimmy/preact/cache";
 import Counter from "../../../starter/src/counter";
 import { Article } from "./article";

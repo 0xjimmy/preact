@@ -24,7 +24,7 @@ export default function Counter({ id, initial }: { id: string; initial: number }
 
 ```tsx
 // Server view
-import { island } from "@0xjimmy/preact/server";
+import { island } from "@0xjimmy/preact/framework";
 import Counter from "./counter";
 
 const Count = island("counter", Counter);

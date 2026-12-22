@@ -14,7 +14,7 @@ function DocsFixture() {
         <li><strong>Managed state:</strong> Store the messages, draft, request status, and last error separately.</li>
         <li><strong>Independent controls:</strong> Use the same prompt, transcript, and retry controls with local test data.</li>
       </ul>
-      <p>In this guide, render message state with Preact Signals. See <a href="/docs/components">the component catalog</a> for the display components.</p>
+      <p>In this guide, render message state with Preact Signals. See <a href="/components">the component catalog</a> for the display components.</p>
       <h2>Example</h2>
       <p>The same signal holds the text that the reader can see:</p>
       <ol>
@@ -80,12 +80,12 @@ function ChatFixture() {
   return (
     <>
       <Bubble variant="muted" align="end" class="ms-auto mb-10 max-w-[65%]!" data-not-typeset>
-        <BubbleContent class="text-[15px] md:text-[15px]">My Vite dev server takes forever to start. How do I figure out what’s actually slow?</BubbleContent>
+        <BubbleContent class="text-[15px] md:text-[15px]">How can I tell why the first page takes so long to load?</BubbleContent>
       </Bubble>
       <p>Separate the startup time from the first page load. They measure different work.</p>
       <h3>1. Get a baseline</h3>
-      <p>Start Vite and record the time in its ready message.</p>
-      <pre><code>pnpm vite --debug</code></pre>
+      <p>Start the app with Bun. Record the time until the local URL appears.</p>
+      <pre><code>bun dev</code></pre>
       <ul>
         <li><strong>Startup time:</strong> Everything before the server reports that it is ready.</li>
         <li><strong>First load:</strong> Time to transform and serve the first route.</li>
@@ -94,13 +94,13 @@ function ChatFixture() {
       <table>
         <thead><tr><th>Symptom</th><th>Check</th></tr></thead>
         <tbody>
-          <tr><td>Slow before Ready</td><td>Configuration and plugin initialization.</td></tr>
+          <tr><td>Slow before Ready</td><td>CSS and browser entry builds.</td></tr>
           <tr><td>Slow first visit</td><td>Module transforms and large imports.</td></tr>
           <tr><td>Slow after edits</td><td>Files added to the watch list.</td></tr>
         </tbody>
       </table>
       <h3>3. Measure, don’t guess</h3>
-      <p>Record a second run with one suspected plugin disabled. Keep the same route and browser cache settings.</p>
+      <p>Record a second run with one optional import removed. Keep the same route and browser cache settings.</p>
     </>
   );
 }

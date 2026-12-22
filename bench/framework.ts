@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { preview } from "@0xjimmy/preact/build";
 import { browser, evaluate, results, settle, unnamedControls, viewport } from "./browser";
+import { checkSections } from "./sections";
 import { framework } from "../packages/docs/src/site/navigation";
 
 const output = results + "/framework";
@@ -34,7 +35,7 @@ async function noScript() {
     return outerHTML;
   }
   try {
-    await open("/docs/framework/rendering");
+    await open("/framework/rendering");
     const later = await view.cdp<{ nodeId: number }>("DOM.querySelector", {
       nodeId: await documentNode(),
       selector: '[data-endpoint="/examples/stream"] .endpoint-panes a[href="/examples/stream"]',
@@ -265,7 +266,7 @@ async function guides() {
   for (const width of [390, 1024]) {
     for (const theme of ["light", "dark"]) {
       await viewport(view, width, theme);
-      await open("/docs/framework/rendering");
+      await open("/framework/rendering");
       await evaluate(view, async () => {
         await document.fonts.ready;
       });
@@ -330,12 +331,12 @@ async function dragDivider() {
 
 async function coldLoads() {
   const budgets = [
-    ["/docs/installation", 5, 1],
-    ["/docs/components/tabs", 5, 1],
-    ["/docs/framework", 9, 3],
-    ["/docs/framework/routing", 7, 1],
-    ["/docs/framework/rendering", 7, 1],
-    ["/docs/framework/islands", 11, 5],
+    ["/components/installation", 5, 1],
+    ["/components/tabs", 5, 1],
+    ["/framework/getting-started", 9, 3],
+    ["/framework/routing", 7, 1],
+    ["/framework/rendering", 7, 1],
+    ["/framework/islands", 11, 5],
   ] as const;
   const reports = [];
   const watch = new AbortController();
@@ -365,7 +366,7 @@ async function coldLoads() {
       assert.equal(hydration.length, 1, path + " must hydrate the document once");
       const scripts = requests.filter(({ type }) => type === "Script").length;
       const documents = requests.filter(({ type }) => type === "Document").length;
-      assert.equal(documents, path.startsWith("/docs/framework") ? 2 : 1, path);
+      assert.equal(documents, path.startsWith("/framework/") ? 2 : 1, path);
       assert.ok(requests.length <= limit && scripts <= scriptLimit, path + " exceeded its request budget " + JSON.stringify(requests));
       reports.push({ path, scripts, requests, hydrationMs: hydration[0] });
     }
@@ -382,7 +383,7 @@ async function coldLoads() {
 
 async function docsShell() {
   await viewport(view);
-  await open("/docs/components/tabs");
+  await open("/components/tabs");
   await settle(view);
   assert.equal(await evaluate(view, () => document.querySelectorAll('[data-slot="site-header"] dialog').length), 0);
   assert.equal(await evaluate(view, () => document.querySelectorAll('[data-slot="site-header"] :is([data-command-item],[data-slot="sheet"] a)').length), 0);
@@ -403,16 +404,20 @@ async function docsShell() {
     };
   });
   assert.deepEqual(firstClick, { selected: "true", panel: true, focus: true, list: true, sidebar: true, hydrations: 1 });
+  assert.equal(await evaluate(view, () => document.querySelector('.site-nav-link[href="/framework/getting-started"]') === null), true);
+  await open("/framework/api");
+  await settle(view);
+  assert.equal(await evaluate(view, () => document.querySelector('.site-nav-link[href="/components/tabs"]') === null), true);
   const links = await evaluate(view, () =>
-    ["/docs/framework", "/docs/framework/routing"].map((href) => {
+    ["/framework/getting-started", "/framework/routing"].map((href) => {
       const rect = document.querySelector('.site-nav-link[href="' + href + '"]')!.getBoundingClientRect();
       return { x: rect.x + 5, y: rect.y + 5 };
     }),
   );
   for (const point of links) await view.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
-  await until("docs link intent", () => performance.getEntriesByType("resource").some((entry) => entry.name.endsWith("/docs/framework/routing")));
+  await until("docs link intent", () => performance.getEntriesByType("resource").some((entry) => entry.name.endsWith("/framework/routing")));
   await evaluate(view, () => {
-    const link = document.querySelector<HTMLAnchorElement>('.site-nav-link[href="/docs/framework/routing"]')!;
+    const link = document.querySelector<HTMLAnchorElement>('.site-nav-link[href="/framework/routing"]')!;
     link.focus();
     const button = document.querySelector<HTMLButtonElement>('button[aria-label="Search documentation"]')!;
     button.focus();
@@ -423,10 +428,10 @@ async function docsShell() {
     await evaluate(view, () =>
       performance
         .getEntriesByType("resource")
-        .filter((entry) => entry.name.includes("/docs/framework"))
+        .filter((entry) => entry.name.includes("/framework/"))
         .map((entry) => new URL(entry.name).pathname),
     ),
-    ["/docs/framework/routing"],
+    ["/framework/routing"],
   );
   await evaluate(view, () => {
     const input = document.querySelector<HTMLInputElement>('[data-slot="site-header"] [data-slot="command-input"]')!;
@@ -447,10 +452,10 @@ async function docsShell() {
     button.focus();
     button.click();
   });
-  await until("mobile menu", () => !!document.querySelector('[data-slot="sheet"][open] a[href="/docs/framework"]'));
+  await until("mobile menu", () => !!document.querySelector('[data-slot="sheet"][open] a[href="/framework/getting-started"]'));
   await view.press("Escape");
   await until("closed mobile menu", () => !document.querySelector('[data-slot="sheet"] a') && document.activeElement?.getAttribute("aria-label") === "Open navigation");
-  assert.equal(await evaluate(view, () => document.querySelector('[data-slot="site-docs-sidebar"] [aria-current="page"]')?.textContent), "Tabs");
+  assert.equal(await evaluate(view, () => document.querySelector('[data-slot="site-docs-sidebar"] [aria-current="page"]')?.textContent), "API reference");
   await viewport(view);
   // Start search during document capture, before the scheduled hydration task gets a turn.
   const { identifier } = await view.cdp<{ identifier: string }>("Page.addScriptToEvaluateOnNewDocument", {
@@ -459,7 +464,7 @@ async function docsShell() {
     }, { once: true })`,
   });
   try {
-    await open("/docs/components/tabs");
+    await open("/components/tabs");
     await until("early Ctrl+K", () => document.activeElement?.getAttribute("data-slot") === "command-input");
     assert.equal(await evaluate(view, () => performance.getEntriesByName("docs:hydrate", "measure").length), 1);
   } finally {
@@ -474,7 +479,7 @@ async function toolsMotion() {
   for (const width of [390, 1024]) {
     for (const theme of ["light", "dark"]) {
       await viewport(view, width, theme, "no-preference");
-      await open("/docs/framework/routing");
+      await open("/framework/routing");
       await until(
         "server time",
         () => !!document.querySelector("iframe")?.contentDocument?.querySelector("time") && !!document.querySelector('[aria-label="Preview requests"] summary'),
@@ -532,7 +537,7 @@ async function toolsMotion() {
 
 async function card() {
   await viewport(view, 1024, "dark");
-  await open("/docs/framework");
+  await open("/framework/getting-started");
   await until("starter ready", () => !!document.querySelector("iframe")?.contentDocument?.querySelector("#total"));
   await settle(view);
   await evaluate(view, () => {
@@ -640,7 +645,7 @@ async function card() {
 
 async function network() {
   await viewport(view, 1024);
-  await open("/docs/framework/rendering");
+  await open("/framework/rendering");
   await until("static preview", () => !!document.querySelector("iframe")?.contentDocument?.querySelector("main"));
   assert.deepEqual(await evaluate(view, () => [...document.querySelectorAll("iframe")].map((item) => item.getAttribute("src"))), ["/examples/about"]);
   const reserved = await evaluate(view, () => {
@@ -658,7 +663,7 @@ async function network() {
     "/examples/fragment/private",
     "/examples/fragment/time",
   ]);
-  await open("/docs/framework/routing");
+  await open("/framework/routing");
   await evaluate(view, () => document.querySelector('[data-endpoint="/examples/search"]')!.scrollIntoView({ block: "center", behavior: "instant" }));
   await until("embedded search", () => !!document.querySelector<HTMLIFrameElement>('iframe[src="/examples/search"]')?.contentDocument?.querySelector("form"));
   await evaluate(view, () => {
@@ -672,7 +677,7 @@ async function network() {
   const log = await evaluate(view, () => document.querySelector('[data-endpoint="/examples/search"] [aria-label="Preview requests"]')!.textContent!);
   assert.ok(log.includes("/examples/api/search") && !log.includes("private") && !log.includes("?q="));
   await viewport(view, 1440, "dark");
-  await open("/docs/framework/islands");
+  await open("/framework/islands");
   await evaluate(view, () => {
     const card = document.querySelector('[data-endpoint="/examples/articles/one"]')!;
     card.scrollIntoView({ block: "center" });
@@ -701,7 +706,7 @@ async function network() {
   await until("article path updates", () => document.querySelector("section:has(> #links) [data-endpoint] code")?.textContent === "/examples/articles/two");
   assert.equal(await evaluate(view, () => document.querySelector("section:has(> #activation) [role=tab][aria-selected=true]")?.textContent), "Signals");
   assert.equal(await evaluate(view, () => document.querySelector("section:has(> #links) [role=tab][aria-selected=true]")?.textContent), "Network");
-  await open("/docs/framework/cache");
+  await open("/framework/cache");
   await until("public cache", () => !!document.querySelector('[aria-label="Preview requests"] summary'));
   // The guide tour can already have warmed page one. Start with a fresh key, independent of tour duration.
   await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector<HTMLAnchorElement>('a[href="/examples/cached/two"]')!.click());
@@ -734,7 +739,7 @@ async function privateCache() {
     await viewport(view, 390, "dark");
     await view.cdp("Network.enable");
     await view.cdp("Network.setCacheDisabled", { cacheDisabled: true });
-    await open("/docs/framework/cache");
+    await open("/framework/cache");
     await until("cache disabled", () => document.querySelector('[aria-label="Preview requests"] summary')?.textContent?.includes("Bypass") === true);
     assert.match(await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector("[data-cache-bypass]")!.textContent!), /Disable cache/);
     await evaluate(view, () => scrollTo(0, document.querySelector("[data-endpoint]")!.getBoundingClientRect().top + scrollY - 80));
@@ -758,7 +763,7 @@ async function privateCache() {
     await capture("cache-data");
     await view.cdp("Network.setCacheDisabled", { cacheDisabled: false });
     await view.cdp("Network.setCookie", { url: url(path), path, name, value: "not-for-display" });
-    await open("/docs/framework/cache");
+    await open("/framework/cache");
     await until("cookie bypass", () => document.querySelector("iframe")?.contentDocument?.querySelector("[data-cache-bypass]")?.textContent?.includes("cookie") === true);
     assert.doesNotMatch(await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.body.innerText), /not-for-display/);
   } finally {
@@ -770,7 +775,7 @@ async function privateCache() {
 
 async function manual() {
   await viewport(view, 1440);
-  await open("/docs/components/tabs");
+  await open("/components/tabs");
   await settle(view);
   await evaluate(view, () => document.querySelector<HTMLButtonElement>('[aria-label="Installation method"] [id$="-manual"]')!.click());
   await until("copy source tree", () => !!document.querySelector('ul[aria-label="Files to copy"] button[aria-current=true]'));
@@ -797,7 +802,7 @@ async function layout() {
     for (const theme of ["light", "dark"]) {
       await viewport(view, width, theme);
       if (width === 2000) await view.cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-      for (const path of ["/docs/framework", "/docs/components/tabs"]) {
+      for (const path of ["/framework/getting-started", "/components/tabs"]) {
         await open(path);
         await evaluate(view, async () => {
           await document.fonts.ready;
@@ -908,7 +913,7 @@ async function staticHost() {
   const about = await fetch(url("/examples/about"));
   assert.equal(about.status, 200);
   assert.doesNotMatch(await about.text(), /<script/i);
-  await open("/docs/framework/rendering");
+  await open("/framework/rendering");
   await settle(view);
   const preview = await evaluate(view, () => {
     const example = document.querySelector('[data-endpoint="/examples/stream"]')!;
@@ -927,7 +932,7 @@ async function staticHost() {
   await view.press("Enter");
   await until("static config", () => document.querySelector('[data-endpoint="/examples/stream"] pre')?.textContent?.includes("timeout: 4000") === true);
   await capture("static-host");
-  await open("/docs/framework");
+  await open("/framework/getting-started");
   await until("static starter", () => document.querySelector("iframe")?.contentDocument?.querySelector("#total")?.textContent === "0");
   await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector<HTMLButtonElement>("[aria-controls=total]")!.click());
   await until("static interaction", () => document.querySelector('[aria-label="Island signals"] td:nth-child(3)')?.textContent === "1");
@@ -953,6 +958,7 @@ try {
     await manual();
     await layout();
   } else await staticHost();
+  await checkSections(view, server.url, !manifest.server);
 } finally {
   view.close();
   await server.stop(true);

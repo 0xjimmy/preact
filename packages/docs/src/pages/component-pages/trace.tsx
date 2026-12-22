@@ -93,8 +93,12 @@ function TraceExample({ id, title, code, children }: { id: string; title: string
 function SourceRows() {
   return (
     <Trace>
-      <a href="/docs/installation"><Row title="Installation" icon={<Search />} /></a>
-      <a href="/docs/theming"><Row title="Theming guide" icon={<Search />} /></a>
+      <a href="/components/installation">
+        <Row title="Installation" icon={<Search />} />
+      </a>
+      <a href="/components/theming">
+        <Row title="Theming guide" icon={<Search />} />
+      </a>
     </Trace>
   );
 }
@@ -127,8 +131,8 @@ function FileSheet() {
 }
 
 const patternLinks = [
-  ["Reasoning", "/docs/ai-elements/reasoning", "Text and duration for a reasoning step."],
-  ["Terminal", "/docs/ai-elements/terminal", "Command output and exit status."],
+  ["Reasoning", "/components/ai-elements/reasoning", "Text and duration for a reasoning step."],
+  ["Terminal", "/components/ai-elements/terminal", "Command output and exit status."],
 ] as const;
 
 const parts = ["Trace", "TraceLine", "TraceIcon", "TraceTitle", "TraceDescription", "TraceCollapsible", "TraceCollapsibleTrigger", "TraceCollapsibleContent"] as const;
@@ -146,7 +150,7 @@ export function TracePage() {
       <SectionHeading id="composition">Composition</SectionHeading>
       <CodeBlock code={"Trace\n└── TraceCollapsible\n    ├── TraceCollapsibleTrigger\n    │   └── TraceLine\n    └── TraceCollapsibleContent"} syntaxHighlighting={false} class="mt-3" />
       <SectionHeading id="features">Features</SectionHeading>
-      <p class="pt-2 text-sm text-muted-foreground">Show status, nest lines, add duration or counts, or put the line in a link, dialog, or sheet. For a running title, import the <a class="underline" href="/docs/utils/shimmer">Shimmer</a> stylesheet.</p>
+      <p class="pt-2 text-sm text-muted-foreground">Show status, nest lines, add duration or counts, or put the line in a link, dialog, or sheet. For a running title, import the <a class="underline" href="/components/utils/shimmer">Shimmer</a> stylesheet.</p>
 
       <TraceExample id="trace-line" title="Trace Line" code={"<TraceLine><TraceTitle>Ran pnpm install</TraceTitle></TraceLine>"}><Trace class="max-w-sm"><Row title="Ran pnpm install" icon={<CheckCircle />} /></Trace></TraceExample>
       <TraceExample id="status" title="Status" code={'<TraceLine status="running"><TraceTitle>Running pnpm build</TraceTitle></TraceLine>'}>
@@ -160,7 +164,7 @@ export function TracePage() {
       <TraceExample id="description" title="Description" code={"<TraceLine><TraceTitle>Edited app.tsx</TraceTitle><TraceDescription>+4 −1</TraceDescription></TraceLine>"}><Trace class="max-w-sm"><Row title="Edited app.tsx" detail="+4 −1" icon={<GitBranch />} /></Trace></TraceExample>
       <TraceExample id="collapsible" title="Collapsible" code={traceCode}><Trace class="max-w-sm"><DetailsRow title="Ran node --version" icon={<Terminal />}>v24.18.0</DetailsRow></Trace></TraceExample>
       <TraceExample id="open-state" title="Open State" code={"<TraceCollapsible open={open.value} onOpenChange={(value) => { override.value = value; }}>…</TraceCollapsible>"}><ControlledExample /></TraceExample>
-      <TraceExample id="link" title="Link" code={'<a href="/docs/installation"><TraceLine><TraceTitle>Installation</TraceTitle></TraceLine></a>'}><div class="w-full max-w-sm"><SourceRows /></div></TraceExample>
+      <TraceExample id="link" title="Link" code={'<a href="/components/installation"><TraceLine><TraceTitle>Installation</TraceTitle></TraceLine></a>'}><div class="w-full max-w-sm"><SourceRows /></div></TraceExample>
       <TraceExample id="dialog" title="Dialog" code={"<DialogTrigger><TraceLine><TraceTitle>Searched for cache keys</TraceTitle></TraceLine></DialogTrigger>"}>
         <Trace class="max-w-sm">
           <Dialog>

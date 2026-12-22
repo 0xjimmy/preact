@@ -19,9 +19,9 @@ import { Preview, SectionHeading } from "../../site/page";
 
 const basicCode = `const greeting = "Hello, world!";\nconsole.log(greeting);`;
 const sourceCode = `import { CodeBlock } from "@/components/ui/code-block";\n\n<CodeBlock code={'const greeting = "Hello, world!";'} />`;
-const buildOutput = `$ pnpm build\n> vite build\n\n✓ built in 412ms\n\ndist/index.html  0.42 kB`;
-const jsonCode = `{"name":"preact-ui","private":true,"scripts":{"dev":"vite"}}`;
-const traceOutput = `$ pnpm dev\nError: address already in use\n  port: 5173\n  code: EADDRINUSE`;
+const buildOutput = `$ bun run build\n> bun build.ts\n\nBuilt 2 pages and 3 assets`;
+const jsonCode = `{"name":"preact-app","private":true,"scripts":{"dev":"bun --watch dev.ts"}}`;
+const traceOutput = `$ bun dev\nError: address already in use\n  port: 5173\n  code: EADDRINUSE`;
 
 function Example({ children, code }: { children: ComponentChildren; code: string }) {
   return <Preview code={code} className="mt-4 mb-12">{children}</Preview>;
@@ -29,8 +29,22 @@ function Example({ children, code }: { children: ComponentChildren; code: string
 
 function StreamingExample() {
   const output = useSignal("Waiting for output…");
-  const completeOutput = `$ pnpm build\n> vite build\n\n✓ built in 412ms\n\ndist/index.html  0.42 kB`;
-  return <div class="w-full max-w-xl space-y-3"><CodeBlock mode="terminal" code={output.value} /><Button type="button" size="xs" variant="link" class="text-muted-foreground" onClick={() => { output.value = output.value === completeOutput ? "Waiting for output…" : completeOutput; }}>Replay output</Button></div>;
+  return (
+    <div class="w-full max-w-xl space-y-3">
+      <CodeBlock mode="terminal" code={output.value} />
+      <Button
+        type="button"
+        size="xs"
+        variant="link"
+        class="text-muted-foreground"
+        onClick={() => {
+          output.value = output.value === buildOutput ? "Waiting for output…" : buildOutput;
+        }}
+      >
+        Replay output
+      </Button>
+    </div>
+  );
 }
 
 export function CodeBlockComponentPage() {
@@ -108,7 +122,7 @@ export function CodeBlockComponentPage() {
       <Example code={'<CodeBlock>\n  <CodeBlockHeader>\n    <CodeBlockTitle>greeting.ts</CodeBlockTitle>\n    <CodeBlockActions><CodeBlockCopyButton value={code} /></CodeBlockActions>\n  </CodeBlockHeader>\n  <CodeBlockContent lineNumbers>...</CodeBlockContent>\n  <CodeBlockFooter>TypeScript · 2 lines</CodeBlockFooter>\n</CodeBlock>'}>
         <CodeBlock class="w-full max-w-xl">
           <CodeBlockHeader><CodeBlockTitle>greeting.ts</CodeBlockTitle><CodeBlockActions><CodeBlockCopyButton value={basicCode} /></CodeBlockActions></CodeBlockHeader>
-          <CodeBlockContent lineNumbers class="px-4 py-3"><CodeBlockLine number={1}>const greeting = <span class="text-sky-300">"Hello, world!"</span>;</CodeBlockLine><CodeBlockLine number={2} variant="added">console.log(greeting);</CodeBlockLine></CodeBlockContent>
+          <CodeBlockContent lineNumbers class="px-4 py-3"><CodeBlockLine number={1}>const greeting = "Hello, world!";</CodeBlockLine><CodeBlockLine number={2} variant="added">console.log(greeting);</CodeBlockLine></CodeBlockContent>
           <CodeBlockFooter>TypeScript · 2 lines</CodeBlockFooter>
         </CodeBlock>
       </Example>
@@ -147,7 +161,7 @@ export function CodeBlockComponentPage() {
 
       <SectionHeading id="terminal">Terminal</SectionHeading>
       <p class="pt-2 text-sm leading-6 text-muted-foreground">Use terminal mode for commands. It does not add line numbers or code syntax colors.</p>
-      <Example code={'<CodeBlock mode="terminal" code="pnpm add @preact/signals" />'}><CodeBlock mode="terminal" code="pnpm add @preact/signals" /></Example>
+      <Example code={'<CodeBlock mode="terminal" code="bun add @preact/signals" />'}><CodeBlock mode="terminal" code="bun add @preact/signals" /></Example>
 
       <SectionHeading id="trace">Trace</SectionHeading>
       <p class="pt-2 text-sm leading-6 text-muted-foreground">Use the compact size for command and tool output. Wrap long output inside a capped content area.</p>
@@ -172,14 +186,14 @@ export function CodeBlockComponentPage() {
 
       <SectionHeading id="typeset">Typeset</SectionHeading>
       <p class="pt-2 text-sm leading-6 text-muted-foreground">Inside prose, a code block keeps its surface and follows the surrounding paragraph spacing.</p>
-      <Example code={'<article class="prose">\n  <p>Run the command:</p>\n  <CodeBlock mode="terminal" code="pnpm dev" />\n  <p>Then open the local URL.</p>\n</article>'}>
-        <article class="w-full max-w-xl space-y-4 text-sm leading-6"><p>Start the development server:</p><CodeBlock mode="terminal" code="pnpm dev" /><p>Open the local address in your browser.</p></article>
+      <Example code={'<article class="prose">\n  <p>Run the command:</p>\n  <CodeBlock mode="terminal" code="bun dev" />\n  <p>Then open the local URL.</p>\n</article>'}>
+        <article class="w-full max-w-xl space-y-4 text-sm leading-6"><p>Start the development server:</p><CodeBlock mode="terminal" code="bun dev" /><p>Open the local address in your browser.</p></article>
       </Example>
 
       <SectionHeading id="rtl">RTL</SectionHeading>
       <p class="pt-2 text-sm leading-6 text-muted-foreground">The surrounding header follows right-to-left direction. Code and terminal content stay left to right.</p>
-      <Example code={'<div dir="rtl">\n  <CodeBlock label="الطرفية" mode="terminal" code="pnpm dev" />\n</div>'}>
-        <div dir="rtl" class="w-full max-w-xl"><CodeBlock label="الطرفية" mode="terminal" code="pnpm dev" /></div>
+      <Example code={'<div dir="rtl">\n  <CodeBlock label="الطرفية" mode="terminal" code="bun dev" />\n</div>'}>
+        <div dir="rtl" class="w-full max-w-xl"><CodeBlock label="الطرفية" mode="terminal" code="bun dev" /></div>
       </Example>
 
       <SectionHeading id="syntax-highlighting">Syntax Highlighting</SectionHeading>
@@ -209,7 +223,7 @@ export function CodeBlockComponentPage() {
       <SectionHeading id="markdown">Markdown</SectionHeading>
       <p class="pt-2 text-sm leading-6 text-muted-foreground">A Markdown renderer can map fenced code blocks to CodeBlock. Keep inline code as inline text and use the language label as the block title.</p>
       <Example code={'function MarkdownCode({ code, language }: Props) {\n  return <CodeBlock code={code} label={language} />;\n}'}>
-        <div class="w-full max-w-xl space-y-3 text-sm"><p>Install the package:</p><CodeBlock code="pnpm add @preact/signals" label="bash" mode="terminal" /><p>Then import the signal helper.</p></div>
+        <div class="w-full max-w-xl space-y-3 text-sm"><p>Install the package:</p><CodeBlock code="bun add @preact/signals" label="bash" mode="terminal" /><p>Then import the signal helper.</p></div>
       </Example>
 
       <SectionHeading id="accessibility">Accessibility</SectionHeading>

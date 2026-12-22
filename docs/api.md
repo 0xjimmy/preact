@@ -1,6 +1,6 @@
 # Application API and examples
 
-Use these APIs with `@0xjimmy/preact`. The [plan](implementation.md) records which calls have passed their checks.
+Use the [local package](package.md) and the [runnable examples](README.md#framework-examples). The `/server` alias has the same exports as `/framework`.
 The [specification](framework.md) defines response behavior and ownership.
 
 ## One route
@@ -9,7 +9,7 @@ A server-only application has no framework configuration and no browser entry.
 
 ```tsx
 import { Hono } from "hono";
-import { page } from "@0xjimmy/preact/server";
+import { page } from "@0xjimmy/preact/framework";
 
 export default new Hono().get(
   "/",
@@ -28,7 +28,7 @@ The view receives the current Hono context. It returns a Preact node, a response
 ```tsx
 import { Hono } from "hono";
 import { hc } from "hono/client";
-import { html, staticRoute } from "@0xjimmy/preact/server";
+import { html, staticRoute } from "@0xjimmy/preact/framework";
 
 const articles = new Map([["first", "First article"]]);
 
@@ -59,16 +59,19 @@ A route can return a redirect or a 404 without rendering a second document.
 
 ## Page options
 
-| Field       | Default | Meaning                                                                |
-| ----------- | ------- | ---------------------------------------------------------------------- |
-| `title`     | Empty   | Document title                                                         |
-| `lang`      | `en`    | Document language                                                      |
-| `head`      | Empty   | Preact nodes directly after the character encoding declaration         |
-| `styles`    | Empty   | Stylesheet URLs                                                        |
-| `script`    | Absent  | Browser module URL. The server emits no module by default              |
-| `prerender` | `false` | `true` for one path, or an object with a parameter source and fallback |
-| `cache`     | `false` | Public cache policy in seconds. Uncached pages use private, no-store   |
-| `nonce`     | Absent  | Request-specific script nonce for an application CSP                   |
+| Field       | Default | Meaning                                                                                           |
+| ----------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `title`     | Empty   | Document title                                                                                    |
+| `lang`      | `en`    | Document language                                                                                 |
+| `root`      | Empty   | Attributes on `html`. Set `dir` to `ltr`, `rtl` or `auto` and use string values for `data-*` keys |
+| `head`      | Empty   | Preact nodes directly after the character encoding declaration                                    |
+| `styles`    | Empty   | Stylesheet URLs                                                                                   |
+| `script`    | Absent  | Browser module URL. The server emits no module by default                                         |
+| `prerender` | `false` | `true` for one path, or an object with a parameter source and fallback                            |
+| `cache`     | `false` | Public cache policy in seconds. Uncached pages use private, no-store                              |
+| `nonce`     | Absent  | Request-specific script nonce for an application CSP                                              |
+
+Use `root: { "data-style": "nova", "data-base-color": "stone" }` for a [Create preset](http://localhost:5173/create/docs#export). The server applies the attributes to the opening tag on ordinary and streamed pages.
 
 Shared options are plain TypeScript objects. Preact components own layout and can set semantic elements directly.
 A page that needs a different title for each request can use the response helper in its handler.
@@ -95,7 +98,7 @@ A page without `ThemeScript` and without a client entry stays script-free.
 
 ```tsx
 import { ThemeScript } from "@0xjimmy/preact/ui";
-import { html } from "@0xjimmy/preact/server";
+import { html } from "@0xjimmy/preact/framework";
 
 app.get("/", (c) => html(c, <Home />, { head: <ThemeScript />, styles: [assets.style], script: assets.client }));
 ```
@@ -123,7 +126,7 @@ export default function Counter({ initial }: { initial: number }) {
 The server associates a public name with the component. Only `props` crosses into the client entry.
 
 ```tsx
-import { island, IslandClicks, page } from "@0xjimmy/preact/server";
+import { island, IslandClicks, page } from "@0xjimmy/preact/framework";
 import Counter from "./counter";
 
 const Count = island("counter", Counter);
