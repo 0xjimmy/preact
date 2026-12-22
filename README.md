@@ -12,6 +12,7 @@ bun run dev
 ```
 
 Open [the showcase](http://localhost:5173/docs/components). Run `bun run check` to typecheck, build the static site, verify the catalog and audit component use.
+Review the [component rules](docs/component-rules.md) and [benchmark guide](docs/benchmarking.md). Open the [render inspector](http://localhost:5173/bench.html?name=tabs) on the development server.
 
 - [ui](ui/src) contains the components, helpers and styles. [The registry](ui/registry.json) maps each install name to an entry file.
 - [showcase](showcase/src) contains the Preact and preact-iso app. Vite compiles the site and Tailwind. The production output in `showcase/dist` needs only a static file server.

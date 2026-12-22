@@ -42,6 +42,8 @@
     "showcase/src",
     "showcase/vite.config.ts",
     "ui/src",
-    "scripts/*.ts"
+    "scripts/*.ts",
+    "showcase/bench",
+    "bench/*.ts"
   ]
 }

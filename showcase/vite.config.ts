@@ -24,7 +24,11 @@ function inlineCss(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
+  ...(mode === "bench" && {
+    build: { rollupOptions: { input: "bench.html" }, copyPublicDir: false },
+    esbuild: { keepNames: true },
+  }),
   plugins: [preact(), tailwindcss(), inlineCss()],
   resolve: {
     dedupe: ["preact", "preact/hooks"],
@@ -35,4 +39,4 @@ export default defineConfig({
   ssr: {
     noExternal: ["@preact-shad/ui"],
   },
-});
+}));

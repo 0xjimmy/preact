@@ -1,0 +1,16 @@
+main {max-width: 66rem; margin: auto; padding: 3vw 1rem; font: 15px/1.6 system-ui}
+main > header, main > nav {display:flex; align-items:center; gap:1rem; flex-wrap:wrap; margin:1rem 0}
+main > header {justify-content:space-between}
+main h1 {font-size:1.6rem; font-weight:650}
+main h2 {font-size:1rem; font-weight:600}
+main > nav :is(button,select), #stage, #trace section {border:1px solid var(--border); border-radius:.65rem; padding:.35rem .7rem}
+main > nav button:hover, #trace button:hover {background:var(--muted)}
+#stage {padding:2rem; display:grid; place-items:center; min-height:15rem}
+#stage > article {width:min(100%,26rem)}
+#hint, main small {color:var(--muted-foreground)}
+#trace {display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,23rem),1fr)); gap:1rem; margin-bottom:1rem}
+#trace section {padding:1rem; min-height:10rem}
+#renders {color:light-dark(#6941bb,#c4abff)}
+#changes {color:light-dark(#08795b,#65dfbf)}
+#trace button, #history {font:13px/1.65 monospace; text-align:left; white-space:pre-wrap; overflow-wrap:anywhere}
+#trace button {padding:.25rem; width:100%; cursor:pointer}

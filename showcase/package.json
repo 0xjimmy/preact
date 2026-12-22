@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host 0.0.0.0 --port 5173",
+    "build:bench": "vite build --mode bench --outDir dist-bench",
     "build": "vite build && vite build --ssr src/prerender.tsx --outDir dist-ssr && bun dist-ssr/prerender.js",
     "preview": "vite preview --host 0.0.0.0 --port 4173"
   },

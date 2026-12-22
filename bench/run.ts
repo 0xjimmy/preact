@@ -1,0 +1,236 @@
+import { chromium, type Page } from "playwright-core";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { execSync } from "node:child_process";
+import { createRequire } from "node:module";
+import assert from "node:assert/strict";
+import { cpus } from "node:os";
+import type { Name } from "../showcase/bench/fixtures";
+import type axe from "axe-core";
+
+const selectors = {
+  accordion: ["summary", "summary"], alert: ["button", "button"], switch: ["input", "input"],
+  tabs: ['[role=tab]:nth-child(2)', '[role=tab]:first-child'], "alert-dialog": ["button", "dialog button"],
+} satisfies Record<Name, string[]>;
+const args = process.argv.slice(2);
+const names = Object.keys(selectors) as Name[];
+const selection = args.filter(a => !a.startsWith("--"));
+for (const arg of args) assert([...names,"--all","--save","--compare"].includes(arg), "Unknown option " + arg);
+assert(!(args.includes("--save") && args.includes("--compare")));
+const browser = await chromium.launch({ executablePath: process.env["CHROME_PATH"] || "/usr/bin/chromium" });
+const environment = { chromium: browser.version(), cpu: cpus()[0]?.model, platform: process.platform };
+const require = createRequire(import.meta.url);
+const results = "bench/results";
+mkdirSync(results + "/baseline", {recursive:true});
+const revision = execSync("git rev-parse --short HEAD").toString().trim();
+
+async function load(name: Name, clean = false) {
+  const page = await browser.newPage({viewport:{width:1024,height:720}, reducedMotion: "reduce"});
+  page.setDefaultTimeout(4000);
+  page.on("pageerror", error => { console.error(error); process.exitCode = 1; });
+  await page.route("**/*", route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== "http://localhost" || !/^\/(bench.html|assets\/[\w.-]+\.js)$/.test(url.pathname)) return route.abort();
+    return route.fulfill({path: "showcase/dist-bench" + url.pathname});
+  });
+  await page.goto("http://localhost/bench.html?auto&name=" + name + (clean ? "&clean" : ""));
+  await page.waitForFunction(() => Boolean(window.lab));
+  return page;
+}
+async function settle(page: Page) {
+  await page.evaluate(() => new Promise<void>(done => requestAnimationFrame(() => requestAnimationFrame(() => done()))));
+}
+async function scan(page: Page) {
+  return page.evaluate(async () => {
+    const result = await (window as unknown as Window & {axe:typeof axe}).axe.run("#stage");
+    return result.violations.map(v => ({rule:v.id, impact:v.impact, nodes:v.nodes.map(n => n.target), help:v.helpUrl}));
+  });
+}
+async function inspect(name: Name) {
+  const page = await load(name);
+  const stage = page.locator("#stage");
+  const mount = await page.evaluate(() => window.lab.snapshot());
+  assert(mount.renders.length, "Render hook missed mount");
+  const nodes = await stage.locator("article *").count();
+  await page.addScriptTag({path: require.resolve("axe-core/axe.min.js")});
+  // Negative control. Prove that axe sees the scoped fixture before trusting a clean result.
+  if (name === (selection[0] ?? names[0])) {
+    await stage.evaluate(el => el.append(document.createElement("button")));
+    assert((await scan(page)).some(v => v.rule === "button-name"), "axe missed the unnamed control");
+    await stage.evaluate(el => el.lastElementChild!.remove());
+  }
+  const violations = {light: await scan(page), active: [] as Awaited<ReturnType<typeof scan>>, dark: [] as Awaited<ReturnType<typeof scan>>};
+  const trace = async (action:string, run:()=>Promise<void>) => {
+    await page.evaluate(label => window.lab.begin(label), action);
+    await run();
+    await settle(page);
+    return page.evaluate(() => window.lab.snapshot());
+  };
+  const click = (index:number) => stage.locator(selectors[name][index]!).first().click();
+  const first = await trace("activate", () => click(0));
+  violations.active = await scan(page);
+  await page.evaluate(() => { document.documentElement.classList.add("dark"); document.querySelector("#stage")!.setAttribute("dir","rtl"); });
+  await page.setViewportSize({width:390,height:844});
+  await settle(page);
+  violations.dark = await scan(page);
+  assert(await stage.evaluate(el => el.scrollWidth <= el.clientWidth), "Mobile overflow");
+  const key = (value:string) => page.keyboard.press(value);
+  const traces = [first];
+  switch (name) {
+    case "accordion": {
+      assert.equal(first.renders.length,0);
+      assert.equal(first.changes.length,1);
+      assert(await stage.locator("details").first().evaluate(el => el.hasAttribute("open")));
+      const second = await trace("switch item", async () => { await key("Tab"); await key("Enter"); });
+      traces.push(second);
+      assert.deepEqual(await stage.locator("details").evaluateAll(all => all.map(el=>el.hasAttribute("open"))),[false,true,false]);
+      assert.equal(second.changes.length,2);
+      const disabled = await trace("disabled", async () => { await key("Tab"); await key("Space"); });
+      assert.equal(disabled.changes.length,0);
+      traces.push(disabled);
+      break;
+    }
+    case "alert":
+      assert.equal(await stage.locator('[data-slot="alert-description"]').textContent(),"Saved");
+      assert(first.changes.some(s => s.includes("text → Saved")));
+      assert(!first.renders.some(s => s.startsWith("Alert")));
+      break;
+    case "switch":
+      assert(await stage.locator("input").isChecked());
+      assert(first.changes.some(s => s.includes(".checked → true")));
+      traces.push(await trace("space", () => key("Space")));
+      assert.equal(await stage.locator("input").getAttribute("aria-checked"),"false");
+      assert(!await stage.locator("input").isChecked());
+      break;
+    case "tabs":
+      assert.equal(await stage.locator('[aria-selected="true"]').textContent(),"Billing");
+      assert(!first.changes.some(s => s.includes("Security")));
+      traces.push(await trace("RTL next", () => key("ArrowLeft")));
+      assert.equal(await page.evaluate(()=>document.activeElement?.textContent),"Security");
+      break;
+    case "alert-dialog":
+      assert(await stage.locator("dialog[open]").isVisible());
+      assert.equal(await page.evaluate(()=>document.activeElement?.textContent),"Cancel");
+      traces.push(await trace("escape", () => key("Escape")));
+      assert.equal(await page.evaluate(()=>document.activeElement?.textContent),"Delete draft");
+      assert.equal(await stage.locator("dialog[open]").count(),0);
+      break;
+  }
+  await page.close();
+  return {nodes, mount, traces, violations};
+}
+
+async function measure(name: Name) {
+  const page = await load(name,true);
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send("Performance.enable");
+  async function metrics() {
+    const {metrics} = await cdp.send("Performance.getMetrics");
+    return Object.fromEntries(metrics.map(m => [m.name,m.value]));
+  }
+  const actions = selectors[name];
+  const cycle = (count:number) => page.evaluate(async ({actions,count}) => {
+    const samples = [];
+    const frame = () => new Promise<number>(done => requestAnimationFrame(done));
+    await frame();
+    for (let i=0; i<count; i++) {
+      const target = document.querySelector<HTMLElement>("#stage " + actions[i%2])!;
+      const start = performance.now();
+      target.click();
+      await Promise.resolve();
+      const sync = performance.now() - start;
+      await frame();
+      samples.push({sync, nextFrame:performance.now()-start});
+    }
+    return samples;
+  },{actions,count});
+  await cycle(10);
+  const before = await metrics();
+  const samples = await cycle(40);
+  const after = await metrics();
+  const delta = (key:string) => (after[key]! - before[key]!) * 1000 / samples.length;
+  function quantile(field:"sync"|"nextFrame", q:number) {
+    return samples.map(s=>s[field]).sort((a,b)=>a-b)[Math.ceil(q*samples.length)-1]!;
+  }
+  const mount = await page.evaluate(() => [1,10,100].map(count => {
+    window.lab.unmount();
+    const start = performance.now();
+    window.lab.mount(count);
+    return {count,ms:performance.now()-start,nodes:document.querySelectorAll("#stage article *").length};
+  }));
+  async function heap() {
+    await page.evaluate(()=>window.lab.unmount());
+    await settle(page);
+    await cdp.send("HeapProfiler.collectGarbage");
+    return (await metrics())["JSHeapUsedSize"]!;
+  }
+  const initial = await heap();
+  await page.evaluate(() => {for(let i=0;i<50;i++) window.lab.mount();});
+  const heapDeltaBytes = (await heap()) - initial;
+  await page.emulateMedia({reducedMotion:"no-preference"});
+  const motion = await page.evaluate(async actions => {
+    window.lab.mount();
+    const frame = () => new Promise<number>(done => requestAnimationFrame(done));
+    await frame();
+    const phases = [];
+    for (const selector of actions) {
+      let last = await frame();
+      const start = last;
+      document.querySelector<HTMLElement>("#stage " + selector)!.click();
+      let peakAnimations = 0;
+      const gaps = [];
+      do {
+        const now = await frame();
+        gaps.push(now - last);
+        last = now;
+        peakAnimations = Math.max(peakAnimations, document.getAnimations().length);
+      } while (last - start < 500);
+      phases.push({peakAnimations, frames:gaps.length, worstGapMs:Math.max(...gaps), gapsOver25ms:gaps.filter(g=>g>25).length});
+    }
+    return phases;
+  },actions);
+  await page.close();
+  return {mount,heapDeltaBytes,motion, syncMedianMs:quantile("sync",.5), syncP95Ms:quantile("sync",.95),
+    frameP95Ms:quantile("nextFrame",.95), taskMs:delta("TaskDuration"), scriptMs:delta("ScriptDuration"),
+    layoutMs:delta("LayoutDuration"),styleMs:delta("RecalcStyleDuration")};
+}
+try {
+  for (const name of names.filter(n => !selection.length || selection.includes(n))) {
+    const inspection = await inspect(name);
+    const perf = await measure(name);
+    const violations = Object.values(inspection.violations).flat();
+    const first = inspection.traces[0]!;
+    const counts = {nodes:inspection.nodes, renders:first.renders.length, updates:first.changes.length, violations:violations.length};
+    const sources = JSON.parse(readFileSync("showcase/public/r/" + name + ".json","utf8")) as Record<string,string>;
+    const files = Object.keys(sources);
+    const sourceBytes = Object.values(sources).reduce((sum,s) => sum + Buffer.byteLength(s),0);
+    const report = {environment, revision, name, counts, files, sourceBytes, ...inspection, perf};
+    const json = JSON.stringify(report,null,2) + "\n";
+    const baseline = results + "/baseline/" + name + ".json";
+    writeFileSync(results + "/" + name + ".json", json);
+    console.log(name, counts, "task ms/action",perf.taskMs.toFixed(3), violations.map(v=>v.rule));
+    if (violations.length) process.exitCode = 1;
+    if (args.includes("--save")) writeFileSync(baseline,json);
+    if (args.includes("--compare")) {
+      const old = JSON.parse(readFileSync(baseline,"utf8"));
+      assert.deepEqual(environment, old.environment,"Different benchmark environment");
+      for (const [key,value] of Object.entries(counts)) {
+        console.log(key,old.counts[key],"→",value);
+        if (value > old.counts[key]) process.exitCode = 1;
+      }
+      assert.deepEqual(inspection.traces.map(t=>t.action), old.traces.map((t:{action:string})=>t.action), "Scenario list changed");
+      for (const trace of inspection.traces) {
+        const prior = old.traces.find((t:{action:string}) => t.action === trace.action);
+        assert(prior,"New scenario, review baseline");
+        for (const key of ["renders","changes"] as const) {
+          const remaining = [...prior[key]];
+          for (const row of trace[key]) {
+            const i = remaining.indexOf(row);
+            if (i < 0) { console.error("Review new",trace.action,key,row); process.exitCode = 1; }
+            else remaining.splice(i,1);
+          }
+        }
+      }
+      console.log("task ms/action (advisory)",old.perf.taskMs,"→",perf.taskMs);
+    }
+  }
+} finally { await browser.close(); }
