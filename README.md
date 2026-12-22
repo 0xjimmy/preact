@@ -45,6 +45,7 @@ Import `Button` from `@0xjimmy/preact/ui` or copy its source with `bun run preac
 ## Build and verify
 
 - Run `bun run check` for the workspace build, types, CLI, lint and tests. Run `bun run test:framework` for the browser checks.
+- Run `bun run audit:site` for the [mobile and desktop Lighthouse report](docs/testing.md#site-audit) on every page.
 - Run `bun run build` and `bun run preview` to serve the [production build](docs/build.md) on port 4173 with gzip for static files.
 - Use the [deployment guide](docs/README.md#deployment) for Bun, a Fetch host, static files or Cloudflare with `cf`.
 

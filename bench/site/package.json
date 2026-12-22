@@ -1,0 +1,10 @@
+{
+  "name": "preact-site-audit",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "chrome-launcher": "1.2.3",
+    "lighthouse": "13.6.0",
+    "puppeteer-core": "25.19.0"
+  }
+}

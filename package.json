@@ -24,6 +24,7 @@
     "lint": "bun lint --no-script --max-warnings=0 packages bench scripts tests && bun test",
     "check": "bun run build && bun --bun run tsc --noEmit && bun run build:starter && bun run build:cli && CHECK_BUILD=1 bun run lint",
     "test:framework": "bun run build && bun bench/framework.ts && bun bench/theme.ts",
+    "audit:site": "bun bench/site.ts",
     "audit": "bun bench/audit.ts",
     "bench": "bun bench/run.ts",
     "clean": "rm -rf packages/docs/dist packages/docs/.generated packages/docs/.cloudflare/output packages/docs/public/r packages/docs/public/fonts packages/starter/dist packages/starter/.cloudflare/output dist/cli dist/package dist/preact.tgz"

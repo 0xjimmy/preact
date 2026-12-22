@@ -1,10 +1,45 @@
 # Test the framework and components
 
-## Framework
+## Site audit
 
-For Lighthouse, run `bun run build` and `bun run preview`. Use a clean browser profile with extensions disabled.
-Select mobile navigation, clear storage and repeat three times. Record the median score, paint time, total blocking time and layout shift.
-Check the long tasks and network URLs. Separate extension work from page code before changing the app.
+Run this at the repository root with Bun, Node.js 22.19 or later and a local Chrome or Chromium installation.
+Set `CHROME_PATH` if the browser is outside the usual locations. The command installs the pinned [audit tools](../bench/site/package.json) in their own directory.
+
+```sh
+bun run audit:site
+bun run audit:site --runs 3
+bun run audit:site --mobile --runs 3 / /components/gallery
+bun run audit:site --desktop /components/calendar
+```
+
+The first command builds the production site, takes a copy and runs Lighthouse on every page on mobile and desktop.
+Each navigation has a fresh browser context with extensions disabled. Lighthouse uses the standard mobile and desktop profiles.
+The same Bun server handles all requests in a run. A page can reuse server data according to its cache policy. The browser starts each navigation with empty storage.
+Run timing tests in sequence on an idle machine. A local preview measures this build on this machine. Test the deployed origin separately for network and cache behavior.
+
+Open `bench/results/site/index.html` directly. Use `report.json` for scripts. A device or path filter writes to `bench/results/site-focus` and leaves the full report in place.
+Sort by a column, filter by device, status or rule, then open a row for the individual scores, findings, timings and compressed Lighthouse JSON.
+Review rules by affected URL and build entry. Start with the shared component when the same element fails across entries.
+For one slow page, compare its transfer sizes, script evaluation, largest contentful paint and total blocking time with the other pages in the same entry.
+An estimate of unused JavaScript or CSS only covers that navigation. Exercise menus, focus, dark mode and later previews before removing code.
+
+| Check                                 | Pass criterion                                                                    |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| Performance                           | Median of at least 95. Use three runs for a release.                              |
+| Accessibility, Best Practices and SEO | 100 on every run                                                                  |
+| Agentic Browsing                      | Pass all applicable checks on every run. The report uses the Lighthouse fraction. |
+| Coverage                              | Every requested page returns the expected document and completes all runs         |
+
+A slow run remains visible even if the median passes. The report uses the median for each timing and the lowest result for each other category.
+A failed budget, missing score or browser error sets a failing exit code. The report saves each completed set of runs for one URL and device.
+After an interruption, repeat the same command with `--resume`. For example, run `bun run audit:site --runs 3 --resume`.
+Resume uses the existing build. Start a fresh audit after an edit. A change to the build, browser, audit tools or selection prevents reuse.
+
+The [inventory](../bench/site/routes.ts) takes every prerendered path and each live HTML route from the build manifest.
+Give each parameterized route concrete examples. The audit uses both cache keys and a search query.
+The report lists each excluded endpoint and its purpose. Unknown patterns stop the audit. The framework tests check redirects, forms, JSON, fragments and error responses separately.
+
+## Framework
 
 Run `bun run check` for types, both applications, package staging, lint and tests against production output.
 Run `bun run test:framework` for the isolated Chromium checks. Set `CHROME_PATH` to the Chromium executable if necessary.
@@ -12,13 +47,17 @@ The [framework runner](../bench/framework.ts) checks native forms with scripts d
 activation modes, DOM identity, text changes, resource prefetch, history, typed search and client mounting.
 The counter test clicks twice after parsing and before the module runs. A third click after activation must produce 3 and keep focus.
 It checks hover duration, touch prefetch, download links, mobile navigation, search, the request log, live signals, source files, route options and panel controls.
-The cold load checks count HTTP requests in all frames with the browser cache disabled. They cover ten pages at 1024 × 720.
+The cold load checks count HTTP requests in all frames with the browser cache disabled. They cover eleven pages at 1024 × 720.
 The runner records paths, types, script counts and hydration time in `bench/results/framework/requests.json` after fonts load and one more second passes.
 Each docs page must hydrate its root once. Test the first tab click, an early Ctrl+K and focus return after closing a dialog.
-Tabs and Installation each have a budget of five requests for HTML, CSS, one section script and two fonts.
+Home, Tabs and Installation each have a budget of five requests for HTML, CSS, one section script and two fonts.
 Gallery, Create and Typeset also have a five-request limit. At 390 pixels, use one initial script for Home, Gallery and Create.
-Check that a click activates the home island once, preserves the typed value and shows the notification.
-Filter the gallery to Checkbox, restart the example, then try Tabs. These actions must reuse one deferred module.
+Scroll the landing preview into view. Check that its cards stay inert, the middle column stays centered, the header stays visible and no extra script loads.
+Use the arrow keys and Enter in the package manager tabs. Check that the copy button stays outside the tab list. Open the date picker with Enter, change the month with Page Down, press Escape and reopen it. Check focus, month and selection.
+Each gallery card owns its preview and restart button. On first load, only the first four cards have buttons. Every card has its link.
+Scroll through the component and AI galleries. Each new button must have the correct name. Its card must keep the original link.
+Filter the gallery to Checkbox, restart the example, then try Tabs. These actions must reuse one deferred module. Restart must leave the filter in place.
+Open the standalone Toast preview with a preset. Check that the preset applies, the notification appears and the original trigger remains in place. Dismiss the notification.
 Blocks can use ten requests for the page and its first frame. Scroll to a later block. Check its height, the first frame and focus after closing Install.
 In Create, check keyboard focus, scroll to the last column, close Get Code, then choose a component with Ctrl+P.
 Each guide adds one initial preview. Count its documents, scripts and styles too. See the [request limits](implementation.md#transfer-and-caching).
@@ -113,6 +152,7 @@ Core checks cover keyboard behavior, focus and unnamed controls in the Chromium 
 ```sh
 bun add --no-save axe-core@4.14.1
 bun bench tabs --axe
+bun bench --axe
 ```
 
 Axe checks the fixture before and after activation and in mobile dark RTL. Check screen readers and contrast manually too.
