@@ -110,3 +110,9 @@ test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist"))(
     assert.deepEqual(incomplete, []);
   },
 );
+
+test("each registry entry has exactly one scripted bench scenario", async () => {
+  const { scenarios } = await import("../packages/docs/bench/actions");
+  const { fixtures } = await import("../packages/docs/bench/fixtures");
+  assert.deepEqual([...Object.keys(fixtures), ...scenarios.keys()].sort(), [...items.keys()].sort());
+});

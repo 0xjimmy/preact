@@ -1,3 +1,5 @@
+import { exercise } from "./scenarios";
+import { scenarios, checkKind } from "../packages/docs/bench/actions";
 import { mkdtempDisposableSync } from "node:fs";
 import { resolve } from "node:path";
 import assert from "node:assert/strict";
@@ -48,9 +50,14 @@ const selectors = {
   "alert-dialog": ["button", "dialog button"],
 } satisfies Record<Name, string[]>;
 const names = registry.map((item) => item.name);
-function scripted(name: string): name is Name {
+function repeated(name: string): name is Name {
   return Object.hasOwn(selectors, name);
 }
+assert.deepEqual(
+  [...Object.keys(selectors), ...scenarios.keys()].sort(),
+  [...names].sort(),
+  "Assign exactly one scenario per registry entry",
+);
 for (const arg of selection) assert(names.includes(arg), "Unknown fixture " + arg);
 const revision = (await Bun.$`git rev-parse --short HEAD`.text()).trim();
 const axe = flags.axe ? await Bun.file(Bun.resolveSync("axe-core/axe.min.js", import.meta.dir)).text() : null;
@@ -151,6 +158,8 @@ async function inspect(name: string) {
   };
   const images: Record<string, string> = {};
   async function capture(state: string) {
+    // Wait for the responsive layout before checking the captured state.
+    const png = await screenshot(page, "#stage");
     assert(
       await evaluate(page, () => {
         const el = document.querySelector("#stage")!;
@@ -177,7 +186,6 @@ async function inspect(name: string) {
       );
     }
     const file = name + "-" + state + ".png";
-    const png = await screenshot(page, "#stage");
     images[state] = new Bun.CryptoHasher("sha256").update(png).digest("hex");
     await Bun.write(results + "/" + file, png);
     if (flags.save) await Bun.write(results + "/baseline/" + file, png);
@@ -211,13 +219,17 @@ ${axe}
     return evaluate(page, () => window.lab.snapshot());
   };
   const click = (index: number) => hit(selectors[name as Name][index]!);
-  const first = scripted(name)
+  const first = repeated(name)
     ? await trace("activate", () => (name === "slider" ? key("ArrowRight", "input") : click(0)))
-    : mount;
-  if (scripted(name)) {
-    await capture("selected");
-    violations.active = await scan();
+    : await trace(scenarios.get(name)!, () => exercise(page, name));
+  if (["input", "textarea", "native-select", "input-group"].includes(name)) {
+    assert(
+      first.changes.some((change) => change.includes(".value changed")),
+      "Missing native value trace for " + name,
+    );
   }
+  await capture("selected");
+  violations.active = await scan();
   for (const [state, width, dark, rtl] of [
     ["desktop-dark", 1024, true, false],
     ["mobile-light", 390, false, false],
@@ -238,7 +250,7 @@ ${axe}
   }
   violations.dark = await scan();
   const traces = [first];
-  if (!scripted(name)) return { nodes, mount, traces, violations, images };
+  if (!repeated(name)) return { nodes, mount, traces, violations, images };
   switch (name) {
     case "time-picker": {
       const minutes = "[role=listbox][aria-label=Minutes]";
@@ -595,10 +607,9 @@ ${axe}
 async function measure(name: string) {
   await load(name, true);
   await page.cdp("Performance.enable");
-  if (!scripted(name)) {
+  if (!repeated(name)) {
     const before = await metrics(page);
-    await evaluate(page, () => window.lab.mount());
-    await settle(page);
+    await exercise(page, name);
     const after = await metrics(page);
     return { framesPerAction: 0, taskMs: (after["TaskDuration"]! - before["TaskDuration"]!) * 1000 };
   }
@@ -729,12 +740,12 @@ try {
         violations: violations.length,
       };
       const sources: Record<string, string> = {};
-      for (const entry of (scripted(name) && compositions[name]) || [name]) {
+      for (const entry of (repeated(name) && compositions[name]) || [name]) {
         Object.assign(sources, collect(registry.find((item) => item.name === entry)!.file));
       }
       const files = Object.keys(sources);
       const sourceBytes = Object.values(sources).reduce((sum, s) => sum + Buffer.byteLength(s), 0);
-      const kind = scripted(name) ? "interaction" : "mount";
+      const kind = checkKind(name);
       const report = { kind, axe: !!axe, environment, revision, name, counts, files, sourceBytes, ...inspection, perf };
       reports.push(report);
       const json = JSON.stringify(report, null, 2) + "\n";

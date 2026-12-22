@@ -13,9 +13,10 @@ Use Bun 1.5 and Chromium. Set `CHROME_PATH` if required. Vite builds the same Pr
 
 Run these at the repository root. With no names, `bun bench` checks every registry entry. Pass registry names to limit the run. Use the `ai-` prefix for AI elements.
 
-- **Mount** checks use the live docs example. The runner records initial renders and DOM changes, inspects accessible names and overflow, then measures a remount with tracing off. Interact manually in the inspector to trace other actions.
-- **Interaction** checks also exercise a specific behavior, such as keyboard selection and focus in Tabs. Counts describe the first action. Timing comes from repeated actions with tracing off.
-- Compare the same check type across runs. A successful mount does not verify every interaction. Inspect the failure list and the report completion flag.
+- **Interaction** tests exercise controls and assert outcomes such as keyboard activation, validation, selection, filtering, disclosure state or focus. Each test covers a specific path.
+- **Presentation** tests exercise static examples by selecting expected text, changing the color scheme or narrowing the parent. They have no activation requirement.
+- The runner records the first action and its DOM changes. A second pass disables tracing. Timing for a docs example covers the entire script, including assertions. Dedicated fixtures measure repeated actions. Compare only matching scenarios and browser modes.
+- Previous mount-only baselines are incompatible. Save new baselines only after approval. Check the failure list and completion flag before using results.
 
 ```sh
 bun dev
@@ -42,7 +43,7 @@ The CLI option takes priority over CDP_URL. The runner closes its own tab. A fai
 
 ## Reports and baselines
 
-- `bench/results/report.json` includes the revision, browser mode, audit mode, completion status and fixture reports. Check completion before interpreting counts. Each completed fixture has JSON and five screenshots. Interaction fixtures add a sixth screenshot for the active state.
+- `bench/results/report.json` includes the revision, browser mode, audit mode, completion status and fixture reports. Check completion before interpreting counts. Each completed scenario has JSON and six screenshots, including the initial and post-action states.
 - Compare the first action, each affected element and the unchanged siblings. A missing update can mean broken behavior. The separate timing pass disables tracing. Heap delta and CPU, layout and frame times are diagnostic. Repeat on an idle machine.
 - Run `bun bench tabs --save` only on an accepted version. Then use `--compare` on the candidate with the same browser, machine, fonts and audit mode. Keep the approved files in `bench/results/baseline`.
 - The visual run writes `bench/results/catalog/report.json`, contact sheets and individual PNGs. Named runs use its `selected` folder. Columns show 390 px light and dark, then 1024 px light and dark. Inspect the images. Test overlays, motion, touch and other examples separately.
@@ -73,4 +74,9 @@ Axe checks the fixture before and after activation and in mobile dark RTL. Check
 
 ## Extend coverage
 
-Each registry entry needs a [live preview](../packages/docs/bench/previews.tsx). Component docs, AI docs and blocks register automatically. For a scripted interaction, add the example and hint in [fixtures](../packages/docs/bench/fixtures.tsx). Add action selectors and behavior checks in [the runner](../bench/interactions.ts). Include controlled rejection, writable signals, replacements, reset and cleanup when applicable. Run the [review checklist](design.md#review-checklist).
+Give each registry entry a [live preview](../packages/docs/bench/previews.tsx) and exactly one test path. `bun test` checks the assignment.
+
+1. For a docs example, assign the registry name to an [action](../packages/docs/bench/actions.ts). Implement new actions in [scenarios](../bench/scenarios.ts). Assert the expected outcome. Keep the test local and repeatable.
+2. For a dedicated repeated-action benchmark, add a [fixture and hint](../packages/docs/bench/fixtures.tsx), then add selectors and assertions in [the runner](../bench/interactions.ts). Include controlled rejection, writable signals, replacements, reset and cleanup when applicable.
+
+Run the [review checklist](design.md#review-checklist).
