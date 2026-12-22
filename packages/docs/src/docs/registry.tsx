@@ -1,4 +1,4 @@
-import { createSpecimenDocs } from "../pages/component-pages/create-specimens";
+import { genericDocs } from "../pages/component-pages/generic";
 import { powerUsageDoc } from "../pages/component-pages/power-usage";
 import { blockPreviewDoc } from "../pages/component-pages/block-preview";
 import { presetPickerDoc } from "../pages/component-pages/preset-picker";
@@ -24,6 +24,7 @@ import { directionDoc } from "../pages/component-pages/direction";
 import { nativeDisplayDocs } from "../pages/component-pages/native-display";
 import { useSignal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
+// prettier-ignore
 import {
   Accordion, AccordionContent, AccordionItem, AccordionTrigger,
   Alert, AlertDescription, AlertTitle,
@@ -35,7 +36,7 @@ import {
   Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
   Chart,
   Checkbox,
-  CopyButton, CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockFooter, CodeBlockHeader, CodeBlockLine, CodeBlockTitle,
+  CodeBlock, CodeBlockActions, CodeBlockContent, CodeBlockCopyButton, CodeBlockFooter, CodeBlockHeader, CodeBlockLine, CodeBlockTitle,
   Collapsible, CollapsibleContent, CollapsibleTrigger,
   CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CommandShortcut,
   Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger,
@@ -65,30 +66,17 @@ import {
   buttonVariants,
   toast,
 } from "@0xjimmy/preact-ui-components";
-import { Catalog, CheckCircle, ChevronDown, Info, type CatalogEntry } from "@0xjimmy/preact-ui-components";
+import { CheckCircle, ChevronDown, Info, type CatalogEntry } from "@0xjimmy/preact-ui-components";
 
-export type ComponentDoc = CatalogEntry & {
-  category: string;
-  exportName: string;
-  code?: string;
-};
+export type ComponentDoc = CatalogEntry & { category: string; exportName: string; code?: string };
 
 function Row({ children }: { children: ComponentChildren }) {
   return <div class="flex flex-wrap items-center gap-3">{children}</div>;
 }
 
-const catalogSample = [{ title: "Button", slug: "button", description: "Trigger an action.", preview: () => <Button>Save</Button> }];
+// prettier-ignore
 const entries: ComponentDoc[] = [
-  {
-    slug: "catalog", title: "Catalog", category: "Documentation", exportName: "Catalog",
-    description: "Filter a list of components and try their previews.",
-    preview: () => <div class="w-full"><Catalog label="Examples" path="/docs/components" entries={catalogSample} /></div>,
-    code: `import { Catalog } from "@/components/ui/catalog";
-import { Button } from "@/components/ui/button";
-
-const entries = [{ title: "Button", slug: "button", description: "Trigger an action.", preview: () => <Button>Save</Button> }];
-<Catalog label="Examples" path="/docs/components" entries={entries} />`,
-  },
+  ...genericDocs,
   ...nativeDisplayDocs,
   ...compactComponentDocs,
   ...browserControlComponentDocs,
@@ -110,7 +98,6 @@ const entries = [{ title: "Button", slug: "button", description: "Trigger an act
   presetPickerDoc,
   blockPreviewDoc,
   powerUsageDoc,
-  ...createSpecimenDocs,
   docsControlsDoc,
   contextMenuDoc,
   menubarDoc,
@@ -307,15 +294,6 @@ const entries = [{ title: "Button", slug: "button", description: "Trigger an act
     description: "A control that allows the user to toggle between checked and not checked.",
     exportName: "Checkbox",
     preview: () => <Label><Checkbox defaultChecked /> Accept terms</Label>,
-  },
-  {
-    slug: "copy-button",
-    title: "Copy Button",
-    category: "Display",
-    description: "Copy text and announce the result. Use a label or an icon-only control.",
-    exportName: "CopyButton",
-    preview: () => <CopyButton label="Copy example" value="Example text" variant="outline" />,
-    code: 'import { CopyButton } from "@/components/ui/copy-button";\n\n<CopyButton label="Copy example" value="Example text" variant="outline" />',
   },
   {
     slug: "code-block",
@@ -798,10 +776,4 @@ export function getDoc(slug: string): ComponentDoc | undefined {
   return DOCS.find((doc) => doc.slug === slug);
 }
 
-export function docCode(doc: ComponentDoc): string {
-  if (doc.code !== undefined) return doc.code;
-  return `import { ${doc.exportName} } from "@/components/ui/${doc.slug}";\n\nexport function Example() {\n  return <${doc.exportName} />;\n}`;
-}
-
 export const CATEGORIES = [...new Set(DOCS.map((doc) => doc.category))];
-

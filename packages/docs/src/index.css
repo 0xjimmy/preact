@@ -75,6 +75,12 @@ body {
 }
 
 @layer components {
+  /* Every docs page includes these anchors. Share their styles across the whole list. */
+  .site-nav-link {
+    @apply inline-flex h-[30px] w-fit items-center rounded-md border border-transparent px-2 text-[0.8rem] font-medium whitespace-nowrap outline-none;
+    @apply hover:bg-sidebar-accent hover:text-sidebar-accent-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 aria-[current=page]:border-accent aria-[current=page]:bg-accent dark:hover:bg-accent/50;
+  }
+
   .component-doc :where([data-doc-heading] + *),
   .component-doc > article > :where(p, [data-slot="code-block"]) + :where(p, [data-slot="code-block"]) {
     @apply mt-4;
@@ -95,6 +101,11 @@ summary::-webkit-details-marker {
 .endpoint-panes {
   height: 26rem;
   flex-direction: row;
+  transition-property: none;
+}
+
+.endpoint-panes[data-compact] {
+  height: 17rem;
 }
 
 .endpoint-panes > [data-slot="resizable-handle"] > span {
@@ -104,8 +115,34 @@ summary::-webkit-details-marker {
   box-shadow: 0 0 0 1px var(--background);
 }
 
-.endpoint-panes:has(> [hidden]) > :first-child {
-  flex: auto !important;
+/* Keep the last drag size on the tools. The preview fills the rest throughout the transition. */
+.endpoint-panes > :first-child {
+  flex: 1 1 0% !important;
+}
+
+.endpoint-panes > :last-child {
+  min-width: 0 !important;
+  min-height: 0 !important;
+  transition-property: none;
+}
+
+.endpoint-panes:has(> [hidden]) > :last-child {
+  flex-basis: 0% !important;
+  visibility: hidden;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .endpoint-panes {
+    transition: height 180ms ease;
+  }
+
+  .endpoint-panes:not(:has(> [role="separator"]:focus)) > :last-child {
+    transition:
+      flex-basis 180ms ease,
+      opacity 140ms ease,
+      visibility 180ms;
+  }
 }
 
 @container (width < 42rem) {
@@ -119,8 +156,17 @@ summary::-webkit-details-marker {
     flex-direction: column;
   }
 
-  .endpoint-panes:has(> [hidden]) {
+  /* Match the stacked size before the resize observer switches the divider axis. */
+  .endpoint-panes[data-orientation="horizontal"]:not(:has(> [hidden])) > :last-child {
+    flex-basis: 44% !important;
+  }
+
+  .endpoint-panes:not([data-compact]):has(> [hidden]) {
     height: 24rem;
+  }
+
+  .endpoint-panes[data-compact]:not(:has(> [hidden])) {
+    height: 30rem;
   }
 }
 

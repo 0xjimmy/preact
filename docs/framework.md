@@ -33,7 +33,7 @@ Keep async work in handlers or section functions. A server component is an ordin
 Only modules reachable from a browser entry enter its bundle.
 
 Bun still transforms TSX during development. There is no separate application compilation step for server changes.
-Run TypeScript separately to check types. Production builds split browser entries, hash assets and build one portable Fetch handler.
+Run TypeScript separately to check types. Production builds bundle browser entries, hash assets and build one portable Fetch handler.
 Do not add a compiler plugin to optimize a state write that a direct Signals binding can already handle.
 
 ## Owners and target structure
@@ -164,9 +164,12 @@ An island owns one DOM root and one instance of its state. The root identifies w
 Preserve input and focus before activation. Keep native links, buttons, and forms usable.
 Support load, idle, viewport, media, intent, and explicit activation. Deduplicate module loads and clean up unused observers.
 An interaction that starts hydration must act once. Keep a link or form fallback if code fails to load.
+For a button that can appear before the browser entry runs, the page can include `IslandClicks` in its head.
+It collects plain button clicks until `DOMContentLoaded` and releases them to connected controls in order.
 Independent roots need stable, distinct IDs for labels, tabs, dialogs, and native groups. Check two instances on one page.
 
 An anchor can request document prefetch on hover, focus, pointer down, visibility, idle, or load.
+A site can opt public URLs into intent prefetch with a predicate. A short hover delay avoids requests when the pointer moves across a list.
 Skip external, private, download, modified, and non-HTTP links. Deduplicate work and limit concurrent requests.
 Respect reduced data and reduced motion preferences. Keep the browser's history, fragments, focus, and scroll behavior.
 Enhanced navigation needs an explicit update target. Preserve the layout outside that target and release its old contents.
@@ -174,7 +177,10 @@ If the response or destination cannot be used, follow the original URL.
 
 ## Builds and deployment
 
-Bun runs server TSX directly and bundles browser entries as ESM. Split shared dependencies and hash production assets.
+Bun runs server TSX directly and bundles browser entries as ESM. Hash production assets.
+By default entries can split shared dependencies and load dynamic imports on demand. Let the app select which entries need splitting.
+The docs use one script per section. Each document uses only its own section script. The starter and interactive examples keep lazy imports.
+Only a page with an explicit browser entry needs application JavaScript. The build does not infer hydration from a component's event handlers.
 Keep plain CSS available. Tailwind belongs to the showcase and to apps that choose it.
 Check the bundle inputs for React, compatibility code, private modules, secrets, and duplicate Preact runtimes.
 Keep browser-only imports out of the server entry. Keep build and platform imports out of both application bundles.
@@ -196,16 +202,18 @@ Keep the theme optional in the framework. Serve each example at its own URL so a
 
 Use the starter and the docs application as the source of the examples. Keep the preview mounted while a reader resizes or hides the tools.
 Place the tools on the right when the card is at least 42 rem wide and below the preview on smaller cards. Let readers resize with a pointer or the arrow keys.
+Animate the toggle unless the reader prefers reduced motion. The closed panel is inert. Preserve the divider size on reopening.
+Render the first example in the guide. Keep a direct link for later previews until the reader approaches the card. Each example controls its own hydration.
 
-| Tab     | Evidence                                                                                                                                                                                                                                                               |
-| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Network | Show same-origin requests in the preview, including hover prefetch. Show the status when available, elapsed time and transferred bytes. A zero transfer can indicate a local cache. Only **Inspect response** sends a separate GET. Omit cookies and query parameters. |
-| Signals | Show the public initial props, current bound outputs and activation state for the example. Keep private server state and unrelated form values out of the panel.                                                                                                       |
-| Source  | Show the Hono handler and its TSX files. The preparation script finds source ranges in the actual files.                                                                                                                                                               |
-| Config  | Show the route options, referenced policies and build files. Use a file tree when it fits and a select control in narrow panels.                                                                                                                                       |
+| Tab     | Evidence                                                                                                                                                                                    |
+| ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network | List the preview's same-origin documents and data requests under `/examples`. Omit query values and assets. Expand the recorded timing, size and public cache data without another request. |
+| Signals | Show this tab only for examples that expose a signal. Show initial public values, bound output and activation. Keep private server data and unrelated form values out of the panel.         |
+| Source  | Show the Hono handler and its TSX files. The preparation script finds source ranges in the actual files.                                                                                    |
+| Config  | Show the route options, referenced policies and build files. Use a file tree when it fits and a select control in narrow panels.                                                            |
 
 Open Network for navigation, streams and caching. Open Signals for counters and search. For static HTML, lead with Config or Source.
-When a static host cannot run an example, show its source and configuration. Disable the live controls and omit the iframe for that example.
+When a static host cannot run an example, show its source and configuration. Omit the live controls and iframe for that example.
 
 | Action                   | State owner                    | Expected change                             | Unaffected sibling                        |
 | ------------------------ | ------------------------------ | ------------------------------------------- | ----------------------------------------- |
@@ -216,6 +224,7 @@ When a static host cannot run an example, show its source and configuration. Dis
 | Refresh a product        | Cache entry for that product   | Replace a successful response               | A different product                       |
 | Navigate by keyboard     | Anchor and browser             | Correct URL, heading, and focus             | Controls outside a selected update target |
 | Resize or hide the tools | Panel size and sidebar signals | Change available preview space              | Preview document, counter and form draft  |
+| Expand a request         | Native disclosure              | Details of the recorded timing              | Preview, form draft and request count     |
 | Select a file            | Local file selection           | Update the code, selection and source link  | Open folders and live preview             |
 | Change the color mode    | Theme signal                   | Root class, color scheme and pressed choice | Header identity and keyboard focus        |
 

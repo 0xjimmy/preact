@@ -5,12 +5,12 @@ import handlers from "../../../.generated/handlers.json";
 type Handler = keyof typeof handlers;
 type File = keyof typeof files;
 type Source = Handler | File;
-type Sample = { route: Handler; tab: "Network" | "Signals" | "Source" | "Config"; mode: string; related: Source[] };
+type Sample = { route: Handler; tab: "Network" | "Signals" | "Source" | "Config"; mode: string; related: Source[]; signals?: true };
 const topicFiles: Source[] = ["examples/search.tsx", "examples/search-client.tsx", "GET /api/search", "examples/search-api.ts", "GET /results"];
-const articles: Sample = { route: "GET /articles/:slug", tab: "Network", mode: "Prerender + navigation", related: ["src/counter.tsx", "examples/interactive.ts"] };
+const articles: Sample = { route: "GET /articles/:slug", tab: "Network", signals: true, mode: "Prerender + navigation", related: ["src/counter.tsx", "examples/interactive.ts"] };
 const cached: Sample = { route: "GET /cached/:item", tab: "Network", mode: "On-demand ISR", related: [] };
 
-// Only these public documents can supply an inspection URL. Never copy a form value or query string.
+// The inspector follows these public paths. Never copy a form value or query string.
 export const samples = {
   "": { route: "GET /", tab: "Signals", mode: "Prerender + island", related: ["src/counter.tsx", "src/client.ts", "POST /hello", "GET /live"] },
   "/live": { route: "GET /live", tab: "Network", mode: "Server rendering", related: ["POST /hello", "GET /"] },
@@ -30,6 +30,11 @@ export const samples = {
 } satisfies Record<string, Sample>;
 
 export type SamplePath = keyof typeof samples;
+
+export function hasSignals(path: SamplePath) {
+  const sample: Sample = samples[path];
+  return sample.tab === "Signals" || sample.signals === true;
+}
 
 function read(source: Source): SourceFile {
   if (Object.hasOwn(files, source)) return { path: source, code: files[source as File].trimEnd() };

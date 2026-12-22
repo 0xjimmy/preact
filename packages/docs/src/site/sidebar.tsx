@@ -1,33 +1,28 @@
-import { ai as AI_DOCS, components as DOCS } from "../../.generated/navigation.json";
-import { Separator, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuItem, SidebarMenuButton } from "@0xjimmy/preact-ui-components";
+import { ai, components } from "../../.generated/navigation.json";
+import { Separator, SidebarContent, SidebarGroup, SidebarGroupLabel, SidebarMenu, SidebarMenuItem } from "@0xjimmy/preact-ui-components";
 import { usePath } from "./location";
 import type { ComponentChildren } from "preact";
 
 import { framework, guides, navigation } from "./navigation";
-
-const COMPONENTS = DOCS.map(({ slug, title }): readonly [string, string] => [slug, title]).sort((a, b) => a[1].localeCompare(b[1]));
-const AI_ELEMENTS = AI_DOCS.map(({ slug, title }): readonly [string, string] => [slug, title]);
 
 function Link({ href, children, onNavigate }: { href: string; children: ComponentChildren; onNavigate?: (() => void) | undefined }) {
   const path = usePath();
   const active = path === href;
   return (
     <SidebarMenuItem>
-      <SidebarMenuButton asChild class="h-[30px] w-fit border border-transparent px-2 text-[0.8rem] font-medium aria-[current=page]:border-accent aria-[current=page]:bg-accent">
-        <a href={href} data-prefetch="intent" onClick={onNavigate} aria-current={active ? "page" : undefined}>
-          {children}
-        </a>
-      </SidebarMenuButton>
+      <a class="site-nav-link" href={href} onClick={onNavigate} aria-current={active ? "page" : undefined}>
+        {children}
+      </a>
     </SidebarMenuItem>
   );
 }
 
-function NavGroup({ title, items, path, onNavigate }: { title: string; items: readonly (readonly [string, string])[]; path: string; onNavigate?: (() => void) | undefined }) {
+function NavGroup({ title, items, path, onNavigate }: { title: string; items: readonly { slug: string; title: string }[]; path: string; onNavigate?: (() => void) | undefined }) {
   return (
     <SidebarGroup aria-label={title} class="px-2">
       <SidebarGroupLabel class="h-7 text-[0.8rem]">{title}</SidebarGroupLabel>
       <SidebarMenu>
-        {items.map(([slug, label]) => (
+        {items.map(({ slug, title: label }) => (
           <Link key={slug} href={`${path}/${slug}`} onNavigate={onNavigate}>
             {label}
           </Link>
@@ -68,8 +63,8 @@ export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
           ))}
         </SidebarMenu>
       </SidebarGroup>
-      <NavGroup title="Components" items={COMPONENTS} path="/docs/components" onNavigate={onNavigate} />
-      <NavGroup title="AI Elements" items={AI_ELEMENTS} path="/docs/ai-elements" onNavigate={onNavigate} />
+      <NavGroup title="Components" items={components} path="/docs/components" onNavigate={onNavigate} />
+      <NavGroup title="AI Elements" items={ai} path="/docs/ai-elements" onNavigate={onNavigate} />
     </SidebarContent>
   );
 }

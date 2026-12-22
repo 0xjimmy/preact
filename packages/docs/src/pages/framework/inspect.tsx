@@ -1,25 +1,63 @@
-import { Badge, Button, CodeBlock, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@0xjimmy/preact-ui-components";
+import { Badge, ChevronRight, Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@0xjimmy/preact-ui-components";
 import { useSignal } from "@preact/signals";
 import { useEffect } from "preact/hooks";
+
+type InspectorProps = { doc: Document; open: boolean };
 
 function requests(win: Window) {
   const timings = [...win.performance.getEntriesByType("navigation"), ...win.performance.getEntriesByType("resource")] as PerformanceResourceTiming[];
   return timings
-    .slice(-80)
-    .reverse()
-    .flatMap((entry) => {
+    .flatMap((entry, index) => {
       const url = URL.parse(entry.name);
-      if (url?.origin !== location.origin) return [];
-      return [{ path: url.pathname, type: entry.initiatorType, status: entry.responseStatus, ms: Math.round(entry.duration), bytes: entry.transferSize }];
-    });
+      if (url?.origin !== location.origin || !(url.pathname === "/examples" || url.pathname.startsWith("/examples/"))) return [];
+      if (!["navigation", "fetch", "xmlhttprequest"].includes(entry.initiatorType)) return [];
+      return [{ key: win.performance.timeOrigin + "-" + index, path: url.pathname, entry }];
+    })
+    .slice(-80)
+    .reverse();
 }
 
-export function Network({ url, doc }: { url: string; doc: Document }) {
+const ms = (value: number) => Math.round(value) + " ms";
+
+function RequestDetails({ entry }: { entry: PerformanceResourceTiming }) {
+  const policy = entry.serverTiming?.find((metric) => metric.name === "policy")?.description;
+  const age = entry.serverTiming?.find((metric) => metric.name === "age")?.description;
+  return (
+    <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 bg-muted/30 px-3 py-3 text-muted-foreground [&_dd]:text-end [&_dd]:wrap-anywhere [&_dd]:text-foreground">
+      <dt>First byte</dt>
+      <dd>{entry.responseStart ? ms(entry.responseStart - entry.startTime) : "—"}</dd>
+      <dt>Download</dt>
+      <dd>{entry.responseStart ? ms(entry.responseEnd - entry.responseStart) : "—"}</dd>
+      <dt>Body size</dt>
+      <dd>{entry.decodedBodySize} B</dd>
+      {entry.nextHopProtocol && (
+        <>
+          <dt>Protocol</dt>
+          <dd>{entry.nextHopProtocol}</dd>
+        </>
+      )}
+      {policy && (
+        <>
+          <dt>CDN policy</dt>
+          <dd>{policy}</dd>
+        </>
+      )}
+      {age && (
+        <>
+          <dt>Cache age</dt>
+          <dd>{age} s</dd>
+        </>
+      )}
+    </dl>
+  );
+}
+
+export function Network({ doc, open }: InspectorProps) {
   const rows = useSignal<ReturnType<typeof requests>>([]);
-  // Observe the preview's resource timeline. Link prefetch and navigation appear as real fetches.
+  // Read the iframe's existing timeline. Expanding a request must never issue another GET.
   useEffect(() => {
     const win = doc.defaultView;
-    if (!win) return;
+    if (!open || !win) return;
     const update = () => {
       rows.value = requests(win);
     };
@@ -27,108 +65,31 @@ export function Network({ url, doc }: { url: string; doc: Document }) {
     observer.observe({ entryTypes: ["navigation", "resource"] });
     update();
     return () => observer.disconnect();
-  }, [doc]);
+  }, [doc, open]);
   return (
-    <div class="grid min-w-0 grid-cols-1 gap-3 p-3">
-      <ResponseDetails key={url} url={url} />
-      <Table class="text-xs tabular-nums" aria-label="Preview requests">
-        <TableHeader>
-          <TableRow>
-            <TableHead class="ps-0">Request</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead class="pe-0 text-end">Time / size</TableHead>
-          </TableRow>
-        </TableHeader>
-        <TableBody>
-          {rows.value.map(({ path, type, status, ms, bytes }, index) => (
-            <TableRow key={rows.value.length - index}>
-              <TableCell class="ps-0 whitespace-normal">
-                <code dir="ltr" class="block wrap-anywhere">
-                  {path}
-                </code>
-                <span class="text-muted-foreground">{type}</span>
-              </TableCell>
-              <TableCell>{status || "—"}</TableCell>
-              <TableCell class="pe-0 text-end">
-                {ms} ms<span class="block text-muted-foreground">{bytes} B</span>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
-  );
-}
-
-async function inspect(url: string, signal: AbortSignal) {
-  const start = performance.now();
-  const result = await fetch(url, { signal, credentials: "omit", mode: "same-origin", headers: { Accept: "text/html" } });
-  if (!result.headers.get("Content-Type")?.includes("text/html")) throw new Error("Expected HTML");
-  const html = await result.text();
-  const headers = ["content-type", "cache-control", "cdn-cache-control", "age", "cf-cache-status", "server-timing"].flatMap((key) =>
-    result.headers.has(key) ? [key + ": " + result.headers.get(key)] : [],
-  );
-  return { html, headers, status: result.status, ms: Math.round(performance.now() - start), bytes: new TextEncoder().encode(html).length };
-}
-
-function ResponseDetails({ url }: { url: string }) {
-  const evidence = useSignal<Awaited<ReturnType<typeof inspect>> | null>();
-  const request = useSignal(0);
-  const version = request.value;
-  // Original HTML needs a separate GET. Only the reader can start it.
-  useEffect(() => {
-    if (!version) return;
-    const controller = new AbortController();
-    inspect(url, controller.signal).then(
-      (response) => {
-        if (!controller.signal.aborted) evidence.value = response;
-      },
-      () => {
-        if (!controller.signal.aborted) evidence.value = null;
-      },
-    );
-    return () => controller.abort();
-  }, [url, version]);
-  const data = evidence.value;
-  const busy = version > 0 && data === undefined;
-  return (
-    <>
-      <div class="flex flex-wrap items-center justify-between gap-2">
-        <span class="text-xs tabular-nums" role="status">
-          {data ? (
-            <>
-              <Badge variant="secondary">{data.status}</Badge> {data.ms} ms · {data.bytes} B
-            </>
-          ) : busy ? (
-            "Reading the response…"
-          ) : data === null ? (
-            "Response unavailable"
-          ) : (
-            "Preview requests"
-          )}
-        </span>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          class="text-xs"
-          disabled={busy}
-          onClick={() => {
-            evidence.value = undefined;
-            request.value++;
-          }}
-        >
-          {version ? "Run again" : "Inspect response"}
-        </Button>
-      </div>
-      {data && (
-        <>
-          <p class="text-xs text-muted-foreground">Separate GET {url} without cookies or query parameters.</p>
-          <CodeBlock code={data.headers.join("\n")} label="Response headers" syntaxHighlighting={false} wrap />
-          <CodeBlock label="Original HTML" code={data.html} syntaxHighlighting={false} wrap showWrapToggle codeClassName="max-h-56" />
-        </>
-      )}
-    </>
+    <section class="divide-y border-b text-xs tabular-nums" aria-label="Preview requests">
+      {rows.value.map(({ key, path, entry }) => (
+        <details key={key} class="group">
+          <summary class="grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 px-3 py-2.5 hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
+            <ChevronRight aria-hidden="true" class="size-3.5 text-muted-foreground group-open:rotate-90 motion-safe:transition-transform rtl:-rotate-180" />
+            <span>
+              <code dir="ltr" class="block wrap-anywhere">
+                {path}
+              </code>
+              <span class="text-muted-foreground">{entry.initiatorType}</span>
+            </span>
+            <Badge variant="secondary" class="rounded-md font-mono text-xs">
+              {entry.responseStatus || "—"}
+            </Badge>
+            <span class="text-end">
+              {ms(entry.duration)}
+              <span class="block text-muted-foreground">{entry.transferSize} B</span>
+            </span>
+          </summary>
+          <RequestDetails entry={entry} />
+        </details>
+      ))}
+    </section>
   );
 }
 
@@ -147,14 +108,14 @@ function snapshot(doc: Document) {
     };
   });
   const results = doc.querySelector('#search [role="status"]');
-  const time = doc.querySelector("time")?.dateTime;
-  return { values, results: results?.textContent, time, scripted: !!doc.querySelector("script") };
+  return { values, results: results?.textContent };
 }
 
-export function Signals({ doc }: { doc: Document }) {
+export function Signals({ doc, open }: InspectorProps) {
   const state = useSignal<ReturnType<typeof snapshot>>();
   // The iframe owns the signals. Observe its public bindings only while this panel is open.
   useEffect(() => {
+    if (!open) return;
     const update = () => {
       state.value = snapshot(doc);
     };
@@ -162,7 +123,7 @@ export function Signals({ doc }: { doc: Document }) {
     observer.observe(doc, { subtree: true, characterData: true, childList: true, attributeFilter: ["data-active"] });
     update();
     return () => observer.disconnect();
-  }, [doc]);
+  }, [doc, open]);
   const data = state.value;
   if (!data)
     return (
@@ -199,16 +160,15 @@ export function Signals({ doc }: { doc: Document }) {
             </TableBody>
           </Table>
         </>
-      ) : data.results != null ? (
-        <p>
-          Client signal <code>results</code> · {data.results}
-        </p>
       ) : (
-        <p>{data.scripted ? "This example does not expose any client signals." : "This page has no client signals. It runs without JavaScript."}</p>
-      )}
-      {data.time && (
-        <p>
-          Server time at render · <time dateTime={data.time}>{data.time}</time>
+        <p role="status">
+          {data.results != null ? (
+            <>
+              Client signal <code>results</code> · {data.results}
+            </>
+          ) : (
+            "Waiting for the preview…"
+          )}
         </p>
       )}
     </div>

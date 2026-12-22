@@ -3,10 +3,23 @@ import ts from "typescript";
 import ui from "../ui/package.json";
 import installer from "../../scripts/installer.json";
 
-async function save(name: string, value: unknown) {
-  const path = join(import.meta.dir, ".generated", name + ".json");
-  const text = JSON.stringify(value);
+async function write(name: string, text: string) {
+  const path = join(import.meta.dir, ".generated", name);
   if (!(await Bun.file(path).exists()) || (await Bun.file(path).text()) !== text) await Bun.write(path, text);
+}
+
+const save = (name: string, value: unknown) => write(name + ".json", JSON.stringify(value));
+
+const sections = Array.from(new Bun.Glob("*.tsx").scanSync(join(import.meta.dir, "src/sections")), (name) => name.slice(0, -4)).sort();
+export const sectionEntries = Object.fromEntries(sections.map((name) => [name, "./.generated/" + name + ".ts"])) as Record<keyof typeof import("./.generated/sections"), string>;
+
+// Each browser entry references one section. The Hono server registers all sections from the same files.
+async function prepareEntries() {
+  for (const name of sections) {
+    if (!/^[a-z][a-zA-Z0-9]*$/.test(name)) throw new Error("Invalid section name " + name);
+    await write(name + ".ts", `import { start } from "../src/main";\nimport pages from "../src/sections/${name}";\nstart(pages);\n`);
+  }
+  await write("sections.ts", sections.map((name) => `export { default as ${name} } from "../src/sections/${name}";\n`).join(""));
 }
 
 type Excerpt = { start: number; end: number; line: number };
@@ -64,6 +77,8 @@ function handlers(files: Record<string, string>) {
 
 // Only these public settings and display sources can enter the examples.
 export async function prepare() {
+  await prepareEntries();
+  await save("icon", "data:image/svg+xml," + encodeURIComponent((await Bun.file(join(import.meta.dir, "public/favicon.svg")).text()).trim()));
   const setting = (key: string) => Bun.env["SITE_" + key] ?? Bun.env["VITE_" + key];
   await save("distribution", {
     repository: (setting("REPOSITORY_URL") ?? ui.repository.replace("github:", "https://github.com/")).replace(/\/+$/, ""),

@@ -1,29 +1,4 @@
 import { distribution } from "../site/config";
-import { CatalogPage } from "./catalog";
-import { powerUsagePages } from "./component-pages/power-usage";
-import { BlockPreviewPage } from "./component-pages/block-preview";
-import { PresetPickerPage } from "./component-pages/preset-picker";
-import { designerControlsPages } from "./component-pages/designer-controls";
-import { PortfolioPreviewPage } from "./component-pages/portfolio-preview";
-import { NavigationBarComponentPage } from "./component-pages/navigation-bar";
-import { DirectionComponentPage } from "./component-pages/direction";
-import { expandedPrerequisitePages } from "./component-pages/prerequisite-details";
-import { ContextMenuComponentPage, MenubarComponentPage } from "./component-pages/menu-family";
-import { DocsControlsPage } from "./component-pages/docs-controls";
-import { choiceOverlayPages } from "./component-pages/combobox-drawer";
-import { NavigationMenuComponentPage } from "./component-pages/navigation-menu";
-import { QuestionnaireComponentPage } from "./component-pages/questionnaire";
-import { MessageScrollerComponentPage } from "./component-pages/message-scroller";
-import { SidebarComponentPage } from "./component-pages/sidebar";
-import { scrollDisplayPages } from "./component-pages/scroll-display";
-import { dateComponentPages } from "./component-pages/dates";
-import { DataTablePage } from "./component-pages/data-table";
-import { TracePage } from "./component-pages/trace";
-import { AttachmentComponentPage, BubbleComponentPage, MessageComponentPage } from "./component-pages/conversation";
-import { browserControlComponentPages } from "./component-pages/browser-controls";
-import { compactComponentPages } from "./component-pages/compact";
-import { MarkerComponentPage } from "./component-pages/marker";
-import { nativeDisplayPages } from "./component-pages/native-display";
 import {
   Alert,
   AlertAction,
@@ -45,105 +20,8 @@ import {
   buttonVariants,
 } from "@0xjimmy/preact-ui-components";
 import { useSignal } from "@preact/signals";
-import type { JSX } from "preact";
-import { CatalogLinks, ApiSection, ComponentPageActions as PageActions, OnThisPage, PagePagination } from "./component-page-layout";
-import { DOCS, docCode, getDoc } from "../docs/registry";
+import { ApiSection, ComponentPageActions as PageActions, OnThisPage, PagePagination } from "./component-page-layout";
 import { Installation, PageHeader, Preview, SectionHeading } from "../site/page";
-import { ToggleComponentPage } from "./component-pages/prerequisites";
-import { displayComponentPages } from "./component-pages/display";
-import { formComponentPages } from "./component-pages/forms";
-import { interactionComponentPages } from "./component-pages/interaction";
-import { CodeBlockComponentPage } from "./component-pages/code-block";
-import { NotFoundPage } from "./docs";
-
-const componentDetailPages: Record<string, () => JSX.Element> = {
-  ...nativeDisplayPages,
-  ...compactComponentPages,
-  ...browserControlComponentPages,
-  ...dateComponentPages,
-  ...scrollDisplayPages,
-  ...choiceOverlayPages,
-  marker: MarkerComponentPage,
-  attachment: AttachmentComponentPage,
-  bubble: BubbleComponentPage,
-  message: MessageComponentPage,
-  trace: TracePage,
-  "data-table": DataTablePage,
-  sidebar: SidebarComponentPage,
-  direction: DirectionComponentPage,
-  "navigation-menu": NavigationMenuComponentPage,
-  "navigation-bar": NavigationBarComponentPage,
-  "portfolio-preview": PortfolioPreviewPage,
-  ...designerControlsPages,
-  ...powerUsagePages,
-  "preset-picker": PresetPickerPage,
-  "block-preview": BlockPreviewPage,
-  "docs-controls": DocsControlsPage,
-  "context-menu": ContextMenuComponentPage,
-  menubar: MenubarComponentPage,
-  questionnaire: QuestionnaireComponentPage,
-  "message-scroller": MessageScrollerComponentPage,
-  ...displayComponentPages,
-  ...formComponentPages,
-  ...interactionComponentPages,
-  ...expandedPrerequisitePages,
-  "code-block": CodeBlockComponentPage,
-};
-
-export function ComponentsIndexPage() {
-  return <CatalogPage entries={DOCS} family="components" />;
-}
-
-const links = { entries: DOCS, path: "/docs/components", prefix: "" };
-
-export function ComponentPage({ slug }: { slug: string }) {
-  return (
-    <CatalogLinks.Provider value={links}>
-      <Detail slug={slug} />
-    </CatalogLinks.Provider>
-  );
-}
-
-function Detail({ slug }: { slug: string }) {
-  const doc = getDoc(slug);
-  if (doc === undefined) return <NotFoundPage />;
-  if (slug === "alert") return <AlertComponentPage />;
-  const DetailPage = componentDetailPages[slug];
-  if (DetailPage !== undefined) return <DetailPage />;
-  if (slug === "button") return <ButtonComponentPage />;
-  if (slug === "toggle") return <ToggleComponentPage />;
-  const Example = doc.preview;
-  const code = docCode(doc);
-  return (
-    <DocsArticle className="site-article" outline={<OnThisPage sections={["Installation", "Usage", "API Reference"]} />}>
-      <div class="relative">
-        <PageHeader title={doc.title} description={doc.description} />
-        <PageActions slug={doc.slug} />
-      </div>
-      <Preview code={code} minHeight="min-h-72" className="mb-12">
-        <Example />
-      </Preview>
-
-      <SectionHeading id="installation">Installation</SectionHeading>
-      <div class="pt-3">
-        <Installation slug={doc.slug} />
-      </div>
-
-      <SectionHeading id="usage">Usage</SectionHeading>
-      <div class="flex flex-col gap-3 pt-3">
-        <CodeBlock variant="muted" code={`import { ${doc.exportName} } from "@/components/ui/${doc.slug}";`} />
-        <CodeBlock variant="muted" code={code} />
-      </div>
-
-      <SectionHeading id="api-reference">API Reference</SectionHeading>
-      <p class="pt-3 text-base leading-6 text-muted-foreground">
-        Props follow the native HTML element for each part and add a small set of variants. Every stateful prop accepts a value or a signal. Read the source at{" "}
-        <code class="rounded bg-muted px-1 wrap-anywhere">packages/ui/src/components/ui/{doc.slug}.tsx</code>.
-      </p>
-      <PagePagination slug={doc.slug} />
-    </DocsArticle>
-  );
-}
 
 const ALERT_SECTIONS = [
   "Installation",
@@ -161,7 +39,7 @@ const ALERT_SECTIONS = [
   "AlertAction",
 ] as const;
 
-function AlertComponentPage() {
+export function AlertComponentPage() {
   const arabic = useSignal(true);
   const code = `import { CheckCircle, Info } from "${distribution.packageName}";\nimport {\n  Alert,\n  AlertDescription,\n  AlertTitle,\n} from "@/components/ui/alert";\n\nexport function AlertDemo() {\n  return (\n    <>\n      <Alert>\n        <CheckCircle />\n        <AlertTitle>Payment successful</AlertTitle>\n        <AlertDescription>Your payment of $29.99 has been processed.</AlertDescription>\n      </Alert>\n      <Alert>\n        <Info />\n        <AlertTitle>New feature available</AlertTitle>\n        <AlertDescription>We've added dark mode support.</AlertDescription>\n      </Alert>\n    </>\n  );\n}`;
   const basicCode = `import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";\nimport { CheckCircle } from "${distribution.packageName}";\n\n<Alert>\n  <CheckCircle class="text-emerald-500" />\n  <AlertTitle>Account updated successfully</AlertTitle>\n  <AlertDescription>Your profile information has been saved.</AlertDescription>\n</Alert>`;
@@ -357,7 +235,7 @@ const BUTTON_VARIANTS = [
   ["destructive", "Destructive", "destructive", "ButtonDestructive"],
   ["link", "Link", "link", "ButtonLink"],
 ] as const;
-function ButtonComponentPage() {
+export function ButtonComponentPage() {
   const buttonCode = `import { Button } from "@/components/ui/button";\nimport { MoveUp } from "lucide-preact";\n\nexport function ButtonDemo() {\n  return (\n    <>\n      <Button variant="outline">Button</Button>\n      <Button variant="outline" size="icon" aria-label="Move up">\n        <MoveUp />\n      </Button>\n    </>\n  );\n}`;
   const sizeCode = `import { Button } from "@/components/ui/button";\n\nexport function ButtonSize() {\n  return (\n    <div class="flex items-center gap-2">\n      <Button size="xs">Extra Small</Button>\n      <Button size="sm">Small</Button>\n      <Button>Default</Button>\n      <Button size="lg">Large</Button>\n    </div>\n  );\n}`;
   const iconCode = `import { CircleArrowUp } from "lucide-preact";\nimport { Button } from "@/components/ui/button";\n\n<Button size="icon" aria-label="Move up"><CircleArrowUp /></Button>`;

@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { validator } from "hono/validator";
-import { html, island, page } from "@0xjimmy/preact/server";
+import { html, island, IslandClicks, page } from "@0xjimmy/preact/server";
 import type { AssetMap } from "@0xjimmy/preact/build";
 import type { entries } from "../build";
 import Counter from "./counter";
@@ -12,7 +12,7 @@ export default function createApp(assets: AssetMap<typeof entries>, base = "") {
   return new Hono()
     .get(
       "/",
-      page({ title: "Preact and Hono", prerender: true, styles, script: assets.client }, () => (
+      page({ title: "Preact and Hono", prerender: true, styles, head: <IslandClicks />, script: assets.client }, () => (
         <main>
           <h1>Preact and Hono</h1>
           <p>This page was built with Bun. The counter starts when you use it.</p>

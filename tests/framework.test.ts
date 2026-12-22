@@ -5,6 +5,36 @@ import type { App } from "../packages/starter/src/app";
 
 const built = test.if(!!process.env["CHECK_BUILD"]);
 
+built("each docs page loads one section script and server-rendered examples stay script-free", async () => {
+  const root = "packages/docs/dist";
+  const { pages, files, assets } = await Bun.file(root + "/manifest.json").json();
+  const scripts = new Map<string, { bytes: number; imports: string[] }>(files.map((asset: { path: string }) => [asset.path, asset]));
+  const byPath = new Map<string, string>();
+  for (const page of pages as { path: string; file: string }[]) {
+    const html = await Bun.file(root + "/public/" + page.file).text();
+    if (page.path.startsWith("/examples")) {
+      if (["/examples/about", "/examples/article"].includes(page.path)) expect(html, page.path).not.toContain("<script");
+      continue;
+    }
+    const modules = [...html.matchAll(/<script type="module" src="([^"]+)"/g)];
+    expect(modules, page.path).toHaveLength(1);
+    const src = modules[0]![1]!;
+    expect(scripts.get(src)?.imports, page.path).toEqual([]);
+    byPath.set(page.path, src);
+  }
+  const { components } = await Bun.file("packages/docs/.generated/navigation.json").json();
+  for (const { slug } of components) {
+    const src = byPath.get("/docs/components/" + slug);
+    expect(src, slug).toBeDefined();
+    expect(src, slug).not.toBe(assets.catalog);
+  }
+  expect(byPath.get("/docs/components/tabs")).toBe(byPath.get("/docs/components/accordion"));
+  for (const path of ["/docs/components/tabs", "/docs/framework", "/docs/installation"]) {
+    expect(scripts.get(byPath.get(path)!)!.bytes, path).toBeLessThan(250_000);
+  }
+  expect(scripts.get(assets.starter)?.imports.some((entry) => entry.endsWith(".js"))).toBeTrue();
+});
+
 built("a standalone Hono client, CSP-free documents and the native form use the production starter", async () => {
   const server = await preview({ outDir: "packages/starter/dist", port: 0 });
   try {
@@ -61,6 +91,8 @@ built("the docs publish the source that runs and keep live routes outside public
     const get = (path: string, init?: RequestInit) => fetch(new URL("/examples/" + path, server.url), init);
     const open = await get("cached/one");
     const hit = await get("cached/one");
+    expect(open.headers.get("Server-Timing")).toContain('policy;desc="public, max-age=10');
+    expect(hit.headers.get("Server-Timing")).toContain('age;desc="' + hit.headers.get("Age") + '"');
     expect(await open.text()).toBe(await hit.text());
     expect(hit.headers.get("Age")).toBeTruthy();
     expect(hit.headers.get("CDN-Cache-Control")).toContain("stale-while-revalidate=15");
@@ -68,7 +100,9 @@ built("the docs publish the source that runs and keep live routes outside public
       const bypass = await get("cached/one", { headers });
       expect(bypass.headers.get("Age")).toBeNull();
       expect(bypass.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(bypass.headers.get("Server-Timing")).toBeNull();
     }
+    for (const path of ["live", "stream", "results?q=server", "cached/two"]) expect(await (await get(path)).text(), path).not.toContain("<script");
     expect((await get("cached/unknown")).status).toBe(404);
     expect((await get("articles/missing")).status).toBe(404);
     expect((await get("fragment/private")).status).toBe(401);

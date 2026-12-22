@@ -1,9 +1,9 @@
 import { build } from "@0xjimmy/preact/build";
-import { prepare } from "./prepare";
+import { prepare, sectionEntries } from "./prepare";
 import { compileStyles } from "./styles";
 
 export const entries = {
-  main: "./src/main.tsx",
+  ...sectionEntries,
   interactive: "./src/examples/interactive.ts",
   fragments: "./src/examples/fragments.ts",
   search: "./src/examples/search-client.tsx",
@@ -11,7 +11,7 @@ export const entries = {
   starter: "../starter/src/client.ts",
   exampleStyle: "../starter/src/style.css",
 };
-export const config = { entry: "./src/server.tsx", entries, publicPaths: ["/fonts/*"] };
+export const config = { entry: "./src/server.tsx", entries, splitting: ["starter", "interactive"], staticMaxAge: 30, publicPaths: ["/fonts/*"] };
 
 export async function prepareSite() {
   await prepare();

@@ -34,6 +34,12 @@ async function noScript() {
     return outerHTML;
   }
   try {
+    await open("/docs/framework/rendering");
+    const later = await view.cdp<{ nodeId: number }>("DOM.querySelector", {
+      nodeId: await documentNode(),
+      selector: '[data-endpoint="/examples/stream"] [data-slot="resizable-panel"] a[href="/examples/stream"]',
+    });
+    assert.ok(later.nodeId, "A deferred preview needs a native link when scripts are off");
     await open("/examples/about");
     assert.doesNotMatch(await html(), /<script/i);
     await open("/examples/article");
@@ -63,6 +69,29 @@ async function noScript() {
 
 interface Coverage {
   result: { url: string; functions: { functionName: string; ranges: { startOffset: number; endOffset: number; count: number }[] }[] }[];
+}
+
+async function earlyCounter() {
+  // The parser sets interactive before it runs the deferred module, even on a warm cache.
+  const { identifier } = await view.cdp<{ identifier: string }>("Page.addScriptToEvaluateOnNewDocument", {
+    source: `document.addEventListener("readystatechange", () => {
+      if (document.readyState !== "interactive") return;
+      const button = document.querySelector("[aria-controls=total]");
+      button.focus();
+      button.click();
+      button.click();
+    })`,
+  });
+  try {
+    await open("/examples");
+  } finally {
+    await view.cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+  }
+  await until("both clicks before the module", () => document.querySelector("#total")?.textContent === "2");
+  await evaluate(view, () => document.querySelector<HTMLButtonElement>("[aria-controls=total]")!.click());
+  await settle(view);
+  assert.deepEqual(await evaluate(view, () => [document.activeElement?.getAttribute("aria-controls"), document.querySelector("#total")?.textContent]), ["total", "3"]);
+  console.log("Early island clicks run once and keep focus");
 }
 
 async function counters() {
@@ -181,6 +210,11 @@ async function navigation() {
   assert.equal(await evaluate(view, () => performance.getEntriesByType("resource").filter((item) => item.name.endsWith("/examples/articles/two")).length), 1);
   await view.press("Enter");
   await until("forward navigation", () => document.title === "Article two" && document.activeElement?.tagName === "MAIN");
+  const transferred = await evaluate(
+    view,
+    () => (performance.getEntriesByType("resource") as PerformanceResourceTiming[]).filter((item) => item.name.endsWith("/examples/articles/two") && item.transferSize > 0).length,
+  );
+  assert.ok(transferred <= 1, "Activating a prefetched public article must reuse a fresh response");
   assert.equal(await evaluate(view, () => document.querySelector<HTMLInputElement>("[name=note]")?.value), "My note");
   await evaluate(view, () => history.back());
   await until("history", () => document.title === "Article one" && document.querySelector("#article-count")?.textContent === "0");
@@ -294,6 +328,133 @@ async function dragDivider() {
   assert.ok(Math.abs(after - before - 22) < 2, "drag the divider by 22px, got " + (after - before));
 }
 
+async function docsShell() {
+  await viewport(view);
+  await view.cdp("Network.enable");
+  await view.cdp("Network.setCacheDisabled", { cacheDisabled: true });
+  await open("/docs/components/tabs");
+  const load = await evaluate(view, async () => {
+    await document.fonts.ready;
+    const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+    return {
+      requests: resources.length + 1,
+      scripts: resources.filter((r) => r.name.endsWith(".js")).length,
+      hiddenItems: document.querySelectorAll('[data-slot="site-header"] :is([data-command-item],[data-slot="sheet"] a)').length,
+    };
+  });
+  assert.ok(load.requests <= 5, "Tabs needs at most HTML, CSS, two fonts and one module. Got " + load.requests);
+  assert.equal(load.scripts, 1);
+  assert.equal(load.hiddenItems, 0);
+  await view.cdp("Network.setCacheDisabled", { cacheDisabled: false });
+  const links = await evaluate(view, () =>
+    ["/docs/framework", "/docs/framework/routing"].map((href) => {
+      const rect = document.querySelector('.site-nav-link[href="' + href + '"]')!.getBoundingClientRect();
+      return { x: rect.x + 5, y: rect.y + 5 };
+    }),
+  );
+  for (const point of links) await view.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
+  await until("docs link intent", () => performance.getEntriesByType("resource").some((entry) => entry.name.endsWith("/docs/framework/routing")));
+  await evaluate(view, () => {
+    const link = document.querySelector<HTMLAnchorElement>('.site-nav-link[href="/docs/framework/routing"]')!;
+    link.focus();
+    const button = document.querySelector<HTMLButtonElement>('button[aria-label="Search documentation"]')!;
+    button.focus();
+    button.click();
+  });
+  await until("open search", () => !!document.querySelector('[data-slot="site-header"] [data-command-item]'));
+  assert.deepEqual(
+    await evaluate(view, () =>
+      performance
+        .getEntriesByType("resource")
+        .filter((entry) => entry.name.includes("/docs/framework"))
+        .map((entry) => new URL(entry.name).pathname),
+    ),
+    ["/docs/framework/routing"],
+  );
+  await evaluate(view, () => {
+    const input = document.querySelector<HTMLInputElement>('[data-slot="site-header"] [data-slot="command-input"]')!;
+    input.focus();
+    input.value = "caching";
+    input.dispatchEvent(new Event("input", { bubbles: true }));
+  });
+  await view.press("ArrowDown");
+  assert.equal(await evaluate(view, () => document.activeElement?.textContent), "Caching and ISR");
+  await view.press("Escape");
+  await until("closed search", () => !document.querySelector('[data-slot="site-header"] [data-command-item]'));
+  await viewport(view, 390);
+  await evaluate(view, () => {
+    const button = document.querySelector<HTMLButtonElement>('button[aria-label="Open navigation"]')!;
+    button.focus();
+    button.click();
+  });
+  await until("mobile menu", () => !!document.querySelector('[data-slot="sheet"] a[href="/docs/framework"]'));
+  await view.press("Escape");
+  await until("closed mobile menu", () => !document.querySelector('[data-slot="sheet"] a') && document.activeElement?.getAttribute("aria-label") === "Open navigation");
+  assert.equal(await evaluate(view, () => document.querySelector('[data-slot="site-docs-sidebar"] [aria-current="page"]')?.textContent), "Tabs");
+  await viewport(view);
+  console.log("Cold Tabs, hover dwell, keyboard search and mobile navigation passed", load);
+}
+
+async function toolsMotion() {
+  for (const width of [390, 1024]) {
+    for (const theme of ["light", "dark"]) {
+      await viewport(view, width, theme, "no-preference");
+      await open("/docs/framework/routing");
+      await until(
+        "server time",
+        () => !!document.querySelector("iframe")?.contentDocument?.querySelector("time") && !!document.querySelector('[aria-label="Preview requests"] summary'),
+      );
+      const header = await evaluate(view, async () => {
+        await document.fonts.ready;
+        const card = document.querySelector<HTMLElement>('[data-endpoint="/examples/live"]')!;
+        scrollTo({ top: card.getBoundingClientRect().top + scrollY - 80, behavior: "instant" });
+        const items = Array.from(card.querySelectorAll('[data-slot="card-title"] > *, [data-slot="card-action"] > *'));
+        const centers = items
+          .filter((el) => el.getClientRects().length)
+          .map((el) => {
+            const rect = el.getBoundingClientRect();
+            return rect.y + rect.height / 2;
+          });
+        return {
+          shift: Math.max(...centers) - Math.min(...centers),
+          tabs: [...card.querySelectorAll("[role=tab]")].map((el) => el.textContent),
+          scripts: card.querySelector("iframe")!.contentDocument!.scripts.length,
+        };
+      });
+      assert.ok(header.shift < 1, "Align the endpoint label, route and actions");
+      assert.deepEqual(header.tabs, ["Network", "Source", "Config"]);
+      assert.equal(header.scripts, 0);
+      await capture("live-" + width + "-" + theme);
+      const motion = await evaluate(view, async () => {
+        const card = document.querySelector<HTMLElement>('[data-endpoint="/examples/live"]')!;
+        const button = card.querySelector<HTMLButtonElement>('[title="Toggle tools"]')!;
+        const frame = card.querySelector("iframe")!;
+        const doc = frame.contentDocument;
+        const tools = card.querySelector<HTMLElement>(".endpoint-panes > :last-child")!;
+        const size = () => (innerWidth === 390 ? tools.offsetHeight : tools.offsetWidth);
+        if (tools.getAnimations().length) throw Error("The first paint must already have the final split");
+        const initial = size();
+        const phases = [];
+        button.focus();
+        for (const open of [false, true]) {
+          button.click();
+          await new Promise(requestAnimationFrame);
+          const transitions = [...tools.getAnimations(), ...tools.parentElement!.getAnimations()];
+          const basis = transitions.find((a) => a instanceof CSSTransition && a.transitionProperty === "flex-basis");
+          if (!basis) throw Error("Missing panel transition");
+          basis.currentTime = Number(basis.effect!.getTiming().duration) / 2;
+          const middle = size();
+          await Promise.all(transitions.map((animation) => animation.finished));
+          phases.push(middle > 0 && middle < initial && size() === (open ? initial : 0) && tools.querySelector("aside")!.inert === !open);
+        }
+        return { phases, stable: doc === frame.contentDocument, focused: document.activeElement === button };
+      });
+      assert.deepEqual(motion, { phases: [true, true], stable: true, focused: true });
+    }
+  }
+  console.log("Animated panels, centered header, script-free preview and focus passed");
+}
+
 async function card() {
   await viewport(view, 1024, "dark");
   await open("/docs/framework");
@@ -320,16 +481,21 @@ async function card() {
   assert.equal(await evaluate(view, () => document.querySelector("[data-endpoint]")!.textContent!.includes("Unsent draft")), false);
   await capture("signals");
   await choose("Network");
-  await until("request log", () => !!document.querySelector('[aria-label="Preview requests"] tbody tr'));
-  await evaluate(view, () => document.querySelector<HTMLButtonElement>("[data-endpoint] [role=tabpanel]:not([hidden]) button")!.click());
-  await until("response inspector", () => document.querySelector("[data-endpoint]")!.textContent!.includes("Original HTML"));
+  await until("request log", () => !!document.querySelector('[aria-label="Preview requests"] summary'));
+  await evaluate(view, () => document.querySelector<HTMLElement>('[aria-label="Preview requests"] summary')!.focus());
+  await view.press("Enter");
+  await until("expanded timing", () => !!document.querySelector('[aria-label="Preview requests"] details[open] dl'));
   assert.deepEqual(
     await evaluate(view, () => {
-      const card = document.querySelector("[data-endpoint]")!;
-      const text = card.textContent!;
-      return [text.includes("Original HTML"), text.includes("cache-control:"), text.includes("<output"), text.includes("/assets/"), text.includes("Unsent draft")];
+      const log = document.querySelector('[aria-label="Preview requests"]')!;
+      return {
+        paths: Array.from(log.querySelectorAll("summary code"), (el) => el.textContent),
+        timing: log.textContent!.includes("First byte"),
+        leaked: log.textContent!.includes("Unsent draft"),
+        requests: performance.getEntriesByType("resource").filter((r) => r.name.endsWith("/examples")).length,
+      };
     }),
-    [true, true, true, true, false],
+    { paths: ["/examples"], timing: true, leaked: false, requests: 1 },
   );
   await capture("response");
   await choose("Source");
@@ -387,23 +553,48 @@ async function card() {
   );
   await evaluate(view, () => document.querySelector<HTMLButtonElement>('[data-slot="card-action"] button')!.click());
   await until("reset preview", () => document.querySelector("iframe")?.contentDocument?.querySelector("#total")?.textContent === "0");
+  await choose("Signals");
   await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector<HTMLAnchorElement>("[data-prefetch]")!.click());
   await until("new route", () => document.querySelector("[data-endpoint] code")?.textContent === "/examples/about");
-  await choose("Signals");
-  await until("no-script result", () => document.querySelector("[data-endpoint]")?.textContent?.includes("no client signals") === true);
+  await until("no-script result", () => document.querySelector("[data-endpoint] [aria-selected=true]")?.textContent === "Config");
+  assert.deepEqual(await evaluate(view, () => [...document.querySelectorAll("[data-endpoint] [role=tab]")].map((el) => el.textContent)), ["Network", "Source", "Config"]);
   await choose("Source");
   assert.equal(await evaluate(view, () => document.querySelector("[data-endpoint] pre")!.textContent!.includes("About this page")), true);
-  console.log("Live signals, isolated GET, route source, config, keyboard, reset and preview state passed");
+  console.log("Live signals, inline request timing, route source, config, keyboard, reset and preview state passed");
 }
 
 async function network() {
+  await viewport(view, 1024);
+  await open("/docs/framework/rendering");
+  await until("static preview", () => !!document.querySelector("iframe")?.contentDocument?.querySelector("main"));
+  assert.deepEqual(await evaluate(view, () => [...document.querySelectorAll("iframe")].map((item) => item.getAttribute("src"))), ["/examples/about"]);
+  await evaluate(view, () => document.querySelector('[data-endpoint="/examples/deferred"]')!.scrollIntoView({ block: "center", behavior: "instant" }));
+  await until("deferred preview", () => document.querySelectorAll('[data-endpoint="/examples/deferred"] summary').length === 3);
+  assert.deepEqual(await evaluate(view, () => [...document.querySelectorAll('[data-endpoint="/examples/deferred"] summary code')].map((item) => item.textContent).sort()), [
+    "/examples/deferred",
+    "/examples/fragment/private",
+    "/examples/fragment/time",
+  ]);
+  await open("/docs/framework/routing");
+  await evaluate(view, () => document.querySelector('[data-endpoint="/examples/search"]')!.scrollIntoView({ block: "center", behavior: "instant" }));
+  await until("embedded search", () => !!document.querySelector<HTMLIFrameElement>('iframe[src="/examples/search"]')?.contentDocument?.querySelector("form"));
+  await evaluate(view, () => {
+    const input = document.querySelector<HTMLIFrameElement>('iframe[src="/examples/search"]')!.contentDocument!.querySelector<HTMLInputElement>("input")!;
+    input.value = "private query";
+    input.form!.requestSubmit();
+  });
+  await until("hydrated result", () => document.querySelector('[data-endpoint="/examples/search"] [role=status]')?.textContent?.includes("No matches") === true);
+  await choose("Network", "/examples/search");
+  await until("search log", () => document.querySelectorAll('[data-endpoint="/examples/search"] summary').length === 2);
+  const log = await evaluate(view, () => document.querySelector('[data-endpoint="/examples/search"] [aria-label="Preview requests"]')!.textContent!);
+  assert.ok(log.includes("/examples/api/search") && !log.includes("private") && !log.includes("?q="));
   await viewport(view, 1440, "dark");
   await open("/docs/framework/islands");
   await evaluate(view, () => {
     const card = document.querySelector('[data-endpoint="/examples/articles/one"]')!;
     card.scrollIntoView({ block: "center" });
   });
-  await until("article log", () => !!document.querySelector('section:has(> #links) [aria-label="Preview requests"] tbody tr'));
+  await until("article log", () => !!document.querySelector('section:has(> #links) [aria-label="Preview requests"] summary'));
   const target = await evaluate(view, () => {
     const frame = document.querySelector<HTMLIFrameElement>("section:has(> #links) iframe")!;
     const anchor = frame.contentDocument!.querySelector<HTMLAnchorElement>("[data-prefetch]")!;
@@ -418,7 +609,7 @@ async function network() {
   assert.equal(target.count, 1, "the log must not generate a second GET");
   await view.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x: target.x, y: target.y });
   await until("actual hover prefetch", () =>
-    [...document.querySelectorAll("section:has(> #links) tbody tr")].some((row) => row.textContent?.includes("/examples/articles/twofetch200")),
+    [...document.querySelectorAll("section:has(> #links) summary")].some((row) => row.textContent?.includes("/examples/articles/twofetch200")),
   );
   assert.equal(await evaluate(view, () => document.querySelector("section:has(> #links) [data-endpoint] code")?.textContent), "/examples/articles/one");
   await capture("prefetch");
@@ -428,9 +619,12 @@ async function network() {
   assert.equal(await evaluate(view, () => document.querySelector("section:has(> #activation) [role=tab][aria-selected=true]")?.textContent), "Signals");
   assert.equal(await evaluate(view, () => document.querySelector("section:has(> #links) [role=tab][aria-selected=true]")?.textContent), "Network");
   await open("/docs/framework/cache");
-  await until("public cache", () => !!document.querySelector('[aria-label="Preview requests"] tbody tr'));
-  await evaluate(view, () => document.querySelector<HTMLButtonElement>("[data-endpoint] [role=tabpanel]:not([hidden]) button")!.click());
-  await until("local cache headers", () => document.querySelector("[data-endpoint] pre")?.textContent?.includes("age:") === true);
+  await until("public cache", () => !!document.querySelector('[aria-label="Preview requests"] summary'));
+  await evaluate(view, () => document.querySelector<HTMLElement>('[aria-label="Preview requests"] summary')!.click());
+  await until("public policy", () => document.querySelector("[data-endpoint] details[open]")?.textContent?.includes("stale-while-revalidate=15") === true);
+  await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector<HTMLAnchorElement>("main a")!.click());
+  await until("local cache hit", () => document.querySelector('[aria-label="Preview requests"] details:not([open])')?.textContent?.includes("Cache age") === true);
+  await evaluate(view, () => document.querySelector<HTMLElement>('[aria-label="Preview requests"] summary')!.click());
   await evaluate(view, () => scrollTo(0, document.querySelector("[data-endpoint]")!.getBoundingClientRect().top + scrollY - 80));
   await capture("cache");
   await choose("Config", "/examples/cached/one");
@@ -590,13 +784,13 @@ async function staticHost() {
     const selected = example.querySelector<HTMLButtonElement>('[role="tab"][aria-selected=true]')!;
     selected.focus();
     return {
-      unavailable: [...example.querySelectorAll('[role="tab"]:disabled')].map((el) => el.textContent),
+      tabs: [...example.querySelectorAll('[role="tab"]')].map((el) => el.textContent),
       selected: selected.textContent,
       source: example.querySelector("pre")?.textContent?.includes("async function*"),
       hasFrame: !!example.querySelector("iframe"),
     };
   });
-  assert.deepEqual(preview, { unavailable: ["Network", "Signals"], selected: "Source", source: true, hasFrame: false });
+  assert.deepEqual(preview, { tabs: ["Source", "Config"], selected: "Source", source: true, hasFrame: false });
   await view.press("ArrowLeft");
   assert.equal(await evaluate(view, () => document.activeElement?.textContent), "Config");
   await view.press("Enter");
@@ -612,7 +806,9 @@ async function staticHost() {
 try {
   await viewport(view);
   const manifest = await Bun.file("packages/docs/dist/manifest.json").json();
+  await earlyCounter();
   if (manifest.server) {
+    await docsShell();
     await noScript();
     await counters();
     await navigation();
@@ -620,6 +816,7 @@ try {
     await guides();
     await card();
     await network();
+    await toolsMotion();
     await manual();
     await layout();
   } else await staticHost();

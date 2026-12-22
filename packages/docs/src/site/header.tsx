@@ -1,6 +1,7 @@
 import { distribution } from "./config";
 import { navigation } from "./navigation";
-import { useSignal } from "@preact/signals";
+import { useSignal, type ReadonlySignal } from "@preact/signals";
+import type { ComponentChildren } from "preact";
 import { useEffect } from "preact/hooks";
 import { usePath } from "./location";
 import {
@@ -45,6 +46,11 @@ export function ThemeToggle() {
   );
 }
 
+// Keep the dialog and its trigger mounted. Only the open list needs a second copy of the navigation.
+function OpenList({ open, children }: { open: ReadonlySignal<boolean>; children: ComponentChildren }) {
+  return open.value ? children : null;
+}
+
 export function Header() {
   const path = usePath();
   const searchOpen = useSignal(false);
@@ -81,7 +87,9 @@ export function Header() {
             >
               <Search aria-hidden="true" /> Search documentation
             </Button>
-            <SidebarNav onNavigate={() => (menuOpen.value = false)} />
+            <OpenList open={menuOpen}>
+              <SidebarNav onNavigate={() => (menuOpen.value = false)} />
+            </OpenList>
           </SheetContent>
         </Sheet>
 
@@ -139,12 +147,14 @@ export function Header() {
         <CommandInput aria-label="Search documentation" placeholder="Search documentation..." />
         <CommandList>
           <CommandEmpty>No results found.</CommandEmpty>
-          <SearchResults
-            onSelect={(href) => {
-              searchOpen.value = false;
-              location.assign(href);
-            }}
-          />
+          <OpenList open={searchOpen}>
+            <SearchResults
+              onSelect={(href) => {
+                searchOpen.value = false;
+                location.assign(href);
+              }}
+            />
+          </OpenList>
         </CommandList>
       </CommandDialog>
     </header>

@@ -29,6 +29,21 @@ try {
   `,
   });
   await open("/examples/about");
+  // A reader can activate a server-rendered button before the scheduled hydration runs.
+  await viewport(view, 1024, "light");
+  const { identifier } = await view.cdp<{ identifier: string }>("Page.addScriptToEvaluateOnNewDocument", {
+    source: `document.addEventListener("DOMContentLoaded", () => {
+      const toggle = document.querySelector('[aria-label="Toggle light or dark theme"]');
+      toggle.click();
+      document.documentElement.dataset.afterEarlyClick = document.documentElement.style.colorScheme;
+    }, { once: true })`,
+  });
+  await open("/docs/components/tabs");
+  await view.cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+  await settle(view);
+  assert.equal((await read()).first, "light");
+  assert.equal(await evaluate(view, () => document.documentElement.dataset["afterEarlyClick"]), "dark");
+  assert.equal((await read()).scheme, "dark");
   const records = [];
   for (const [system, stored, expected] of [
     ["light", "dark", "dark"],

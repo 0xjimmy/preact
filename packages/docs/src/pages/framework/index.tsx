@@ -26,8 +26,8 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           <p>Open the address that Bun prints. Use the counter. Then submit the form with JavaScript disabled. The form still opens a server-rendered greeting.</p>
           <Example path="" title="Preact and Hono starter" />
           <p>
-            Press <strong>Add one</strong>. Compare the initial value with the live count in <strong>Signals</strong>. Drag the divider to resize the preview. Use the panel button
-            to hide the tools.
+            Press <strong>Add one</strong>. Compare the initial value with the live count in <strong>Signals</strong>. The starter uses <code>IslandClicks</code> to keep early
+            clicks while the browser entry loads. Drag the divider to resize the preview. Use the panel button to hide the tools.
           </p>
         </>,
       ],
@@ -68,7 +68,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             Use <code>html(c, node, options)</code> inside a native Hono handler for typed parameters and dynamic metadata. Await independent reads together. Keep private values in
             the handler and pass only public props to islands.
           </p>
-          <Example path="/live" title="Live server time" live />
+          <Example path="/live" title="Live server time" live compact />
         </>,
       ],
       [
@@ -79,7 +79,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             The server validates the query. The browser imports only the route type, then uses Hono’s client to send the request. Search for <strong>server</strong> or an unknown
             topic. With scripts disabled the same form submits to an HTML endpoint.
           </p>
-          <Example path="/search" title="Hydrated topic search" live />
+          <Example path="/search" title="Hydrated topic search" live defer />
         </>,
       ],
       [
@@ -102,8 +102,8 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "Static HTML",
         <>
           <p>
-            Use <code>prerender: true</code> for a public document that changes on the next build. In Network, select Inspect response. Check the HTML for script tags. This page
-            has none.
+            Use <code>prerender: true</code> for a public document that changes on the next build. Open Config to see how the page omits the browser script. In Network, expand a
+            request to see its timing and size.
           </p>
           <Example path="/about" title="Static HTML without scripts" />
         </>,
@@ -116,7 +116,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             Yield complete Preact sections in reading order. The head arrives first. The second section appears after 600 ms and the final one after 900 ms. The browser needs no
             script.
           </p>
-          <Example path="/stream" title="Ordered stream" live />
+          <Example path="/stream" title="Ordered stream" live defer compact />
         </>,
       ],
       [
@@ -127,7 +127,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             The detail arrives before the summary. The browser replaces only the matching placeholder. In the{" "}
             {staticOnly ? "failure example" : <a href="/examples/progressive?fail=1">failure example</a>} the detail keeps its original text.
           </p>
-          <Example path="/progressive" title="Progressive sections" live />
+          <Example path="/progressive" title="Progressive sections" live defer compact />
         </>,
       ],
       [
@@ -138,7 +138,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             Keep public text in a static shell. Request current data from a separate Hono endpoint. The time appears in the first slot. The protected endpoint returns 401 to
             unsigned visitors, so the second slot keeps the sign-in message.
           </p>
-          <Example path="/deferred" title="Live fragments in a static article" live />
+          <Example path="/deferred" title="Live fragments in a static article" live defer />
         </>,
       ],
       [
@@ -146,10 +146,10 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "Client rendering",
         <>
           <p>
-            Use <code>render</code> for an empty root. Compare the original HTML in Network with the <a href="/docs/framework/routing#search">hydrated search</a>. Both examples use
-            the same component.
+            Use <code>render</code> for an empty root. Open Source and compare the route with the <a href="/docs/framework/routing#search">hydrated search</a>. Both examples use
+            the same component. Only the hydrated version sends the form in the initial HTML.
           </p>
-          <Example path="/client" title="Browser-only search" live />
+          <Example path="/client" title="Browser-only search" live defer />
         </>,
       ],
     ],
@@ -184,7 +184,12 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             Watch Network as you hover over the link. A fetch for the next article appears before you click. The link uses <code>data-navigate</code>. Type in the header, follow
             the link, then go back. Both documents share the same styles and browser entry.
           </p>
-          <Example path="/articles/one" title="Two articles with a persistent header" />
+          <p>
+            The docs pass a public URL check to <code>prefetchLinks</code>. A hover must last 80 ms. Keyboard focus and touch start immediately. In the production build,{" "}
+            <code>staticMaxAge: 30</code> lets the browser reuse a fresh response for 30 seconds. A transfer of zero bytes can indicate a cache hit.
+          </p>
+          <CodeBlock code={'prefetchLinks({\n  intent: (url) => !url.search && url.pathname.startsWith("/docs/"),\n  hoverDelay: 80,\n});'} />
+          <Example path="/articles/one" title="Two articles with a persistent header" defer />
         </>,
       ],
       [
@@ -210,8 +215,8 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           </p>
           <Example path="/cached/one" title="On-demand page cache" live />
           <p>
-            Open Network, select Inspect response, then Run again. A local hit carries an Age header. Open the second page to check that its key is independent. Use the live server
-            to test this behavior.
+            In Network, expand the request to see the cache policy. Select <strong>Read again</strong> in the preview and expand the new request to check the age of a local cache
+            hit. Open the other page to check that its key is independent.
           </p>
         </>,
       ],
@@ -251,6 +256,14 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           <CodeBlock mode="terminal" code={"bun run check\nbun run preview"} />
           <Source file="build.ts" />
           <Source file="dev.ts" />
+          <p>
+            By default Bun can split shared code and load dynamic imports on demand. Set <code>splitting: false</code> to keep each entry in one script. The docs use{" "}
+            <code>splitting: ["starter", "interactive"]</code> for the two examples that load islands on demand. Each guide uses one section script.
+          </p>
+          <p>
+            A route without a <code>script</code> option sends no application JavaScript. A guide hydrates its navigation and controls. Each preview has its own document and loads
+            only the modules its route selects. Scroll to a later example to load its preview.
+          </p>
         </>,
       ],
       [
@@ -273,9 +286,9 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         <>
           <p>
             Use a native picture element to select a source for a narrow screen. Set the dimensions to reserve space. This example uses a disclosure that works without JavaScript.
-            The guide loads local fonts and preloads the regular face in the head.
+            The guide preloads its text and code fonts in the head. Both files are local.
           </p>
-          <Example path="/article" title="Responsive image and native disclosure" />
+          <Example path="/article" title="Responsive image and native disclosure" defer />
         </>,
       ],
       [

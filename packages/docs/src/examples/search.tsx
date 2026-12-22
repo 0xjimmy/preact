@@ -21,7 +21,10 @@ export function Search() {
             if (response.status === 200) {
               const { topics } = await response.json();
               results.value = topics.join(", ") || "No matches";
-            } else results.value = "Check the search text.";
+            } else {
+              await response.body?.cancel();
+              results.value = "Check the search text.";
+            }
           } catch {
             results.value = "Search is unavailable. Try again later.";
           }

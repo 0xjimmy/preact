@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import { html, island, page, staticRoute, type Activation } from "@0xjimmy/preact/server";
+import { html, island, IslandClicks, page, staticRoute, type Activation } from "@0xjimmy/preact/server";
 import { createCache } from "@0xjimmy/preact/cache";
 import Counter from "../../../starter/src/counter";
 import { Article } from "./article";
@@ -13,13 +13,20 @@ const modes: Activation[] = ["interaction", "visible", "load", "idle", "hover", 
 
 export function examples(assets: { exampleStyle: string; interactive: string; search: string }, refresh: (request: Request) => Response | Promise<Response>) {
   const styles = [assets.exampleStyle];
-  const interactive = { styles, script: assets.interactive };
+  const interactive = { styles, head: <IslandClicks />, script: assets.interactive };
   const cache = createCache({ version: "example-1" });
   const policy = { revalidate: 10, stale: 15, staleIfError: 60, tags: ["example"] };
   const app = new Hono();
   // Cloudflare uses the HTTP policy at the edge. The standalone preview owns its memory store.
   const local = cache.response(policy, refresh);
-  app.use("/cached/:item", (c, next) => ("cf" in c.req.raw ? next() : local(c, next)));
+  app.use("/cached/:item", async (c, next) => {
+    if ("cf" in c.req.raw) await next();
+    else await local(c, next);
+    // Surface only the public cache policy and local hit age on the original navigation timing.
+    const directives = c.res.headers.get("CDN-Cache-Control");
+    const age = c.res.headers.get("Age");
+    if (directives) c.header("Server-Timing", 'policy;desc="' + directives + '"' + (age ? ', age;desc="' + age + '"' : ""));
+  });
   return app
     .route("/", api)
     .get(
