@@ -3,11 +3,13 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { cpus } from "node:os";
 import type { Name } from "../showcase/bench/fixtures";
 import type axe from "axe-core";
 
 const selectors = {
+  checkbox: ["input", "input"], toggle: ["button", "button"], collapsible: ["summary","summary"],
   accordion: ["summary", "summary"], alert: ["button", "button"], switch: ["input", "input"],
   tabs: ['[role=tab]:nth-child(2)', '[role=tab]:first-child'], "alert-dialog": ["button", "dialog button"],
 } satisfies Record<Name, string[]>;
@@ -48,6 +50,15 @@ async function scan(page: Page) {
 async function inspect(name: Name) {
   const page = await load(name);
   const stage = page.locator("#stage");
+  const images: Record<string,string> = {};
+  async function capture(state: string) {
+    const file = name + "-" + state + ".png";
+    const png = await stage.screenshot({animations:"disabled"});
+    images[state] = createHash("sha256").update(png).digest("hex");
+    writeFileSync(results + "/" + file, png);
+    if (args.includes("--save")) writeFileSync(results + "/baseline/" + file, png);
+  }
+  await capture("initial");
   const mount = await page.evaluate(() => window.lab.snapshot());
   assert(mount.renders.length, "Render hook missed mount");
   const nodes = await stage.locator("article *").count();
@@ -67,10 +78,12 @@ async function inspect(name: Name) {
   };
   const click = (index:number) => stage.locator(selectors[name][index]!).first().click();
   const first = await trace("activate", () => click(0));
+  await capture("selected");
   violations.active = await scan(page);
   await page.evaluate(() => { document.documentElement.classList.add("dark"); document.querySelector("#stage")!.setAttribute("dir","rtl"); });
   await page.setViewportSize({width:390,height:844});
   await settle(page);
+  await capture("mobile-dark-rtl");
   violations.dark = await scan(page);
   assert(await stage.evaluate(el => el.scrollWidth <= el.clientWidth), "Mobile overflow");
   const key = (value:string) => page.keyboard.press(value);
@@ -94,6 +107,22 @@ async function inspect(name: Name) {
       assert(first.changes.some(s => s.includes("text → Saved")));
       assert(!first.renders.some(s => s.startsWith("Alert")));
       break;
+    case "collapsible":
+      assert(await stage.getByText("Additional settings").isVisible());
+      traces.push(await trace("enter", () => key("Enter")));
+      assert.equal(await stage.locator("details[open]").count(),0);
+      break;
+    case "toggle":
+      assert.equal(await stage.locator("button").getAttribute("aria-pressed"),"true");
+      traces.push(await trace("space", () => key("Space")));
+      assert.equal(await stage.locator("button").getAttribute("aria-pressed"),"false");
+      assert.equal(await stage.locator("button").getAttribute("data-state"),"off");
+      break;
+    case "checkbox":
+      assert(await stage.locator("input").isChecked());
+      traces.push(await trace("label", () => stage.locator("label").click()));
+      assert(!await stage.locator("input").isChecked());
+      break;
     case "switch":
       assert(await stage.locator("input").isChecked());
       assert(first.changes.some(s => s.includes(".checked → true")));
@@ -102,10 +131,47 @@ async function inspect(name: Name) {
       assert(!await stage.locator("input").isChecked());
       break;
     case "tabs":
-      assert.equal(await stage.locator('[aria-selected="true"]').textContent(),"Billing");
+      const selected = stage.locator('[aria-selected="true"]');
+      const panel = stage.locator('[role=tabpanel]:visible');
+      assert.equal(await selected.textContent(),"Billing");
+      assert.equal(await panel.textContent(),"Billing settings");
+      assert.equal(await selected.getAttribute("aria-controls"), await panel.getAttribute("id"));
+      assert.equal(await panel.getAttribute("aria-labelledby"), await selected.getAttribute("id"));
+      assert.equal(first.renders.length,0,"Tab selection should update DOM bindings only");
       assert(!first.changes.some(s => s.includes("Security")));
       traces.push(await trace("RTL next", () => key("ArrowLeft")));
       assert.equal(await page.evaluate(()=>document.activeElement?.textContent),"Security");
+      assert.equal(await selected.textContent(),"Billing");
+      await key("Enter");
+      await settle(page);
+      assert.equal(await panel.textContent(),"Security settings");
+      await key("Home");
+      await key("Space");
+      await settle(page);
+      assert.equal(await panel.textContent(),"Account settings");
+      for (const mode of ["plain","readonly","writable"]) {
+        await page.evaluate(mode => window.lab.control(mode),mode);
+        await settle(page);
+        assert.equal(await selected.textContent(), "Account");
+        await stage.locator('[role=tab]').first().focus();
+        await key("ArrowDown");
+        await settle(page);
+        assert.equal(await page.evaluate(()=>document.activeElement?.textContent),"Security");
+        assert.equal(await stage.locator("output").textContent(),"Security");
+        assert.equal(await selected.textContent(), mode === "writable" ? "Security" : "Account");
+        await stage.getByText("Change externally").click();
+        await settle(page);
+        const current = mode === "readonly" ? "Security" : "Account";
+        assert.equal(await selected.textContent(), current);
+        // Reuse the mounted parts with a new plain value or a different signal instance.
+        const next = current === "Account" ? "Security" : "Account";
+        await page.evaluate(({mode,next}) => window.lab.control(mode,next),{mode,next});
+        await settle(page);
+        assert.equal(await selected.textContent(), next);
+        assert.equal(await panel.textContent(), next + " settings");
+        assert.equal(await selected.getAttribute("tabindex"), "0");
+        assert.equal(await selected.getAttribute("data-state"), "active");
+      }
       break;
     case "alert-dialog":
       assert(await stage.locator("dialog[open]").isVisible());
@@ -116,7 +182,7 @@ async function inspect(name: Name) {
       break;
   }
   await page.close();
-  return {nodes, mount, traces, violations};
+  return {nodes, mount, traces, violations, images};
 }
 
 async function measure(name: Name) {
@@ -212,6 +278,9 @@ try {
     if (args.includes("--save")) writeFileSync(baseline,json);
     if (args.includes("--compare")) {
       const old = JSON.parse(readFileSync(baseline,"utf8"));
+      if (Object.keys(inspection.images).length) {
+        assert.deepEqual(inspection.images,old.images,"Rendered pixels changed. Inspect the PNGs in bench/results and baseline.");
+      }
       assert.deepEqual(environment, old.environment,"Different benchmark environment");
       for (const [key,value] of Object.entries(counts)) {
         console.log(key,old.counts[key],"→",value);

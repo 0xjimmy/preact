@@ -1,5 +1,7 @@
 # Visual review
 
+Apply the [component rules](component-rules.md) to each part and its callers. Use the [benchmark guide](benchmarking.md) for before and after checks.
+
 Use this file as the review method and mismatch queue for the demo site.
 
 ## Review method

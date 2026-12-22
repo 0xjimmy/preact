@@ -1,5 +1,7 @@
 # Component composition audit
 
+Apply the [component rules](component-rules.md) to each part and its callers. Use the [benchmark guide](benchmarking.md) for before and after checks.
+
 Compose routes from the public library. Keep page layout, copy, and fixture data in the app. A card title is not a component name. Add a library entry only for a reusable UI part that has its own interface or behavior.
 
 ## Page and showcase dependency map

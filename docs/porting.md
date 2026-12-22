@@ -1,5 +1,7 @@
 # Porting rules
 
+Apply the [component rules](component-rules.md) to each part and its callers. Use the [benchmark guide](benchmarking.md) for before and after checks.
+
 Use the live [shadcn/ui site](https://ui.shadcn.com/) as the source for page layout, component behavior, colors, spacing, type, motion, responsive rules and examples. The live site changes. Check it before each component group and update this document when its catalog changes.
 
 The goal is to port the complete current component and AI Elements catalogs. Keep the same default examples, sections, controls, navigation and installation guidance. Remove tabs that only select another framework or primitive library, such as Base UI, React Aria and Radix. Do not add React-only hooks, API clients, form libraries or other provider integrations. Rebuild the visible UI and behavior for Preact.

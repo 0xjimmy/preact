@@ -1,9 +1,25 @@
-import { signal } from "@preact/signals";
+import { computed, signal } from "@preact/signals";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertTitle, AlertDescription,
   AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel,
-  Switch, Tabs, TabsList, TabsTrigger, TabsContent } from "@preact-shad/ui";
+  Checkbox, Label, Collapsible, CollapsibleTrigger, CollapsibleContent, Toggle, Switch, Tabs, TabsList, TabsTrigger, TabsContent } from "@preact-shad/ui";
 
 export const titles = ["Account", "Billing", "Security"];
+export function controlledTabs(mode: string, initial = "Account") {
+  const selection = signal(initial);
+  const requested = signal("");
+  const value = mode === "plain" ? initial : mode === "readonly" ? computed(() => selection.value) : selection;
+  return <>
+    <Tabs value={value} orientation="vertical" onValueChange={next => { requested.value = next; }}>
+      <TabsList activateOnFocus>{titles.map(title =>
+        <TabsTrigger key={title} disabled={title === "Billing"} value={title}>{title}</TabsTrigger>
+      )}</TabsList>
+      {titles.map(title => <TabsContent key={title} value={title}>{title} settings</TabsContent>)}
+    </Tabs>
+    <output>{requested}</output>
+    <button onClick={() => { selection.value = selection.peek() === "Account" ? "Security" : "Account"; }}>Change externally</button>
+  </>;
+}
+
 export const fixtures = {
     accordion: () => <Accordion>{titles.map((title, i) =>
       <AccordionItem data-case={title} key={title} value={title} disabled={i === 2}>
@@ -16,6 +32,10 @@ export const fixtures = {
       <button type="button" onClick={() => { text.value = text.peek() === "Ready" ? "Saved" : "Ready"; }}>Update message</button>
     </Alert>;
     },
+    checkbox: () => <Label><Checkbox /> Accept terms</Label>,
+    toggle: () => <Toggle>Bold</Toggle>,
+    collapsible: () => <Collapsible><CollapsibleTrigger>Details</CollapsibleTrigger>
+      <CollapsibleContent>Additional settings</CollapsibleContent></Collapsible>,
     switch: () => <Switch checked={signal(false)} aria-label="Notifications" />,
     tabs: () => <Tabs defaultValue={titles[0]!}>
       <TabsList>{titles.map(title => <TabsTrigger data-case={title} key={title} value={title}>{title}</TabsTrigger>)}</TabsList>
@@ -31,6 +51,9 @@ export type Name = keyof typeof fixtures;
 export const hints: Record<Name, string> = {
   accordion: "Open Account, then Billing. The browser should update only the two details elements. Security is disabled.",
   alert: "Update the signal. Only the message text should change. The button belongs to the test fixture.",
+  checkbox: "Click the label or press Space. The input should toggle with the native checked property.",
+  toggle: "Click Bold. Check aria-pressed and data-state together.",
+  collapsible: "Open Details. Check the native open attribute and the trigger.",
   switch: "Toggle Notifications. Watch the checked property separately from aria-checked.",
   tabs: "Select Billing. Look for Security renders even though its state stays the same.",
   "alert-dialog": "Open the dialog, then cancel or press Escape. Check expanded, open and focus restoration.",

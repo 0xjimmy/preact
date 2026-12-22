@@ -1,5 +1,7 @@
 # Porting work checklist
 
+Apply the [component rules](component-rules.md) to each part and its callers. Use the [benchmark guide](benchmarking.md) for before and after checks.
+
 Live reference snapshot checked with Browse on 2026-12-08. Reference clone: `c666d3c`. The checks record evidence, not estimates.
 
 - [x] Confirm the live catalogs contain 66 components and 21 AI Elements.
@@ -439,6 +441,10 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Tabs](https://ui.shadcn.com/docs/components/base/tabs)
+  - Source dependencies are Preact, Signals and lib/utils.ts.
+  - Showcase consumers include the Tabs examples, Installation Tabs, Package Manager Tabs and Block Preview.
+  - [x] Compare selection with the local baseline. Eight component renders fell to zero with ten DOM changes. Initial, selected and mobile dark RTL images match.
+  - [ ] Reverify composed examples against the live reference after the selection binding change.
   - [x] Local route and preview exist.
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.

@@ -12,6 +12,57 @@ Use these rules with [porting](porting.md), [visual review](visual-review.md) an
 6. Avoid useState and useReducer. The audit fails on these calls. If a platform constraint requires an exception, document it with a test and scope the audit exception to that use. Prefer native events over effects. Justify each effect with the external API, dependency and cleanup. Use a signal effect for signal-driven external synchronization. A dialog can require showModal() and focus restoration. Setting open alone changes its behavior.
 7. Remove wrappers that only compensate for a layout mistake. Preserve native grouping, accessible names, styling boundaries and useful public composition. Avoid components that only rename markup. Keep reusable behavior in ui and fixtures in showcase. Keep product dependencies unchanged.
 
+## Apply the same rules at every level
+
+Start with the smallest useful call site. A normal example should work with native defaults and required content alone. Keep explicit control optional. Review the caller, component, subcomponents and copied imports together.
+
+| Decision | Rule |
+| --- | --- |
+| Native control | Use a label and input for a checkbox. Use named radios styled as buttons for one form value. Let CSS follow checked, disabled and focus state. |
+| Composite control | Use tabs when controls select associated panels and focus can move independently. Share IDs, selection and keyboard behavior. Keep each panel responsible for its own visibility. |
+| Higher-level composition | Build Alert Dialog on Dialog. Add alert semantics, cancel focus and dismissal policy. Keep one owner for opening, closing and restoring focus. |
+| Subcomponent | Extract it for a reusable interaction, a semantic part with its own props, or a smaller reactive consumer. Use a variant for a visual difference. Keep one-off layout and content inline. |
+| Shared logic | Keep a specific rule beside its owner. Share it when multiple callers need the same behavior. Avoid a helper, provider or file that only forwards arguments. Preserve existing public exports. |
+| Showcase | Use the public parts and their defaults. Keep fixture data and application decisions in the example. Fix shared defects where the behavior lives. |
+
+## Signal lifetime
+
+| Lifetime | Implementation | Test |
+| --- | --- | --- |
+| Local writable state | Use `useSignal(initial)` only when the browser cannot own the interaction. | Mount two instances and verify independence. |
+| Shared application state | Export a module-level `signal` or `computed` for intentionally shared state such as [theme](../ui/src/components/theme.tsx). Keep per-user SSR state request-scoped. | Check all consumers and isolation between requests. |
+| Local derived state with stable reactive inputs | Prefer `useComputed`. Bind its result directly to a DOM prop or child where supported. | Update each source signal and verify the output. |
+| Local derived state that depends on replaceable inputs | Use an ordinary expression for a plain render value. For a persistent DOM binding, use `useMemo` with every plain input and signal identity in its dependency list and create the `computed` inside it. | Rerender the same instance with a different plain prop and a different signal object. Then update the replacement signal. |
+
+Moving a `computed()` call from JSX to a local variable still allocates it during every render. In the installed Signals version, `useComputed` keeps its identity and refreshes its callback. A changed plain prop alone can leave its cached result unchanged. Avoid adding a synchronization effect to compensate. Test the actual renderer before applying this pattern elsewhere.
+
+## Direct signals
+
+- Pass a signal through intermediate components unchanged. Bind it directly to text or a supported DOM property. Use a derived binding for an attribute that depends on selection. Read the value during a render only when the rendered structure depends on it.
+- Write to an explicitly writable signal in the event that owns the change. Avoid introducing generic read, write, setter or controlled-state helpers for a single assignment. Keep both read-only and writable modes covered when an existing API supports both.
+- Use one source of truth. Group related writes with `batch` when observers must see one consistent result. One selection that drives several computed attributes is still one write. Do not batch it just because several elements change.
+- Test both directions of an external binding. A callback can reject a change. A computed value is read-only. Check changing the prop, disabled behavior and form reset where applicable.
+
+For example, a form action that resets two independently owned settings can update both inline.
+
+```tsx
+<Button type="button" onClick={() => batch(() => {
+  email.value = false;
+  notifications.value = false;
+})}>
+  Clear preferences
+</Button>
+```
+
+## Worked example — Tabs
+
+Use [Tabs](../ui/src/components/ui/tabs.tsx) and its [fixture](../showcase/bench/fixtures.tsx) to check the boundary between CSS and behavior.
+
+- Click Billing. Account and Billing update selection, focus order and panel visibility. Security stays unchanged. CSS handles the indicator, colors and transitions. The existing data-state attribute supports styles supplied by callers.
+- With manual activation, an arrow key changes focus alone. Enter or Space selects the focused item. Check RTL, vertical navigation, disabled items and automatic activation separately.
+- The shared context exposes the selection and a change request. Trigger and panel bindings are cached by selection source and item value. Each part binds derived attributes directly. The three-tab example needs no component render on selection. Measure mount cost too. Direct bindings allocate subscriptions.
+- Compare the initial, selected and mobile dark RTL screenshots with the approved local version. Check the live reference separately. A match to the local version can preserve an existing defect.
+
 ## Review one change
 
 - Record the source and showcase dependencies separately in the [work map](work-map.md). Capture a baseline before editing.

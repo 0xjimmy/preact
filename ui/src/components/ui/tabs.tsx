@@ -1,12 +1,10 @@
-import { createContext } from "preact";
-import { type JSX } from "preact";
-import { useContext, useId } from "preact/hooks";
+import { computed, Signal, useSignal, type ReadonlySignal } from "@preact/signals";
+import { createContext, type JSX } from "preact";
+import { useContext, useId, useMemo } from "preact/hooks";
 import { cn } from "../../lib/utils";
-import { useControllable } from "../../lib/use-controllable";
-import type { Reactive } from "../../lib/reactive";
 
 type TabsContextValue = {
-  value: string;
+  selected: string | ReadonlySignal<string>;
   setValue: (value: string) => void;
   baseId: string;
   orientation: "horizontal" | "vertical";
@@ -21,21 +19,23 @@ function useTabs(): TabsContextValue {
 }
 
 export type TabsProps = Omit<JSX.IntrinsicElements["div"], "onChange"> & {
-  value?: Reactive<string>;
+  value?: string | ReadonlySignal<string>;
   defaultValue?: string;
   onValueChange?: (value: string) => void;
   orientation?: "horizontal" | "vertical";
 };
 
 export function Tabs({ class: classAttribute, className, value, defaultValue = "", onValueChange, orientation = "horizontal", ...props }: TabsProps) {
-  const [current, setCurrent] = useControllable(value, defaultValue);
+  const internal = useSignal(defaultValue);
+  const selected = value ?? internal;
   const baseId = useId();
   return (
     <TabsContext.Provider
       value={{
-        value: current,
+        selected,
         setValue: (next) => {
-          setCurrent(next);
+          // Computed signals also inherit from Signal, but have no value setter.
+          if (selected instanceof Signal && Object.getPrototypeOf(selected) === Signal.prototype) selected.value = next;
           onValueChange?.(next);
         },
         baseId,
@@ -77,7 +77,15 @@ export type TabsTriggerProps = JSX.IntrinsicElements["button"] & { value: string
 
 export function TabsTrigger({ class: classAttribute, className, value, onClick, onKeyDown, ...props }: TabsTriggerProps) {
   const context = useTabs();
-  const active = context.value === value;
+  const { selected } = context;
+  const { active, state, tabIndex } = useMemo(() => {
+    const active = computed(() => (typeof selected === "string" ? selected : selected.value) === value);
+    return {
+      active,
+      state: computed(() => active.value ? "active" : "inactive"),
+      tabIndex: computed(() => active.value ? 0 : -1),
+    };
+  }, [selected, value]);
   return (
     <button
       type="button"
@@ -86,8 +94,8 @@ export function TabsTrigger({ class: classAttribute, className, value, onClick, 
       aria-selected={active}
       aria-controls={`${context.baseId}-panel-${value}`}
       data-slot="tabs-trigger"
-      data-state={active ? "active" : "inactive"}
-      tabIndex={active ? 0 : -1}
+      data-state={state}
+      tabIndex={tabIndex}
       className={cn(
         "relative inline-flex h-[calc(100%-1px)] flex-1 items-center justify-center gap-1.5 rounded-md border border-transparent px-2 py-1 text-sm font-medium whitespace-nowrap text-foreground/60 transition-all hover:text-foreground focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 focus-visible:outline-1 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 data-[state=active]:bg-background data-[state=active]:text-foreground data-[state=active]:shadow-sm dark:text-muted-foreground dark:hover:text-foreground",
         "group-data-[variant=line]/tabs-list:data-[state=active]:border-transparent group-data-[variant=line]/tabs-list:data-[state=active]:bg-transparent group-data-[variant=line]/tabs-list:data-[state=active]:shadow-none",
@@ -126,15 +134,18 @@ export function TabsTrigger({ class: classAttribute, className, value, onClick, 
 export type TabsContentProps = JSX.IntrinsicElements["div"] & { value: string };
 
 export function TabsContent({ class: classAttribute, className, value, ...props }: TabsContentProps) {
-  const context = useTabs();
-  const active = context.value === value;
+  const { selected, baseId } = useTabs();
+  const { hidden, tabIndex } = useMemo(() => {
+    const hidden = computed(() => (typeof selected === "string" ? selected : selected.value) !== value);
+    return { hidden, tabIndex: computed(() => hidden.value ? undefined : 0) };
+  }, [selected, value]);
   return (
     <div
       role="tabpanel"
-      id={`${context.baseId}-panel-${value}`}
-      aria-labelledby={`${context.baseId}-tab-${value}`}
-      hidden={!active}
-      tabIndex={active ? 0 : undefined}
+      id={`${baseId}-panel-${value}`}
+      aria-labelledby={`${baseId}-tab-${value}`}
+      hidden={hidden}
+      tabindex={tabIndex}
       data-slot="tabs-content"
       className={cn("flex-1 outline-none", classAttribute, className)}
       {...props}

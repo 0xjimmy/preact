@@ -1,6 +1,6 @@
 import "../src/index.css";
 import { Fragment, options, render, type VNode } from "preact";
-import { fixtures, hints, type Name } from "./fixtures";
+import { controlledTabs, fixtures, hints, type Name } from "./fixtures";
 
 const $ = (id: string) => document.getElementById(id)!;
 const stage = $("stage");
@@ -137,7 +137,11 @@ if (manual) {
   $("reset").onclick = () => mount();
   $("clear").onclick = () => { begin("Trace cleared"); $("history").textContent = ""; };
 }
-const lab = { mount, begin, snapshot, unmount: () => render(null, stage) };
+const lab = {
+  mount, begin, snapshot,
+  control: (mode: string, initial?: string) => render(controlledTabs(mode, initial), stage),
+  unmount: () => render(null, stage),
+};
 declare global { interface Window { lab: typeof lab } }
 window.lab = lab;
 mount();

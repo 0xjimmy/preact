@@ -1,10 +1,11 @@
+import limits from "./component-limits.json";
 import ts from "typescript";
 import { readFileSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 
-const tracked = ["useState", "useReducer", "useEffect", "useLayoutEffect", "useSignalEffect", "effect",
+const tracked = ["read", "write", "setter", "batch", "computed", "signal", "useState", "useReducer", "useEffect", "useLayoutEffect", "useSignalEffect", "effect",
   "createContext", "useContext", "useSignal", "useComputed", "useRef", "useControllable", "subscribe", "setTimeout"];
-const inventory = [];
+const inventory: {path:string; lines:number; bytes:number; elements:number; divs:number; handlers:number; calls:Record<string,number[]>; imports:string[]}[] = [];
 let failures = 0;
 for (const file of readdirSync("ui/src", { recursive: true, encoding: "utf8" }).sort()) {
   if (!/\.tsx?$/.test(file)) continue;
@@ -35,6 +36,23 @@ for (const file of readdirSync("ui/src", { recursive: true, encoding: "utf8" }).
   visit(source);
   inventory.push({path, lines:code.trimEnd().split("\n").length, bytes:Buffer.byteLength(code), elements, divs, handlers, calls, imports});
 }
+// File limits cover the pilot implementations. Other modules still get the global hook checks.
+for (const [name, budget] of Object.entries(limits)) {
+  const path = "ui/src/components/ui/" + name + ".tsx";
+  const row = inventory.find(row => row.path === path);
+  if (!row) throw Error("Missing component under review " + path);
+  const counts: Record<string,number> = { elements: row.elements, handlers: row.handlers };
+  for (const key of tracked) {
+    if (key !== "useContext" && key !== "batch") counts[key] = row.calls[key]?.length ?? 0;
+  }
+  const maximum: Record<string,number> = budget;
+  for (const [key,count] of Object.entries(counts)) {
+    const limit = maximum[key] ?? 0;
+    if (count <= limit) continue;
+    console.error(path, key, count, "exceeds", limit, "at lines", row.calls[key] ?? "see JSX");
+    failures++;
+  }
+}
 if (process.argv.includes("--json")) console.log(JSON.stringify(inventory,null,2));
 else {
   const filter = process.argv[2] ?? "";
@@ -42,6 +60,6 @@ else {
     const uses = Object.entries(row.calls).map(([name,lines]) => name + "@" + lines.join(","));
     console.log(row.path, row.lines + "L", row.divs + "/" + row.elements + " divs/native", ...uses);
   }
-  console.log(inventory.length, "modules scanned.", failures, "state/reducer calls. Review effects and context manually.");
+  console.log(inventory.length, "modules scanned.", failures, "rule failures. Review effects and context manually.");
 }
 if (failures) process.exitCode = 1;
