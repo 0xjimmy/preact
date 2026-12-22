@@ -1,0 +1,25 @@
+{
+  "repository": "github:0xjimmy/preact-ui",
+  "name": "@0xjimmy/preact-ui-docs",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0 --port 5173",
+    "build": "bun build.ts",
+    "preview": "vite preview --host 0.0.0.0 --port 4173"
+  },
+  "dependencies": {
+    "@0xjimmy/preact-ui-components": "workspace:*",
+    "preact": "10.29.8",
+    "preact-iso": "2.12.2",
+    "@preact/signals": "2.11.4"
+  },
+  "devDependencies": {
+    "preact-render-to-string": "6.8.3",
+    "@preact/preset-vite": "2.10.6",
+    "@tailwindcss/vite": "4.3.5",
+    "tailwindcss": "4.3.5",
+    "vite": "7.3.8"
+  }
+}

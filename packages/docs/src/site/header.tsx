@@ -1,0 +1,118 @@
+import { distribution } from "./config";
+import { navigation } from "./navigation";
+import { useSignal } from "@preact/signals";
+import { useEffect } from "preact/hooks";
+import { useLocation } from "preact-iso";
+import {
+  Button,
+  CommandDialog,
+  CommandEmpty,
+  CommandInput,
+  CommandList,
+  Menu,
+  NavigationBar,
+  NavigationBarLink,
+  Separator,
+  Moon,
+  Plus,
+  Search,
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetTrigger,
+  Sun,
+  theme,
+} from "@0xjimmy/preact-ui-components";
+import { SearchResults } from "./search";
+import { SidebarNav } from "./sidebar";
+
+export function ThemeToggle() {
+  return (
+    <Button type="button" variant="ghost" size="icon" class="size-8" aria-label="Toggle light or dark theme"
+      onClick={() => { theme.value = document.documentElement.classList.contains("dark") ? "light" : "dark"; }}>
+      <Moon class="dark:hidden" />
+      <Sun class="hidden dark:block" />
+    </Button>
+  );
+}
+
+export function Header() {
+  const location = useLocation();
+  const searchOpen = useSignal(false);
+  const menuOpen = useSignal(false);
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        searchOpen.value = !searchOpen.peek();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [searchOpen]);
+  return (
+    <header class="sticky top-0 z-50 w-full bg-background" data-slot="site-header">
+      <div class="flex h-14 items-center gap-2 px-4 sm:h-16 md:px-6">
+        <Sheet open={menuOpen}>
+          <SheetTrigger variant="ghost" class="h-9 gap-2 px-2 text-base lg:hidden" aria-label="Open navigation">
+            <Menu aria-hidden="true" /> Menu
+          </SheetTrigger>
+          <SheetContent side="left" class="w-72 p-4">
+            <SheetHeader class="px-2 pb-2">
+              <SheetTitle>Navigation</SheetTitle>
+            </SheetHeader>
+            <Button type="button" variant="outline" class="mx-2 mb-3 justify-start sm:hidden" onClick={() => {
+              menuOpen.value = false;
+              searchOpen.value = true;
+            }}><Search aria-hidden="true" /> Search documentation</Button>
+            <SidebarNav onNavigate={() => (menuOpen.value = false)} />
+          </SheetContent>
+        </Sheet>
+
+        <NavigationBar aria-label="Main" class="hidden lg:flex">
+          {navigation.map(([label, href]) => (
+            <NavigationBarLink key={href} href={href} aria-current={location.path === href ? "page" : undefined}>
+              {label}
+            </NavigationBarLink>
+          ))}
+        </NavigationBar>
+
+        <div class="ms-auto flex items-center gap-1 sm:gap-2">
+          <Button type="button" variant="ghost" size="sm" aria-label="Search documentation" class="hidden size-8 shrink-0 justify-center sm:inline-flex rounded-lg border-none bg-muted p-0 font-medium text-foreground shadow-none hover:bg-muted/50 sm:w-48 sm:justify-start sm:ps-3 lg:w-40 xl:w-64 dark:bg-card" onClick={() => (searchOpen.value = true)}>
+            <Search class="size-4 sm:hidden" />
+            <span class="hidden truncate whitespace-nowrap sm:inline">Search documentation...</span>
+          </Button>
+          <Separator orientation="vertical" class="mx-1 hidden h-4! sm:block" />
+          {distribution.repository && <a href={distribution.repository} target="_blank" rel="noreferrer" class="inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium hover:bg-accent sm:w-[71px]" aria-label="Project repository">
+            <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true">
+              <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z" />
+            </svg>
+            <span class="hidden sm:inline">GitHub</span>
+          </a>}
+          {distribution.repository && <Separator orientation="vertical" class="mx-0.5 h-4! sm:mx-0" />}
+          <ThemeToggle />
+          {location.path !== "/typeset" && location.path !== "/create" && <>
+          <Separator orientation="vertical" class="mx-0.5 h-4! sm:mx-0" />
+          <Button variant="default" size="sm" asChild class="h-[31px] w-[67px] rounded-lg px-2.5 text-[0.8rem]">
+            <a href="/create" class="flex items-center gap-1"><Plus aria-hidden="true" class="size-3.5" /> New</a>
+          </Button>
+          </>}
+        </div>
+      </div>
+
+      <CommandDialog open={searchOpen} title="Search documentation" description="Find a component or page">
+        <CommandInput aria-label="Search documentation" placeholder="Search documentation..." />
+        <CommandList>
+          <CommandEmpty>No results found.</CommandEmpty>
+          <SearchResults
+            onSelect={(href) => {
+              searchOpen.value = false;
+              location.route(href);
+            }}
+          />
+        </CommandList>
+      </CommandDialog>
+    </header>
+  );
+}

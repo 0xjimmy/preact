@@ -1,30 +1,26 @@
 {
-  "name": "preact-shad",
+  "repository": "github:0xjimmy/preact-ui",
+  "name": "preact-ui",
   "private": true,
   "type": "module",
   "packageManager": "bun@1.5.0",
   "workspaces": [
-    "ui",
-    "showcase"
+    "packages/*"
   ],
   "scripts": {
-    "dev": "bun run registry && bun --bun run --cwd showcase dev",
-    "build": "bun run registry && bun --bun run --cwd showcase build",
+    "dev": "bun run registry && bun --bun run --cwd packages/docs dev",
+    "build": "bun run registry && bun --bun run --cwd packages/docs build",
     "registry": "bun scripts/registry.ts",
     "build:cli": "bun scripts/registry.ts --cli && bun build scripts/add.ts --target=node --outfile dist/cli/add.js && cp scripts/installer.json dist/cli/package.json && cp LICENSE dist/cli/",
     "typecheck": "bun --bun run tsc --noEmit",
-    "lint": "bun run audit && bun scripts/audit-composition.ts && bun scripts/registry.ts --existing",
-    "check": "bun run typecheck && bun run build && bun run build:cli && bun run audit && bun scripts/audit-composition.ts && bun scripts/registry.ts --verify && bun scripts/verify-catalog.ts",
-    "audit": "bun scripts/audit-components.ts",
-    "bench": "bun run registry && bun run --cwd showcase build:bench && node --experimental-strip-types bench/run.ts",
-    "quality": "bun run audit && bun run bench",
-    "lighthouse": "bun run build && node showcase/lighthouse.mjs"
+    "lint": "bun lint --no-script --max-warnings=0 packages bench scripts tests && bun test",
+    "check": "bun run typecheck && bun run build && bun run build:cli && CHECK_BUILD=1 bun run lint",
+    "clean": "rm -rf packages/docs/dist packages/docs/public/r dist/cli",
+    "audit": "bun bench/audit.ts",
+    "bench": "bun bench/run.ts"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",
-    "axe-core": "^4.14.1",
-    "lighthouse": "^13.9.1",
-    "playwright-core": "^1.66.1",
     "typescript": "5.9.3"
   }
 }

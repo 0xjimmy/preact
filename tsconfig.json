@@ -34,16 +34,18 @@
     ],
     "paths": {
       "@/*": [
-        "./showcase/src/*"
+        "./packages/docs/src/*"
       ]
     }
   },
   "include": [
-    "showcase/src",
-    "showcase/vite.config.ts",
-    "ui/src",
+    "packages/docs/src",
+    "packages/docs/vite.config.ts",
+    "packages/ui/src",
     "scripts/*.ts",
-    "showcase/bench",
-    "bench/*.ts"
+    "packages/docs/bench",
+    "bench/*.ts",
+    "packages/docs/build.ts",
+    "tests/*.ts"
   ]
 }

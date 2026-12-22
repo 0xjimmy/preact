@@ -1,12 +1,9 @@
 node_modules/
 dist/
-dist-ssr/
 coverage/
 *.local
 .DS_Store
 /tmp/
 /reference/
-/showcase/public/r/
-
-/showcase/dist-bench/
+/packages/docs/public/r/
 /bench/results/
