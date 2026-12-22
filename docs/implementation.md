@@ -15,6 +15,8 @@ Use the existing controls for the wider article and example panels. Update this 
 - `b19c921` keeps forms and tools inside the narrowest panels and adds separate script transfer measurements.
 - `9dd54c4` adds per-entry bundling, public file lifetimes, link prefetch, early island clicks and development reloads over a WebSocket.
 - `f719c09` groups the docs by section, defers later examples and reads the original requests in each preview.
+- `f565e6b` checks cold request counts across frames. `bf5b951` explains cache bypasses and adds the public data clock.
+- `9d34661` reduces work during hydration and measures it separately from browser script time.
 - Local verification covers the framework, the application shell and representative controls. A full review of the existing UI catalog is outside this change.
 
 The standalone test installed a local archive in a clean directory and used the generated application.
@@ -114,8 +116,8 @@ They are observations for comparison. The test runner's accepted baselines stay 
 
 ## Verification results
 
-The full check passed 56 tests and 1,646 assertions. It built 248 public HTML documents, including all 232 previous paths.
-The 239 site pages and nine static examples come from the same Hono application. The manifest lists 11 live routes, including the empty favicon response for standalone examples.
+The full check passed 59 tests with 1,696 Bun expectations. It built 248 public HTML documents, including all 232 previous paths.
+The 239 site pages and nine static examples come from the same Hono application. The manifest lists 12 live routes, including the empty favicon response for standalone examples.
 Both the static and hybrid browser tests passed. The check also passed with an empty generated source directory.
 A local package install checked the exported types and Hono client inference. The installed `add theme` command copied the exact UI source.
 
@@ -127,15 +129,18 @@ The toggle changed the root class and style. The header kept its identity and th
 
 | Fixture          | Source bytes | Renders on action | Observed DOM changes                                                      |
 | ---------------- | -----------: | ----------------: | ------------------------------------------------------------------------- |
-| Accordion        |       12,331 |                 0 | One disclosure update                                                     |
-| Tabs             |       15,450 |                 0 | Ten updates to selection, focus and panel state                           |
+| Accordion        |       12,784 |                 0 | One disclosure update                                                     |
+| Tabs             |       15,903 |                 0 | Ten updates to selection, focus and panel state                           |
 | Theme            |        2,118 |                 0 | No change inside the fixture. Two attribute changes on the document root. |
 | Hydrated counter |          355 |                 0 | One text node. The article and second counter kept their identity.        |
 
-The Accordion source list includes the shared icon file. Its new export adds 14 bytes. The theme module grew from 1,335 bytes to 2,118 bytes.
+The Accordion and Tabs lists each include the same class helper. The helper grew by 453 bytes to reuse repeated class lists in the browser.
+It reads reactive values before lookup, stores at most 256 lists of up to 4,096 characters each and retains no server input.
+A separate Chromium check compared 23,562 results with the previous helper. They matched, including repeated calls, long inputs and cache resets.
+The Accordion source list also includes the shared icon file. Its new export adds 14 bytes. The theme module grew from 1,335 bytes to 2,118 bytes.
 The three UI fixtures reported no Axe violations. The counter measurement covers the increment after activation. The first click also ran once.
 With the entry delayed by 850 ms, two clicks before it loaded produced 2. Focus and an unrelated draft stayed in place.
-The example panel, request and signal views, file mapping and shared source viewer use 22,116 bytes of TSX source, down from 22,241.
+Together the header and sidebar fell from 9,714 to 8,827 source bytes. The example panel, request and signal views, file mapping and shared source viewer grew from 22,116 to 23,292 bytes.
 
 At viewport widths of 390, 1024, 1280 and 2000 pixels, the guide measured 358, 739, 691 and 1048 pixels respectively. The page outline appears at 1280 pixels.
 The guide and Tabs page had no horizontal overflow in either theme. The divider moved 22 pixels in the horizontal test and in the vertical test. Hiding the panel preserved the counter and unsent form text.
@@ -147,11 +152,11 @@ The tools animate on both axes and respect reduced motion. Static hosts omit con
 The first Bun build loaded the full component catalog on detail pages. Bun split its imports into many small files.
 On Tabs, Chromium requested 40 scripts, a document, a stylesheet, two fonts and an icon.
 The current server selects one script for related pages and includes the small icon in the HTML.
-The search results and mobile menu mount only when open. The guide loads the first preview and waits until later cards approach the viewport.
+The header creates each dialog on first use and releases its list on close. The guide loads the first preview and waits until later cards approach the viewport.
 
 The [framework test](../bench/framework.ts) counts HTTP requests from the top document and all frames.
 It runs the hybrid production build in Chromium at 1024 × 720 with an empty cache. It waits for fonts and one more second.
-The two builds are `bdbd5a2` and `f719c09`. The current totals and script counts are also the upper limits for the test.
+The two builds are `bdbd5a2` and `f719c09`. The current totals and script counts are also the upper limits for the test. The same counts passed on `9d34661`.
 
 | Page                   | Earlier requests | Current requests | Earlier scripts | Current scripts |
 | ---------------------- | ---------------: | ---------------: | --------------: | --------------: |
@@ -183,18 +188,61 @@ Five alternating pairs of cold loads gave these median times in milliseconds. Ti
 | Getting started, `bdbd5a2` |                    112 |          208.1 |             221.7 |        24.3 |             67 |
 | Getting started, `f719c09` |                     96 |           72.9 |             172.5 |        56.6 |              0 |
 
-Both pages used less total browser time. Script time increased on both pages and long task time increased on Tabs.
+Both pages used less total browser time. Chromium reported more script time on both pages and more long task time on Tabs.
 The load event can finish before hydration. The interaction checks also cover clicks before scheduled hydration.
 Separate section scripts repeat some shared code. Across the entire build, JavaScript grew from 1,046,923 to 3,922,733 bytes.
 HTML fell from 49,981,666 to 19,400,459 bytes. A reader downloads only the sections they visit.
 The standalone starter has two JavaScript files. Together they contain 30,407 bytes or 12,383 bytes with gzip. A script-free page requests neither file.
 
+### Why the script counter increased
+
+The earlier entry resumed after a dynamic import. The section entry schedules hydration with a timer after a frame.
+In one Tabs trace, the old `import.then` callback took 98.8 ms and the direct measurement of hydration took 97 ms.
+Chromium reported only 43 ms of `ScriptDuration` for that entire navigation. In a section build, the timer callback took 62.3 ms and Chromium reported 69 ms of script time.
+The metric omitted much of the earlier callback work in this test. Comparing only that counter across the change gave a misleading result.
+
+The [docs entry](../packages/docs/src/main.tsx) now measures the view and synchronous Preact hydration with `docs:hydrate`.
+The test added equivalent timing calls to local copies of the earlier bundles. In the dynamic import build the timer started after `await view(...)`, immediately before `hydrate`.
+Both section builds include the synchronous call to `view`. No measurement includes the time to download modules.
+The following values are medians in milliseconds for six cold loads per page and build in isolated Chromium 159 sessions at 1024 × 720.
+The test alternated the build order, waited for fonts and observed one further second. The first click came after the observation window.
+The three time columns overlap. Hydration excludes later effects and work inside the preview.
+
+| Page and build                        | Hydration | Browser script time | Browser task time |
+| ------------------------------------- | --------: | ------------------: | ----------------: |
+| Tabs, dynamic imports `bdbd5a2`       |      99.4 |                42.4 |             290.4 |
+| Tabs, section script `f565e6b`        |      61.0 |                69.2 |             177.4 |
+| Tabs, reduced startup work `9d34661`  |      48.9 |                56.2 |             155.9 |
+| Getting started, dynamic imports      |      88.3 |                31.9 |             257.4 |
+| Getting started, section script       |      45.1 |                60.5 |             158.7 |
+| Getting started, reduced startup work |      37.8 |                51.5 |             145.9 |
+| Rendering, dynamic imports            |     100.7 |                43.2 |             342.2 |
+| Rendering, section script             |      63.2 |                74.8 |             180.2 |
+| Rendering, reduced startup work       |      44.5 |                52.5 |             144.1 |
+
+The sidebar now reads the route once and renders native links. The header creates each dialog on first use. Only the active inspector observes the frame.
+Later previews reserve space for their tabs, divider and document. The initial tab list count in the Rendering guide fell from five to one. Its HTML fell from 119,748 to 71,549 bytes.
+The deferred client example kept its height of 743 pixels at 390 pixels wide and 467 pixels at 1024 pixels wide. A focused fallback link kept focus until blur.
+
+The guide script grew by 2,790 bytes to 170,508 bytes, including the new example source. The Tabs script fell by 223 bytes to 203,740 bytes.
+The hybrid build now contains 3,922,472 bytes of JavaScript and 18,184,581 bytes of HTML. A separate [page test](../bench/page.ts) recorded zero CLS on all three pages.
+First contentful paint for Getting started varied from 96 to 100 ms between the two section builds. Tabs and Rendering improved by 10 and 6 ms.
+
+The first Tabs click took 1.1 ms in both section builds, measured through the next two microtasks. Selection changed and the tab list, focus and sidebar stayed in place.
+In a separate five-run experiment, waiting for the first click to hydrate the full page cut the startup counter to 6 ms but increased that click to 49.7 ms.
+Keep the initial page ready after paint. A click, key, focus or pointer press before that task starts runs hydration once.
+
+### Navigation and cache checks
+
 Docs links prefetch after 80 ms of hover or immediately on focus or touch. Public files stay fresh for 30 seconds.
 A local server trace counted one transfer per destination across prefetch and navigation for a docs link, an article and the starter's About link.
 The development server opened one socket and sent no polling requests during the idle check. Editing a watched file caused one reload.
 
-In a local HTTP test, the cache served the original timestamp with an age of 10 seconds and refreshed it in the background. The next request returned the new timestamp with an age of zero.
-Cookie and authorization requests returned `private, no-store`. The local Worker returned 401 for the protected fragment and 404 for an unknown path.
+In [Bun preview](cache.md), the original timestamp survived normal reads. At age 13 seconds, the response was stale. A request 300 ms later received the new timestamp with age zero.
+The controlled clock test checks that refresh starts at 10 seconds and a read at 25 seconds waits for a new result.
+Hard reload, disabled browser caching, cookies and authorization bypassed the page store. These requests left the public entry intact.
+With browser caching disabled, the public data clock stayed fixed while the request clock advanced. All three clocks worked without a script in the example.
+The local Worker returned the CDN policy without a local hit label, 401 for the protected fragment and 404 for an unknown path.
 The local Cloudflare dry runs checked both applications. Shared edge hits, refresh and purge require a deployed preview.
 
 ## Release boundaries
