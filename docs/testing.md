@@ -8,7 +8,10 @@ The [framework runner](../bench/framework.ts) checks native forms with scripts d
 activation modes, DOM identity, text changes, resource prefetch, history, typed search and client mounting.
 The counter test clicks twice after parsing and before the module runs. A third click after activation must produce 3 and keep focus.
 It checks hover duration, touch prefetch, download links, mobile navigation, search, the request log, live signals, source files, route options and panel controls.
-The cold Tabs load has a budget of five requests for HTML, CSS, one section script and two fonts.
+The cold load checks count HTTP requests in all frames with the browser cache disabled. They cover six pages at 1024 × 720.
+The runner records paths, types and script counts in `bench/results/framework/requests.json` after fonts load and one more second passes.
+Tabs and Installation each have a budget of five requests for HTML, CSS, one section script and two fonts.
+Each guide adds one initial preview. Count its documents, scripts and styles too. See the [request limits](implementation.md#transfer-and-caching).
 Check that opening a request row sends no traffic. The log must omit query values and unrelated assets.
 Check that scrolling to a later preview loads it once. Verify the public and protected fragment requests and the embedded search form.
 It saves the counter results and light and dark captures under `bench/results/framework`. Check the guides and a component page at 390, 1024, 1280 and 2000 pixels.

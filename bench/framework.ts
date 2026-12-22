@@ -328,24 +328,61 @@ async function dragDivider() {
   assert.ok(Math.abs(after - before - 22) < 2, "drag the divider by 22px, got " + (after - before));
 }
 
-async function docsShell() {
-  await viewport(view);
+async function coldLoads() {
+  const budgets = [
+    ["/docs/installation", 5, 1],
+    ["/docs/components/tabs", 5, 1],
+    ["/docs/framework", 9, 3],
+    ["/docs/framework/routing", 7, 1],
+    ["/docs/framework/rendering", 7, 1],
+    ["/docs/framework/islands", 11, 5],
+  ] as const;
+  const reports = [];
+  const watch = new AbortController();
+  let requests: { type: string; path: string }[] = [];
+  await viewport(view, 1024, "light", "no-preference");
   await view.cdp("Network.enable");
   await view.cdp("Network.setCacheDisabled", { cacheDisabled: true });
+  // The parent performance timeline omits the preview's scripts, styles and data requests.
+  view.addEventListener(
+    "Network.requestWillBeSent",
+    (event) => {
+      const data = ("data" in event ? event.data : event) as { type: string; request: { url: string } };
+      const url = new URL(data.request.url);
+      if (url.protocol === "http:" || url.protocol === "https:") requests.push({ type: data.type, path: url.pathname });
+    },
+    { signal: watch.signal },
+  );
+  try {
+    for (const [path, limit, scriptLimit] of budgets) {
+      requests = [];
+      await open(path);
+      await evaluate(view, async () => {
+        await document.fonts.ready;
+        await new Promise((done) => setTimeout(done, 1000));
+      });
+      const scripts = requests.filter(({ type }) => type === "Script").length;
+      const documents = requests.filter(({ type }) => type === "Document").length;
+      assert.equal(documents, path.startsWith("/docs/framework") ? 2 : 1, path);
+      assert.ok(requests.length <= limit && scripts <= scriptLimit, path + " exceeded its request budget " + JSON.stringify(requests));
+      reports.push({ path, scripts, requests });
+    }
+  } finally {
+    watch.abort();
+    await view.cdp("Network.setCacheDisabled", { cacheDisabled: false });
+  }
+  await Bun.write(output + "/requests.json", JSON.stringify(reports, null, 2));
+  console.log(
+    "Cold loads including frames passed",
+    reports.map(({ path, requests }) => [path, requests.length]),
+  );
+}
+
+async function docsShell() {
+  await viewport(view);
   await open("/docs/components/tabs");
-  const load = await evaluate(view, async () => {
-    await document.fonts.ready;
-    const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
-    return {
-      requests: resources.length + 1,
-      scripts: resources.filter((r) => r.name.endsWith(".js")).length,
-      hiddenItems: document.querySelectorAll('[data-slot="site-header"] :is([data-command-item],[data-slot="sheet"] a)').length,
-    };
-  });
-  assert.ok(load.requests <= 5, "Tabs needs at most HTML, CSS, two fonts and one module. Got " + load.requests);
-  assert.equal(load.scripts, 1);
-  assert.equal(load.hiddenItems, 0);
-  await view.cdp("Network.setCacheDisabled", { cacheDisabled: false });
+  await settle(view);
+  assert.equal(await evaluate(view, () => document.querySelectorAll('[data-slot="site-header"] :is([data-command-item],[data-slot="sheet"] a)').length), 0);
   const links = await evaluate(view, () =>
     ["/docs/framework", "/docs/framework/routing"].map((href) => {
       const rect = document.querySelector('.site-nav-link[href="' + href + '"]')!.getBoundingClientRect();
@@ -392,7 +429,7 @@ async function docsShell() {
   await until("closed mobile menu", () => !document.querySelector('[data-slot="sheet"] a') && document.activeElement?.getAttribute("aria-label") === "Open navigation");
   assert.equal(await evaluate(view, () => document.querySelector('[data-slot="site-docs-sidebar"] [aria-current="page"]')?.textContent), "Tabs");
   await viewport(view);
-  console.log("Cold Tabs, hover dwell, keyboard search and mobile navigation passed", load);
+  console.log("Hover dwell, keyboard search and mobile navigation passed");
 }
 
 async function toolsMotion() {
@@ -808,6 +845,7 @@ try {
   const manifest = await Bun.file("packages/docs/dist/manifest.json").json();
   await earlyCounter();
   if (manifest.server) {
+    await coldLoads();
     await docsShell();
     await noScript();
     await counters();
