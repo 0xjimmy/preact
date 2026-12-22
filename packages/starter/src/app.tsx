@@ -1,0 +1,71 @@
+import { Hono } from "hono";
+import { validator } from "hono/validator";
+import { html, island, page } from "@0xjimmy/preact/server";
+import type { AssetMap } from "@0xjimmy/preact/build";
+import type { entries } from "../build";
+import Counter from "./counter";
+
+const Count = island("counter", Counter);
+
+export default function createApp(assets: AssetMap<typeof entries>, base = "") {
+  const styles = [assets.style];
+  return new Hono()
+    .get(
+      "/",
+      page({ title: "Preact and Hono", prerender: true, styles, script: assets.client }, () => (
+        <main>
+          <h1>Preact and Hono</h1>
+          <p>This page was built with Bun. The counter starts when you use it.</p>
+          <Count props={{ id: "total", initial: 0 }} when="interaction" />
+          <p>
+            <a href={base + "/about"} data-prefetch="intent">
+              About this page
+            </a>
+          </p>
+          <form method="post" action={base + "/hello"}>
+            <label>
+              Name <input name="name" required maxLength={60} autoComplete="given-name" />
+            </label>{" "}
+            <button type="submit">Say hello</button>
+          </form>
+        </main>
+      )),
+    )
+    .get(
+      "/about",
+      page({ title: "About", styles, prerender: true }, () => (
+        <main>
+          <h1>About this page</h1>
+          <p>This document contains no JavaScript. Follow a link to see the time on the server.</p>
+          <a href={base + "/live"}>Server time</a>
+        </main>
+      )),
+    )
+    .get("/live", (c) => {
+      const name = c.req.query("name")?.slice(0, 60);
+      const now = new Date().toISOString();
+      return html(
+        c,
+        <main>
+          <h1>{name ? `Hello, ${name}` : "Server time"}</h1>
+          <p>
+            <time dateTime={now}>{now}</time>
+          </p>
+          <a href={base || "/"}>Home</a>
+        </main>,
+        { title: "Server time", styles },
+      );
+    })
+    .get("/api/greet/:name", (c) => c.json({ greeting: "Hello, " + c.req.param("name") }))
+    .post(
+      "/hello",
+      validator("form", (form, c) => {
+        if (c.req.header("Origin") !== new URL(c.req.url).origin) return c.text("Invalid origin", 403);
+        const name = form["name"];
+        return typeof name === "string" && name.trim() && name.length <= 60 ? { name: name.trim() } : c.text("Enter a name", 400);
+      }),
+      (c) => c.redirect(base + "/live?" + new URLSearchParams(c.req.valid("form")), 303),
+    );
+}
+
+export type App = ReturnType<typeof createApp>;

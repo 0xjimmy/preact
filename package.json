@@ -11,13 +11,14 @@
     "dev": "bun run registry && bun --bun run --cwd packages/docs dev",
     "build": "bun run registry && bun --bun run --cwd packages/docs build",
     "registry": "bun scripts/registry.ts",
-    "build:cli": "bun scripts/registry.ts --cli && bun build scripts/add.ts --target=node --outfile dist/cli/add.js && cp scripts/installer.json dist/cli/package.json && cp LICENSE dist/cli/",
+    "build:cli": "bun scripts/registry.ts --cli && bun build scripts/add.ts --target=node --outfile dist/cli/add.js && cp scripts/installer.json dist/cli/package.json && cp LICENSE dist/cli/ && bun scripts/package.ts",
     "typecheck": "bun --bun run tsc --noEmit",
     "lint": "bun lint --no-script --max-warnings=0 packages bench scripts tests && bun test",
-    "check": "bun run typecheck && bun run build && bun run build:cli && CHECK_BUILD=1 bun run lint",
-    "clean": "rm -rf packages/docs/dist packages/docs/public/r dist/cli",
+    "check": "bun run typecheck && bun run build && bun run build:starter && bun run build:cli && CHECK_BUILD=1 bun run lint",
+    "clean": "rm -rf packages/docs/dist packages/docs/public/r dist/cli packages/starter/dist dist/package",
     "audit": "bun bench/audit.ts",
-    "bench": "bun bench/run.ts"
+    "bench": "bun bench/run.ts",
+    "build:starter": "bun run --cwd packages/starter build"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

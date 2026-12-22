@@ -1,0 +1,36 @@
+:root {
+  color-scheme: light dark;
+  font:
+    1rem/1.55 system-ui,
+    sans-serif;
+}
+main {
+  max-inline-size: 40rem;
+  margin: 8vh auto;
+  padding-inline: 1rem;
+  overflow-wrap: anywhere;
+}
+h1 {
+  letter-spacing: -0.04em;
+  line-height: 1.15;
+}
+input,
+button {
+  font: inherit;
+  padding: 0.4em 0.75em;
+  max-inline-size: 100%;
+  box-sizing: border-box;
+}
+button {
+  cursor: pointer;
+}
+form {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+output {
+  font-variant-numeric: tabular-nums;
+  margin-inline-start: 0.25em;
+}

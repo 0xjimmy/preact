@@ -232,4 +232,4 @@ The optional Cloudflare config imports `defineConfig` from `cf/config`.
 
 ## Guides
 
-See [static output](prerender.md), [islands and navigation](islands.md), [streams and fragments](streaming.md), [caching](cache.md), [Cloudflare](cloudflare.md) and [package commands](package.md).
+See [build options](build.md), [static output](prerender.md), [islands and navigation](islands.md), [streams and fragments](streaming.md), [caching](cache.md), [Cloudflare](cloudflare.md) and [package commands](package.md).
