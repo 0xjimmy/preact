@@ -1,5 +1,5 @@
 import { computed, signal } from "@preact/signals";
-import { RangeSlider, Slider, RadioGroup, RadioGroupItem, ToggleGroup, ToggleGroupItem, Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertTitle, AlertDescription,
+import { Avatar, AvatarFallback, AvatarImage, CopyButton, Progress, RangeSlider, Slider, RadioGroup, RadioGroupItem, ToggleGroup, ToggleGroupItem, Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertTitle, AlertDescription,
   AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel,
   Checkbox, Label, Collapsible, CollapsibleTrigger, CollapsibleContent, Toggle, Switch, Tabs, TabsList, TabsTrigger, TabsContent } from "@preact-shad/ui";
 
@@ -21,6 +21,22 @@ export function controlledTabs(mode: string, initial = "Account") {
 }
 
 export const fixtures = {
+    avatar: () => {
+      const image = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='32' height='32'%3E%3Crect width='32' height='32' fill='%230f766e'/%3E%3C/svg%3E";
+      const src = signal(image);
+      return <>
+        <Avatar><AvatarImage src={src} alt="Alex" /><AvatarFallback>AL</AvatarFallback></Avatar>
+        <button type="button" onClick={() => { src.value = src.peek() === image ? "data:image/png,invalid" : image; }}>Change image</button>
+      </>;
+    },
+    "copy-button": () => <CopyButton value={() => "Sample"} label="Copy example" />,
+    progress: () => {
+      const value = signal(25);
+      return <>
+        <Progress value={value} aria-label="Upload" />
+        <button type="button" onClick={() => { value.value = value.peek() === 25 ? 75 : 25; }}>Change progress</button>
+      </>;
+    },
     slider: () => <Slider defaultValue={25} aria-label="Volume" />,
     "radio-group": () => <RadioGroup defaultValue="Account" aria-label="Settings">
       {titles.map(title => <Label key={title}><RadioGroupItem data-case={title} value={title} disabled={title === "Security"} />{title}</Label>)}
@@ -56,6 +72,9 @@ export const fixtures = {
 };
 export type Name = keyof typeof fixtures;
 export const hints: Record<Name, string> = {
+  avatar: "Change the image twice. The fallback should appear only when the image fails.",
+  "copy-button": "Copy the sample. Check the icon, label and live status, then wait for reset.",
+  progress: "Change progress. Watch the fill and the accessible value.",
   slider: "Press ArrowRight. Only the native range value should change.",
   "radio-group": "Select Billing. Watch the two checked properties. Security is disabled.",
   "toggle-group": "Select Billing. Only Account and Billing should change pressed state.",
@@ -71,6 +90,15 @@ export const hints: Record<Name, string> = {
 
 // Keep external writes and callback requests observable independently.
 export function controlledFixture(name: Name, mode: string) {
+  if (name === "copy-button") return <CopyButton value="Sample" aria-label="Copy value"
+    onClick={event => { if (mode === "cancel") event.preventDefault(); }} />;
+  if (name === "progress") {
+    const amount = signal<number | null>(mode === "empty" ? null : 20);
+    return <>
+      <Progress value={mode === "plain" ? 20 : amount} max={mode === "plain" ? 80 : 40} indicatorClassName="meter-fill" />
+      <button type="button" onClick={() => { amount.value = 30; }}>Advance</button>
+    </>;
+  }
   if (name === "collapsible" && (mode === "locked" || mode === "unlocked")) {
     const requests = signal("");
     return <>

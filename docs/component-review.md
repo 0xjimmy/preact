@@ -50,3 +50,19 @@ Compare with `1c8b798`. Use `bun run bench slider radio-group toggle-group --com
 - [ ] [Toggle Group](http://localhost:5173/bench.html?name=toggle-group) · [Examples](http://localhost:5173/docs/components/toggle-group) · [Source](../ui/src/components/ui/toggle-group.tsx). The two affected buttons update aria-pressed and data-state. The catalog uses a default selection. Check multiple selections, deselection and RTL focus movement. A writable signal now receives changes directly. Use a computed value or plain value when the parent must approve a change.
 
 The three comparisons passed the original screenshot, DOM location and axe checks. Additional behavior tests cover native defaults, controlled rejection, writable values and replacement signals. The extra source lines handle controlled inputs and persistent DOM bindings. These measurements do not establish a CPU or memory improvement.
+
+## Third group
+
+Compare with `5ab4387`. The three component files add 39 lines and remove 35. All nine screenshots match. The behavior checks passed and axe found no violations. The strict comparison still flags the two changes in update locations below. The original baseline remains in place.
+
+| Fixture | First action renders | DOM records | Copied files | Source bytes | Main file lines added / removed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Avatar | 2 → 0 | 3 → 2 | 2 → 2 | 9,871 → 9,475 | +17 / −25 |
+| Progress | 1 → 0 | 2 → 2 | 4 → 2 | 10,928 → 9,576 | +13 / −5 |
+| Copy Button | 4 → 3 | 5 → 5 | 6 → 6 | 15,366 → 15,602 | +9 / −5 |
+
+- [ ] [Avatar](http://localhost:5173/bench.html?name=avatar) · [Examples](http://localhost:5173/docs/components/avatar) · [Source](../ui/src/components/ui/avatar.tsx). Change the image twice. The fixture changes src. The image now sets or clears data-loaded instead of changing classes on both parts. CSS handles the fallback. Keep the image and fallback as direct children. The examples use local images. Check lazy loading and groups separately.
+- [ ] [Progress](http://localhost:5173/bench.html?name=progress) · [Examples](http://localhost:5173/docs/components/progress) · [Source](../ui/src/components/ui/progress.tsx). Only aria-valuenow and the fill transform change. The drawer passes the goal signal through and derives the two button limits. Test the drawer at each limit.
+- [ ] [Copy Button](http://localhost:5173/bench.html?name=copy-button) · [Examples](http://localhost:5173/docs/components/copy-button) · [Source](../ui/src/components/ui/copy-button.tsx). A Signals child named ReactiveTextNode now renders the icon with Check and Icon. CopyButton and Button do not render again. The visible text supplies the accessible name. This fixes two axe findings. The timer effect clears the status and cancels the timer on unmount. Review the Typeset label and copy the selected install command after changing package managers.
+
+The automated clipboard test uses a mock. It cannot verify operating system permissions or the clipboard contents of an actual user session. Render counts alone cannot establish a CPU or memory improvement.

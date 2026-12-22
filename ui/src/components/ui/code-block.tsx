@@ -103,7 +103,7 @@ export function CodeBlockActions({ class: classAttribute, className, ...props }:
   return <div data-slot="code-block-actions" class={cn("ms-auto flex shrink-0 items-center gap-1 [[data-slot=code-block]>&]:absolute [[data-slot=code-block]>&]:end-2 [[data-slot=code-block]>&]:top-2 [[data-slot=code-block]>&]:z-10", classAttribute, className)} {...props} />;
 }
 
-export type CodeBlockCopyButtonProps = Omit<CopyButtonProps, "value"> & { value: string };
+export type CodeBlockCopyButtonProps = CopyButtonProps;
 
 export function CodeBlockCopyButton({ class: classAttribute, className, ...props }: CodeBlockCopyButtonProps) {
   return <CopyButton data-slot="code-block-copy-button" class={cn("text-muted-foreground", classAttribute, className)} {...props} />;

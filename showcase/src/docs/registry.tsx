@@ -315,7 +315,7 @@ const entries = [{ title: "Button", slug: "button", description: "Trigger an act
     description: "Copy text and announce the result. Use a label or an icon-only control.",
     exportName: "CopyButton",
     preview: () => <CopyButton label="Copy example" value="Example text" variant="outline" />,
-    code: 'import { CopyButton } from "@/components/ui/copy-button";\n\n<CopyButton label="Copy example" value="Example text" />',
+    code: 'import { CopyButton } from "@/components/ui/copy-button";\n\n<CopyButton label="Copy example" value="Example text" variant="outline" />',
   },
   {
     slug: "code-block",

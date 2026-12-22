@@ -1,6 +1,6 @@
 # Porting work checklist
 
-Review the [first group of candidates](component-review.md) and record approval there.
+Review the [component candidates](component-review.md) and record approval there.
 
 Apply the [component rules](component-rules.md) to each part and its callers. Use the [benchmark guide](benchmarking.md) for before and after checks.
 
@@ -157,6 +157,9 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - [x] Browse verified preview, image load, cancellation and keyboard dismissal.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Avatar](https://ui.shadcn.com/docs/components/base/avatar)
+  - Source dependencies include native image events and scoped fallback styles.
+  - Showcase dependencies include avatar groups, badges and the catalog.
+  - [ ] Reverify these callers after the [third group](component-review.md#third-group) changes.
   - [x] Local route and preview exist.
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
@@ -221,9 +224,11 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Code Block](https://ui.shadcn.com/docs/components/base/code-block)
+  - Source dependencies include Copy Button and Button.
+  - Showcase dependencies include installation commands and Typeset export.
+  - [ ] Reverify these callers after the [third group](component-review.md#third-group) changes.
   - [x] Local route and preview exist.
   - [x] Installer entry exists.
-  - Source dependencies: button.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Collapsible](https://ui.shadcn.com/docs/components/base/collapsible)
   - Source dependencies include native details, summary and writable signal detection.
@@ -381,6 +386,9 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Progress](https://ui.shadcn.com/docs/components/base/progress)
+  - Source dependencies include the progress indicator and its signal bindings.
+  - Showcase dependencies include upload progress, the goal drawer and the catalog.
+  - [ ] Reverify these callers after the [third group](component-review.md#third-group) changes.
   - [x] Local route and preview exist.
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.

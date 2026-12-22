@@ -46,8 +46,7 @@ Keep interactive components outside the Typeset styles or add data-not-typeset.`
           <h3 class="text-sm font-semibold">1. Create typeset.css</h3>
           <p class="text-sm text-muted-foreground">Copy the stylesheet beside your main CSS file. Import it after Tailwind.</p>
           <div class="flex items-center gap-1">
-            <CodeBlockCopyButton value={stylesheet} aria-label="Copy typeset.css" variant="outline" size="sm"
-              data-label="Copy typeset.css" class="h-7 text-xs text-foreground after:content-[attr(data-label)]" />
+            <CodeBlockCopyButton value={stylesheet} label="Copy typeset.css" variant="outline" size="sm" class="h-7 text-xs text-foreground" />
             <Button asChild size="sm" variant="ghost"><a href={downloadStylesheet} download="typeset.css">Download</a></Button>
           </div>
           <CodeBlock code={typesetImport} variant="muted" syntaxHighlighting={false} copyable={false} />

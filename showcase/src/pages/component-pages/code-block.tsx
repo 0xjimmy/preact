@@ -243,7 +243,7 @@ export function CodeBlockComponentPage() {
       <ApiSection id="codeblockheader" title="CodeBlockHeader" description="The header row for a label and action buttons." rows={[["class", "string", "-"], ["children", "ComponentChildren", "-"]]} />
       <ApiSection id="codeblocktitle" title="CodeBlockTitle" description="A short title or file name. Long labels truncate." rows={[["class", "string", "-"], ["children", "ComponentChildren", "-"]]} />
       <ApiSection id="codeblockactions" title="CodeBlockActions" description="Groups code block actions. As a direct child of CodeBlock, it floats over the content." rows={[["class", "string", "-"], ["children", "ComponentChildren", "-"]]} />
-      <ApiSection id="codeblockcopybutton" title="CodeBlockCopyButton" description="Copies a string value. It accepts the shared Button props." rows={[["value", "string", "Required"], ["aria-label", "string", '"Copy"']]} />
+      <ApiSection id="codeblockcopybutton" title="CodeBlockCopyButton" description="Copies text or calls a function to get the latest text when clicked." rows={[["value", "string | (() => string)", "Required"], ["aria-label", "string", '"Copy"']]} />
       <ApiSection id="codeblockcontent" title="CodeBlockContent" description="A focusable preformatted content region. Its direction stays left to right." rows={[["children", "ComponentChildren", "-"], ["wrap", "boolean", "false"], ["lineNumbers", "boolean", "false"], ["startLine", "number", "1"], ["tabIndex", "number", "0"], ["class", "string", "-"]]} />
       <ApiSection id="codeblockline" title="CodeBlockLine" description="The CodeBlockLine displays a source line with an optional number and change state." rows={[
         ["number", "number", "-"],

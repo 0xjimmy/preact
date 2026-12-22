@@ -1,5 +1,6 @@
-import { useSignal, useSignalEffect } from "@preact/signals";
+import { computed, useComputed, useSignal, useSignalEffect } from "@preact/signals";
 import type { ComponentChildren } from "preact";
+import { useMemo } from "preact/hooks";
 import { Check, Copy } from "../../lib/icons";
 import { Button, type ButtonProps } from "./button";
 
@@ -11,6 +12,10 @@ export type CopyButtonProps = Omit<ButtonProps, "children" | "value"> & {
 
 export function CopyButton({ value, label, icon, variant = "ghost", size = label ? "sm" : "icon-xs", onClick, ...props }: CopyButtonProps) {
   const status = useSignal<"" | "Copied" | "Copy failed">("");
+  const copied = useComputed(() => status.value === "Copied" || undefined);
+  const glyph = useMemo(() => computed(() => copied.value ? <Check aria-hidden="true" /> : icon ?? <Copy aria-hidden="true" />), [copied, icon]);
+  const text = useMemo(() => label === undefined ? null : computed(() => status.value || label), [status, label]);
+
   useSignalEffect(() => {
     if (!status.value) return;
     const timer = window.setTimeout(() => { status.value = ""; }, 2000);
@@ -18,7 +23,7 @@ export function CopyButton({ value, label, icon, variant = "ghost", size = label
   });
 
   return <>
-    <Button data-slot="copy-button" data-copied={status.value === "Copied" || undefined} aria-label={label ?? "Copy"}
+    <Button data-slot="copy-button" data-copied={copied} aria-label={label ? undefined : "Copy"}
       type="button" variant={variant} size={size} {...props} onClick={async (event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
@@ -29,9 +34,8 @@ export function CopyButton({ value, label, icon, variant = "ghost", size = label
           status.value = "Copy failed";
         }
       }}>
-      {status.value === "Copied" ? <Check aria-hidden="true" /> : icon ?? <Copy aria-hidden="true" />}
-      {label !== undefined && (status.value || label)}
+      {glyph}{text}
     </Button>
-    <span aria-live="polite" class="sr-only">{status.value}</span>
+    <span aria-live="polite" class="sr-only">{status}</span>
   </>;
 }

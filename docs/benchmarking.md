@@ -21,7 +21,7 @@ bun run check
 
 The inspector runs in its own Vite entry. It is excluded from the docs and copied source. Select a fixture, interact and click a trace row to outline a visible element. Purple identifies component renders. Green identifies DOM updates. Expand Previous interactions to compare events. Remount resets local state. The dialog traps focus until closed, so read the opening trace in history after closing.
 
-The supported names are accordion, alert, checkbox, collapsible, toggle, switch, tabs, alert-dialog, slider, radio-group and toggle-group. Omit names to run all fixtures. Add a factory and hint to showcase/bench/fixtures.tsx and an interaction pair and assertions to bench/run.ts for each new case. Keep the fixture small. Use data-case for sibling identity. Test state before interpreting counts.
+The supported names are accordion, alert, checkbox, collapsible, toggle, switch, tabs, alert-dialog, slider, radio-group, toggle-group, avatar, progress and copy-button. Omit names to run all fixtures. Add a factory and hint to showcase/bench/fixtures.tsx and an interaction pair and assertions to bench/run.ts for each new case. Keep the fixture small. Use data-case for sibling identity. Test state before interpreting counts.
 
 ## Read the reports
 
@@ -47,6 +47,8 @@ The input, toggle and disclosure cases also test plain controlled rejection, wri
 Run `bun run bench collapsible --compare` to test disabled activation, nested disclosures and re-enabling. A disabled action must produce no DOM changes. The source audit rejects context creation and reads in Collapsible.
 
 Run `bun run bench slider radio-group toggle-group --compare` for the [second group](component-review.md#second-group). Slider uses a keyboard action for the trace and alternating range steps with input events for the timing sample. RangeSlider has a separate behavior check in the Slider case. The group fixtures select Billing from Account. The disabled Security control must stay unchanged.
+
+Run `bun run bench avatar progress copy-button --compare` for the [third group](component-review.md#third-group). Avatar alternates valid and invalid image data. Progress checks a replacement signal, a new maximum and a null value. Copy Button alternates successful and denied writes to a mock clipboard. It checks cancellation, icon-only naming and status reset. The manual inspector uses the real clipboard when you click Copy.
 
 ## Source agreement
 

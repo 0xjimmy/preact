@@ -54,7 +54,7 @@ export function PackageManagerTabs({ dependency, commands }: { dependency?: stri
         <TabsList aria-label="Package manager" class="h-11 w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border/60 bg-transparent ps-3 pe-2 py-1">
           <span class="me-2 grid size-4 shrink-0 place-items-center rounded-xs bg-muted-foreground text-background" aria-hidden="true"><Terminal class="size-3" /></span>
           {PACKAGE_MANAGERS.map(({ name }) => <TabsTrigger key={name} value={name} class="h-7! flex-none! rounded-lg border border-transparent bg-transparent px-2 text-sm data-[state=active]:border-input data-[state=active]:bg-background data-[state=active]:shadow-none">{name}</TabsTrigger>)}
-          <CodeBlockCopyButton class="ms-auto shrink-0" value={commandFor(active.value)} />
+          <CodeBlockCopyButton class="ms-auto shrink-0" value={() => commandFor(active.peek())} />
         </TabsList>
         {PACKAGE_MANAGERS.map(({ name }) => (
           <TabsContent key={name} value={name} class="mt-0 p-0">

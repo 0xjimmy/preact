@@ -9,6 +9,7 @@ import type { Name } from "../showcase/bench/fixtures";
 import type axe from "axe-core";
 
 const selectors = {
+  avatar: ["button", "button"], progress: ["button", "button"], "copy-button": ["button", "button"],
   slider: ["input", "input"],
   "radio-group": ['input[value="Billing"]', 'input[value="Account"]'],
   "toggle-group": ['button[data-case="Billing"]', 'button[data-case="Account"]'],
@@ -39,6 +40,16 @@ async function load(name: Name, clean = false) {
   });
   await page.goto("http://localhost/bench.html?auto&name=" + name + (clean ? "&clean" : ""));
   await page.waitForFunction(() => Boolean(window.lab));
+  if (name === "copy-button") await page.evaluate(() => {
+    let attempts = 0;
+    Object.defineProperty(navigator, "clipboard", {value: {
+      async writeText(text: string) {
+        if (text !== "Sample" || ++attempts % 2 === 0) throw Error("Clipboard denied");
+      },
+    }});
+  });
+  if (name === "avatar") await page.locator("#stage img").evaluate(el => (el as HTMLImageElement).decode());
+  await settle(page);
   return page;
 }
 async function settle(page: Page) {
@@ -96,6 +107,59 @@ async function inspect(name: Name) {
   const key = (value:string) => page.keyboard.press(value);
   const traces = [first];
   switch (name) {
+    case "avatar": {
+      const image = stage.locator("img");
+      const fallback = stage.locator('[data-slot="avatar-fallback"]');
+      assert(await fallback.isVisible());
+      assert(await image.isHidden());
+      traces.push(await trace("recover", () => click(1)));
+      await image.evaluate(el => (el as HTMLImageElement).decode());
+      await image.waitFor({state:"visible"});
+      assert(await fallback.isHidden());
+      break;
+    }
+    case "copy-button": {
+      const live = stage.locator("[aria-live=polite]");
+      const button = stage.locator("button");
+      assert.equal(await live.textContent(), "Copied");
+      assert.equal(await button.textContent(), "Copied");
+      assert(await button.evaluate(el => el.hasAttribute("data-copied")));
+      traces.push(await trace("denied", () => click(1)));
+      assert.equal(await live.textContent(), "Copy failed");
+      assert.equal(await button.textContent(), "Copy failed");
+      assert(!await button.evaluate(el => el.hasAttribute("data-copied")));
+      await page.waitForFunction(() => document.querySelector("#stage [aria-live]")?.textContent === "");
+      assert.equal(await button.textContent(), "Copy example");
+      await page.evaluate(() => window.lab.binding("cancel"));
+      await button.click();
+      await settle(page);
+      assert.equal(await live.textContent(), "");
+      await page.evaluate(() => window.lab.binding("icon"));
+      await button.click();
+      await settle(page);
+      assert.equal(await live.textContent(), "Copied");
+      assert.equal(await button.getAttribute("aria-label"), "Copy value");
+      assert.equal(await button.textContent(), "");
+      break;
+    }
+    case "progress": {
+      const bar = stage.getByRole("progressbar");
+      assert.equal(await bar.getAttribute("aria-valuenow"), "75");
+      traces.push(await trace("reverse", () => click(1)));
+      assert.equal(await bar.getAttribute("aria-valuenow"), "25");
+      const transform = () => stage.locator(".meter-fill").evaluate(el => (el as HTMLElement).style.transform);
+      for (const mode of ["plain", "empty", "signal"]) {
+        await page.evaluate(mode => window.lab.binding(mode), mode);
+        await settle(page);
+        assert.equal(await transform(), mode === "plain" ? "translateX(-75%)" : mode === "empty" ? "translateX(-100%)" : "translateX(-50%)");
+        if (mode === "plain") continue;
+        await stage.locator("button").click();
+        await settle(page);
+        assert.equal(await bar.getAttribute("aria-valuenow"), "30");
+        assert.equal(await transform(), "translateX(-25%)");
+      }
+      break;
+    }
     case "slider":
       assert.equal(await stage.locator("input").inputValue(), "26");
       traces.push(await trace("home", () => key("Home")));

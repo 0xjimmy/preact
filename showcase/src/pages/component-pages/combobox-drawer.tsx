@@ -1,4 +1,4 @@
-import { useSignal } from "@preact/signals";
+import { useComputed, useSignal } from "@preact/signals";
 import type { ComponentChildren, JSX } from "preact";
 import { useId } from "preact/hooks";
 import {
@@ -45,17 +45,19 @@ function LabelledCombobox({ invalid = false }: { invalid?: boolean } = {}) {
 
 function GoalDrawer() {
   const goal = useSignal(350);
+  const minimum = useComputed(() => goal.value <= 200);
+  const maximum = useComputed(() => goal.value >= 500);
   return <Drawer swipeDirection="right">
     <DrawerTrigger variant="outline">Open Drawer</DrawerTrigger>
     <DrawerContent class="max-w-sm">
       <DrawerHeader><DrawerTitle>Move Goal</DrawerTitle><DrawerDescription>Set your daily activity goal.</DrawerDescription></DrawerHeader>
       <div class="flex flex-col items-center gap-3 p-4">
         <div class="flex w-full items-center gap-4">
-          <Button variant="outline" size="icon" class="rounded-full" aria-label="Decrease goal" disabled={goal.value <= 200} onClick={() => { goal.value -= 10; }}>−</Button>
-          <div class="min-w-0 flex-1 text-center"><output class="text-5xl font-bold tabular-nums">{goal.value}</output><p class="text-xs tracking-wide text-muted-foreground uppercase">Calories per day</p></div>
-          <Button variant="outline" size="icon" class="rounded-full" aria-label="Increase goal" disabled={goal.value >= 500} onClick={() => { goal.value += 10; }}>+</Button>
+          <Button variant="outline" size="icon" class="rounded-full" aria-label="Decrease goal" disabled={minimum} onClick={() => { goal.value -= 10; }}>−</Button>
+          <div class="min-w-0 flex-1 text-center"><output class="text-5xl font-bold tabular-nums">{goal}</output><p class="text-xs tracking-wide text-muted-foreground uppercase">Calories per day</p></div>
+          <Button variant="outline" size="icon" class="rounded-full" aria-label="Increase goal" disabled={maximum} onClick={() => { goal.value += 10; }}>+</Button>
         </div>
-        <Progress value={goal.value} max={500} aria-label="Daily activity goal" />
+        <Progress value={goal} max={500} aria-label="Daily activity goal" />
       </div>
       <DrawerFooter><DrawerClose variant="default">Submit</DrawerClose><DrawerClose>Cancel</DrawerClose></DrawerFooter>
     </DrawerContent>
