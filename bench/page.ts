@@ -19,6 +19,7 @@ try {
     await new Promise((resolve) => setTimeout(resolve, 1000));
     const nav = performance.getEntriesByType("navigation")[0] as PerformanceNavigationTiming;
     const resources = performance.getEntriesByType("resource") as PerformanceResourceTiming[];
+    const scripts = resources.filter((entry) => /\.m?js$/.test(new URL(entry.name).pathname));
     function buffered(type: string) {
       const observer = new PerformanceObserver(() => {});
       observer.observe({ type, buffered: true });
@@ -54,6 +55,8 @@ try {
       longTaskMs: tasks.reduce((n, t) => n + t.duration, 0),
       requests: resources.length + 1,
       transferBytes: resources.reduce((n, r) => n + r.transferSize, nav.transferSize),
+      scriptRequests: scripts.length,
+      scriptTransferBytes: scripts.reduce((n, r) => n + r.transferSize, 0),
     };
   });
   const after = await metrics(view);

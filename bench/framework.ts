@@ -510,6 +510,28 @@ async function layout() {
             await settle(view);
             await dragDivider();
           }
+          if (width === 1280) {
+            await until("preview form", () => !!document.querySelector("iframe")?.contentDocument?.querySelector("form"));
+            await evaluate(view, () => document.querySelector<HTMLElement>('[data-slot="resizable-handle"]')!.focus());
+            await view.press("Home");
+            await settle(view);
+            assert.ok(
+              await evaluate(view, () => {
+                const root = document.querySelector("iframe")!.contentDocument!.documentElement;
+                return root.scrollWidth <= root.clientWidth + 1;
+              }),
+              "the form shrinks with the preview",
+            );
+            await view.press("End");
+            await settle(view);
+            assert.ok(
+              await evaluate(view, () => {
+                const list = document.querySelector<HTMLElement>('[data-endpoint] [role="tablist"]')!;
+                return list.scrollWidth <= list.clientWidth + 1;
+              }),
+              "all four tools fit at the narrowest panel width",
+            );
+          }
           for (const label of ["Signals", "Source", "Config", "Network"]) {
             await choose(label);
             if (label === "Network") await until("inspector ready", () => !!document.querySelector('[aria-label="Preview requests"]'));

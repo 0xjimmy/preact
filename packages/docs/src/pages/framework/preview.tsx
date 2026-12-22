@@ -23,7 +23,7 @@ function Tools({ title, path, preview, unavailable }: { title: string; path: Sig
   );
   return (
     <Tabs value={tab} onValueChange={(name) => (choice.value = name)} class="h-full min-w-0 gap-0">
-      <TabsList variant="line" aria-label={title} class="h-11 w-full shrink-0 justify-start gap-4 overflow-x-auto border-b px-3">
+      <TabsList variant="line" aria-label={title} class="h-11 w-full shrink-0 justify-start gap-3 overflow-x-auto border-b px-2">
         {tabs.map((label) => (
           <TabsTrigger key={label} value={label} disabled={unavailable && (label === "Network" || label === "Signals")} class="h-full flex-none rounded-none px-0 text-xs">
             {label}

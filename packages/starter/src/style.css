@@ -30,6 +30,9 @@ form {
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+form > label {
+  min-inline-size: 0;
+}
 output {
   font-variant-numeric: tabular-nums;
   margin-inline-start: 0.25em;

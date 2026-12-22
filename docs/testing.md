@@ -77,7 +77,7 @@ bun bench --page /docs/components/tabs --cdp http://127.0.0.1:9222
 
 The default route is `/docs/components/accordion`. The runner builds the showcase, serves it on loopback and measures one uncached navigation at 1024 × 720 with light mode and normal motion. It waits for fonts and one additional second. The inspector links to [the latest page report](http://localhost:5173/bench/results/page.json). The report is separate from fixture results.
 
-- Paint times, CLS and long tasks cover the observation window. Missing paint entries return null. Resource timings include the document. Transfer bytes reflect the local server.
+- Paint times, CLS and long tasks cover the observation window. Missing paint entries return null. Resource timings include the document. Transfer bytes reflect the local server. The script totals cover requests for `.js` and `.mjs` files in the top document. They exclude inline code and resources inside frames.
 - CDP reports task, script, layout and style time, JS heap bytes, DOM nodes and event listeners. Unnamed controls fail the run. Use the interaction bench for keyboard and input latency checks.
 - Use `--save` on an accepted page and `--compare` on the same route and browser mode. Deltas are current minus saved values. Times and memory vary, so review them over several runs.
 
