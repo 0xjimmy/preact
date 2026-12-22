@@ -22,7 +22,7 @@
     "prepare:docs": "bun run --cwd packages/docs prepare:site",
     "preview": "bun run --cwd packages/docs preview",
     "build:cf": "bun run registry && bun run --cwd packages/docs build:cf",
-    "test:framework": "bun run build && bun bench/framework.ts",
+    "test:framework": "bun run build && bun bench/framework.ts && bun bench/theme.ts",
     "build:static": "bun run registry && bun run --cwd packages/docs build:static"
   },
   "devDependencies": {

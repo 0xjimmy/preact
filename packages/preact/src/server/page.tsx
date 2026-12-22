@@ -19,9 +19,9 @@ export function Head({ title = "", head, styles, script, nonce }: DocumentOption
   return (
     <head>
       <meta charset="utf-8" />
+      {head}
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{title}</title>
-      {head}
       {styles?.map((href) => (
         <link key={href} rel="stylesheet" href={href} />
       ))}

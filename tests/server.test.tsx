@@ -2,10 +2,22 @@ import { describe, expect, test } from "bun:test";
 import { Hono } from "hono";
 import { hc, type InferResponseType } from "hono/client";
 import { validator } from "hono/validator";
+import { ThemeScript } from "@0xjimmy/preact/ui";
 import { html, page, staticRoute } from "@0xjimmy/preact/server";
 import { getPrerender } from "../packages/preact/src/server/plan";
 
 describe("native Hono rendering", () => {
+  test("the optional theme script runs directly after the charset and supports the request nonce", async () => {
+    const app = new Hono().get(
+      "/",
+      page({ head: <ThemeScript nonce="one" />, title: "Home", nonce: "one", styles: ["/base.css"], script: "/home.js" }, () => <main />),
+    );
+    const body = await (await app.request("/")).text();
+    expect(body).toStartWith('<!doctype html><html lang="en"><head><meta charset="utf-8"/><script data-theme-init nonce="one">');
+    expect(body.indexOf("</script>")).toBeLessThan(body.indexOf('rel="stylesheet"'));
+    expect(body.match(/<script /g)).toHaveLength(2);
+  });
+
   test("uses the current Hono context, status, metadata and CSP", async () => {
     const app = new Hono<{ Variables: { user: string } }>()
       .use(async (c, next) => {

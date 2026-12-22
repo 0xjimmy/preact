@@ -1,3 +1,4 @@
+export * from "./components/theme";
 export * from "./lib/utils";
 export * from "./lib/variants";
 export * from "./lib/reactive";
@@ -50,7 +51,6 @@ export * from "./components/ui/toggle";
 export * from "./components/ui/toggle-group";
 export * from "./components/ui/tooltip";
 
-export * from "./components/theme";
 export * from "./components/theme-presets";
 
 export * from "./components/ui/button-group";

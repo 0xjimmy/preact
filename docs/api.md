@@ -63,7 +63,7 @@ A route can return a redirect or a 404 without rendering a second document.
 | ----------- | ------- | ---------------------------------------------------------------------- |
 | `title`     | Empty   | Document title                                                         |
 | `lang`      | `en`    | Document language                                                      |
-| `head`      | Empty   | Extra Preact head nodes for metadata, icons, and preload hints         |
+| `head`      | Empty   | Preact nodes directly after the character encoding declaration         |
 | `styles`    | Empty   | Stylesheet URLs                                                        |
 | `script`    | Absent  | Browser module URL. The server emits no module by default              |
 | `prerender` | `false` | `true` for one path, or an object with a parameter source and fallback |
@@ -85,6 +85,23 @@ app.get("/search", (c) => {
   );
 });
 ```
+
+## Set the theme before the first paint
+
+Use this option on pages with a theme toggle. The docs use it for all site pages.
+The browser runs the inline script before it loads the stylesheet or the application module.
+The script reads the saved mode and falls back to the system preference. The writable `theme` signal handles later changes.
+A page without `ThemeScript` and without a client entry stays script-free.
+
+```tsx
+import { ThemeScript } from "@0xjimmy/preact/ui";
+import { html } from "@0xjimmy/preact/server";
+
+app.get("/", (c) => html(c, <Home />, { head: <ThemeScript />, styles: [assets.style], script: assets.client }));
+```
+
+If you use a request nonce, supply it to both `<ThemeScript nonce={nonce} />` and the document options.
+Keep request-specific nonces out of static files.
 
 ## Islands and full hydration
 

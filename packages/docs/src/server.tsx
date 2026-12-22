@@ -1,3 +1,4 @@
+import { ThemeScript } from "@0xjimmy/preact-ui-components";
 import { Hono, type Context } from "hono";
 import { html, staticRoute } from "@0xjimmy/preact/server";
 import type { AssetMap } from "@0xjimmy/preact/build";
@@ -19,8 +20,8 @@ export default function createDocs(assets: AssetMap<typeof entries>) {
       script: assets.main,
       head: (
         <>
+          <ThemeScript />
           <meta name="description" content="Preact components, Signals and native HTML with Bun and Hono." />
-          <meta name="theme-color" content="#ffffff" />
           <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
           <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
         </>
