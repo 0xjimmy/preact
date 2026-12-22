@@ -2,6 +2,7 @@ import { useComputed, useSignal, useSignalEffect, type ReadonlySignal } from "@p
 import type { ComponentChildren, JSX } from "preact";
 import { useId, useRef } from "preact/hooks";
 import { Check, ChevronDown, X } from "../../lib/icons";
+import { useAnchoredLayer } from "../../lib/anchored-layer";
 import { read } from "../../lib/reactive";
 import { cn } from "../../lib/utils";
 import { Button } from "./button";
@@ -115,24 +116,9 @@ export function Combobox<T>(props: ComboboxProps<T>) {
     }
   };
 
+  useAnchoredLayer(layer, () => root.current, open.value, { side: "bottom", align: "start", offset: 6, matchWidth: true });
   useSignalEffect(() => {
-    const panel = layer.current;
-    if (panel === null) return;
-    if (!open.value) {
-      if (panel.matches(":popover-open")) panel.hidePopover();
-      return;
-    }
-    const position = () => {
-      if (root.current === null) return;
-      const bounds = root.current.getBoundingClientRect();
-      const panelBounds = panel.getBoundingClientRect();
-      const above = bounds.bottom + panelBounds.height + 6 > window.innerHeight && bounds.top > panelBounds.height + 6;
-      panel.style.width = `${bounds.width}px`;
-      panel.style.top = `${above ? bounds.top - panelBounds.height - 6 : bounds.bottom + 6}px`;
-      panel.style.left = `${Math.max(4, Math.min(bounds.left, window.innerWidth - bounds.width - 4))}px`;
-    };
-    if (!panel.matches(":popover-open")) panel.showPopover();
-    position();
+    if (!open.value) return;
     if (focusOnOpen.current) {
       focusOnOpen.current = false;
       findInput()?.focus();
@@ -142,16 +128,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
       close();
     };
     document.addEventListener("pointerdown", outside);
-    window.addEventListener("resize", position);
-    window.addEventListener("scroll", position, true);
-    const measure = new ResizeObserver(position);
-    measure.observe(panel);
-    return () => {
-      document.removeEventListener("pointerdown", outside);
-      window.removeEventListener("resize", position);
-      window.removeEventListener("scroll", position, true);
-      measure.disconnect();
-    };
+    return () => document.removeEventListener("pointerdown", outside);
   });
 
   const onKeyDown = (event: JSX.TargetedKeyboardEvent<HTMLInputElement>) => {
@@ -221,7 +198,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
         onKeyDown={(event) => { if (event.key === "ArrowDown") { event.preventDefault(); show(true); } }}>
         {pickedItems.length === 0 ? placeholder : pickedItems.map(itemToString).join(", ")}<ChevronDown aria-hidden="true" />
       </Button> : renderInput()}
-      <div ref={layer} popover="manual" data-slot="combobox-content" class="fixed m-0 max-h-[min(22rem,75dvh)] min-w-28 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-md">
+      <div ref={layer} popover="manual" data-anchored-layer="" inert={!open.value} data-slot="combobox-content" class="fixed inset-auto m-0 max-h-[min(22rem,75dvh)] min-w-28 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-md">
         {popup && renderInput()}
         <div id={listId} role="listbox" aria-label={placeholder} aria-multiselectable={props.multiple || undefined}
           data-slot="combobox-list" class="max-h-[min(17rem,55dvh)] overflow-y-auto overscroll-contain">

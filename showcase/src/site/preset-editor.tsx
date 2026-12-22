@@ -35,7 +35,7 @@ export function PresetEditor({ title, settings, preview, code }: {
   code?: ComponentChildren;
 }) {
   return <div data-slot="designer" class={cn(
-    "grid min-h-[calc(100dvh-3.5rem)] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(22rem,1fr)_auto] gap-4 bg-muted/15 p-4 pt-1.5 sm:min-h-[calc(100dvh-4rem)] md:h-[calc(100dvh-4rem)] md:grid-cols-[12rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-6 md:p-6 md:pt-1.5 2xl:grid-cols-[14rem_minmax(0,1fr)]",
+    "grid h-[calc(100dvh-3.5rem)] min-h-[32rem] grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)_auto] gap-4 bg-background p-4 pt-1.5 sm:h-[calc(100dvh-4rem)] md:grid-cols-[12rem_minmax(0,1fr)] md:grid-rows-[minmax(0,1fr)] md:gap-6 md:p-6 md:pt-1.5 2xl:grid-cols-[14rem_minmax(0,1fr)]",
     code && "xl:grid-cols-[12rem_minmax(0,1fr)_22rem] 2xl:grid-cols-[14rem_minmax(0,1fr)_26rem]",
   )}>
     <h1 class="sr-only">{title}</h1>
@@ -52,11 +52,11 @@ export function PresetSettings({ label, menu, children, actions }: {
   actions: ComponentChildren;
 }) {
   return <Card role="complementary" aria-label={label} data-slot="preset-settings" class="order-last min-h-0 min-w-0 gap-0 rounded-2xl border-0 py-0 shadow-none ring-1 ring-border md:order-none md:max-h-full md:self-start">
-    <CardHeader class="hidden border-b p-3 md:block">{menu}</CardHeader>
-    <CardContent class="min-h-0 overflow-auto p-3 [scrollbar-width:thin]">
+    <CardHeader class="hidden border-b px-3 py-3 md:block">{menu}</CardHeader>
+    <CardContent class="min-h-0 overflow-auto px-3 py-3 [scrollbar-width:thin]">
       <div class="flex gap-2.5 md:flex-col md:gap-3">{children}</div>
     </CardContent>
-    <CardFooter class="flex-wrap gap-2 border-t p-3 md:flex-col md:items-stretch">{actions}</CardFooter>
+    <CardFooter class="flex-wrap gap-2 border-t px-3 py-3 md:flex-col md:items-stretch">{actions}</CardFooter>
   </Card>;
 }
 
@@ -70,5 +70,5 @@ export function PresetEditorMenu({ children }: { children: ComponentChildren }) 
 }
 
 export const presetPreviewClass = "relative flex min-h-0 min-w-0 flex-col overflow-hidden rounded-2xl bg-background ring-1 ring-border";
-export const presetToolbarClass = "absolute inset-x-0 bottom-3 flex justify-center gap-1.5 px-2";
+export const presetToolbarClass = "pointer-events-none absolute inset-x-0 bottom-3 flex justify-center gap-1.5 px-2 [&>*]:pointer-events-auto";
 export const presetToolbarGroupClass = "flex items-center gap-1 rounded-xl bg-card/95 p-1 shadow-xl backdrop-blur";

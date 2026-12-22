@@ -127,14 +127,13 @@ export type DropdownMenuContentProps = JSX.IntrinsicElements["div"] & {
 
 export function DropdownMenuContent(props: DropdownMenuContentProps) {
   const { open, trigger } = useMenu();
-  if (!open) return null;
-  return <AnchoredMenuPanel {...props} trigger={trigger} />;
+  return <AnchoredMenuPanel {...props} active={open} trigger={trigger} />;
 }
 
-export function AnchoredMenuPanel({ sideOffset = 4, align = "start", trigger, ...props }: DropdownMenuContentProps & { trigger: { current: HTMLElement | null } }) {
+export function AnchoredMenuPanel({ sideOffset = 4, align = "start", trigger, active, ...props }: DropdownMenuContentProps & { active: boolean; trigger: { current: HTMLElement | null } }) {
   const panel = useRef<HTMLDivElement>(null);
-  useAnchoredLayer(panel, () => trigger.current, true, { side: "bottom", align, offset: sideOffset });
-  return <MenuPanel {...props} panelRef={panel} />;
+  useAnchoredLayer(panel, () => trigger.current, active, { side: "bottom", align, offset: sideOffset });
+  return <MenuPanel {...props} inert={!active} panelRef={panel} />;
 }
 
 export function MenuPanel({

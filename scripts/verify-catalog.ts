@@ -2,7 +2,12 @@ import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 
+import { cn } from "../ui/src/lib/utils";
 import registry from "../ui/registry.json" with { type: "json" };
+
+assert.equal(cn("px-6 py-6 md:px-4", "p-0"), "md:px-4 p-0");
+assert.equal(cn("px-6 py-6", "px-2 py-4"), "px-2 py-4");
+assert.equal(cn("mt-4 sm:mt-6", "-mt-2"), "sm:mt-6 -mt-2");
 
 const raw = readFileSync("docs/work-map.md", "utf8");
 const references = [...raw.matchAll(/https:\/\/ui\.shadcn\.com(\/docs\/(components|ai-elements)\/base\/([^)]+))/g)];
@@ -10,30 +15,24 @@ const items = new Map(registry.map((entry) => [entry.name, entry]));
 assert.equal(items.size, registry.length, "Registry item names must be unique.");
 
 for (const { name, file } of registry) {
-  const base = `showcase/dist/r/${name}`;
-  const files: Record<string, string> = JSON.parse(readFileSync(base + ".json", "utf8"));
-  const archive = await new Bun.Archive(Bun.file(base + ".tar.gz")).files();
-  assert.ok(archive.has(file), `Missing entry for ${name}`);
-  assert.equal(archive.size, Object.keys(files).length);
+  const files: Record<string, string> = JSON.parse(readFileSync(`showcase/dist/r/${name}.json`, "utf8"));
+  assert.equal(Object.keys(files)[0], file, `Missing entry for ${name}`);
   for (const [target, content] of Object.entries(files)) {
-    assert.equal(await archive.get(target)?.text(), content, `Download mismatch: ${name}/${target}`);
     assert.equal(content, readFileSync(path.join("ui/src", target), "utf8"), `Stale file: ${target}`);
   }
 }
 
 const routes = [
-  "/", "/blocks", "/blocks/sidebar", "/blocks/login", "/blocks/signup", "/create", "/typeset", "/docs", "/docs/installation", "/docs/installation/vite", "/docs/cli",
-  "/docs/theming", "/docs/types", "/docs/typeset", "/docs/dark-mode", "/docs/rtl",
-  "/docs/directory", "/docs/components-json", "/docs/package-imports", "/docs/monorepo", "/docs/javascript",
-  "/docs/registry", "/docs/changelog", "/docs/skills", "/docs/components", "/docs/ai-elements", "/docs/utils/scroll-fade", "/docs/utils/shimmer",
-  "/docs/components/base/docs-controls", "/docs/components/base/navigation-bar", "/docs/components/base/portfolio-preview", "/docs/components/base/device-pairing", "/docs/components/base/preset-control", "/docs/components/base/block-preview", "/docs/components/base/preset-picker",
+  "/", "/blocks", "/blocks/all", "/blocks/sidebar", "/blocks/login", "/blocks/signup", "/create", "/typeset", "/docs", "/docs/installation",
+  "/docs/theming", "/docs/types", "/typeset/docs", "/docs/components", "/docs/ai-elements", "/docs/utils/scroll-fade", "/docs/utils/shimmer",
+  "/docs/components/catalog", "/docs/components/docs-controls", "/docs/components/navigation-bar", "/docs/components/portfolio-preview", "/docs/components/device-pairing", "/docs/components/preset-control", "/docs/components/block-preview", "/docs/components/preset-picker",
   "/preview/base/preview", "/preview/base/preview-02", "/preview/base/accordion-example",
   ...["docs", "chat", "article", "changelog", "notes"].map((name) => `/preview/typeset/${name}`),
-  "/docs/components/base/copy-button",
-  "/docs/components/base/power-usage",
-  "/docs/components/base/theme-swatches",
-  "/docs/components/base/icon-preview-grid",
-  "/docs/components/base/environment-variables",
+  "/docs/components/copy-button",
+  "/docs/components/power-usage",
+  "/docs/components/theme-swatches",
+  "/docs/components/icon-preview-grid",
+  "/docs/components/environment-variables",
   ...registry.filter(({ name }) => /^(dashboard|sidebar|login|signup)-\d\d$/.test(name)).map(({ name }) => `/view/new-york-v4/${name}`),
 ];
 const incomplete = [];
@@ -42,15 +41,43 @@ for (const [, route, family, slug] of references) {
   assert.ok(route && slug);
   const id = family === "ai-elements" ? `ai-${slug}` : slug;
   if (!items.has(id)) incomplete.push(`Missing installer item ${id}`);
-  routes.push(route);
+  routes.push(`/docs/${family}/${slug}`);
 }
-for (const route of routes) {
+const pages = new Set(routes);
+for (const file of new Bun.Glob("**/index.html").scanSync({ cwd: "showcase/dist" })) {
+  const route = "/" + path.dirname(file);
+  if (file !== "index.html") pages.add(route);
+}
+for (const route of pages) {
   const file = path.join("showcase/dist", route, "index.html");
   if (!existsSync(file)) {
     incomplete.push(`Missing prerendered route ${route}`);
     continue;
   }
   const html = readFileSync(file, "utf8");
+  if (/\.tar\.gz|Download files|Download theme files/.test(html)) incomplete.push(`Archive link on ${route}`);
+  const detail = route.match(/^\/docs\/(components|ai-elements|utils)\/([^/]+)$/);
+  if (detail) {
+    const slug = detail[1] === "ai-elements" ? `ai-${detail[2]}` : detail[2];
+    if (!slug || !items.has(slug)) incomplete.push(`Missing installer entry for ${route}`);
+    if (!html.includes(">CLI</button>") || !html.includes(">Manual</button>")) incomplete.push(`Missing installation tabs on ${route}`);
+    for (const runner of ["bunx", "npx", "pnpx", "yarn dlx"]) {
+      if (!new RegExp(`>${runner} [^ <]+ add ${slug}</code>`).test(html)) incomplete.push(`Missing ${runner} command on ${route}`);
+    }
+  }
+  if (route.startsWith("/docs/")) {
+    if (route.includes("/base/")) incomplete.push(`Duplicate base route: ${route}`);
+    for (const [, href] of html.matchAll(/href="(\/docs[^"#?]*)/g)) {
+      if (href && !pages.has(href)) incomplete.push(`Broken docs link: ${route} → ${href}`);
+    }
+    if (route === "/docs/components" || route === "/docs/ai-elements") {
+      const details = [...pages].filter(page => page.startsWith(route + "/"));
+      const previews = html.match(/data-slot="catalog-preview"/g) ?? [];
+      const restarts = html.match(/aria-label="Restart [^"]+ preview"/g) ?? [];
+      if (restarts.length !== details.length) incomplete.push(`Missing restart controls on ${route}`);
+      if (previews.length !== details.length) incomplete.push(`Missing previews on ${route}`);
+    }
+  }
   const headingIds = new Set();
   for (const [, id] of html.matchAll(/<h[2-4][^>]* id="([^"]+)"/g)) {
     if (headingIds.has(id)) incomplete.push(`Duplicate heading ID #${id} on ${route}`);
@@ -64,5 +91,5 @@ if (incomplete.length > 0) {
   console.error(incomplete.join("\n"));
   process.exitCode = 1;
 } else {
-  console.log(`Verified ${routes.length} prerendered routes and ${registry.length} registry items.`);
+  console.log(`Verified ${pages.size} prerendered routes and ${registry.length} registry items.`);
 }

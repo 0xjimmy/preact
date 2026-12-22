@@ -2,7 +2,7 @@ import { useSignal } from "@preact/signals";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter,
   AlertDialogTitle, AlertDialogTrigger, ArrowLeft, ArrowRight, Badge, Button, ButtonGroup, Card, CardContent,
-  CardDescription, CardFooter, CardHeader, CardTitle, Chart, Check, Checkbox, ChevronDown, ChevronRight, ChevronUp, Copy,
+  CardDescription, CardFooter, CardHeader, CardTitle, ChartPlaceholder, Check, Checkbox, ChevronDown, ChevronRight, ChevronUp, Copy,
   Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogTitle, DialogTrigger,
   DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuLabel,
   DropdownMenuSeparator, DropdownMenuTrigger, Ellipsis, Empty, EnvironmentVariables, IconPreviewGrid, ThemeSwatches, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle,
@@ -125,17 +125,12 @@ function ControlSamples() {
   </Card>;
 }
 
-const rows = [
-  { month: "Jan", desktop: 186, mobile: 80 }, { month: "Feb", desktop: 305, mobile: 200 },
-  { month: "Mar", desktop: 237, mobile: 120 }, { month: "Apr", desktop: 73, mobile: 190 },
-  { month: "May", desktop: 209, mobile: 130 }, { month: "Jun", desktop: 214, mobile: 140 },
-];
 const totals = [["Desktop", "1,224"], ["Mobile", "860"], ["Mix Delta", "+42%"]] as const;
 function Traffic() {
   return <Card className={card}>
     <CardHeader><CardTitle class="text-lg">Traffic channels</CardTitle><CardDescription class="line-clamp-2 leading-snug">Monthly desktop and mobile traffic for the last six months—compare volume and mix across platforms and devices at a glance.</CardDescription></CardHeader>
     <CardContent class="grid gap-4">
-      <Chart data={rows} xKey="month" type="bar" height={285} class="gap-2 [&_figcaption]:justify-center" series={[{ key: "desktop", label: "Desktop" }, { key: "mobile", label: "Mobile" }]} />
+      <ChartPlaceholder class="h-52" />
       <dl class="grid grid-cols-3 divide-x divide-border/60 text-center">{totals.map(([label, value]) => <div key={label}><dt class="text-[0.65rem] text-muted-foreground uppercase">{label}</dt><dd class="text-sm font-medium tabular-nums">{value}</dd></div>)}</dl>
     </CardContent>
     <CardFooter><Button class="w-full rounded-full">View report</Button></CardFooter>

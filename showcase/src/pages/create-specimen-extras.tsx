@@ -2,7 +2,7 @@ import { useSignal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import {
   Avatar, AvatarFallback, Badge, Button, Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle,
-  Chart, Checkbox, CodeBlockCopyButton, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle, Field, FieldGroup,
+  ChartPlaceholder, Checkbox, CodeBlockCopyButton, Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyTitle, Field, FieldGroup,
   FieldLabel, Input, Kbd, NativeSelect, Plus, Skeleton, Switch, Table, TableBody, TableCell, TableHead,
   TableHeader, TableRow, Textarea, ToggleGroup, ToggleGroupItem,
 } from "@preact-shad/ui";
@@ -76,11 +76,7 @@ export function LoadingCard() {
 const browsers = [["Chrome", 30], ["Edge", 18], ["Firefox", 31], ["Safari", 21]] as const;
 export function BrowserShareCard() {
   return <SpecimenCard title="Browser Share" description="January - June 2026">
-    {/* TODO(charts): Replace with the shared donut chart and interactive legend. */}
-    <div class="flex flex-col items-center gap-3 py-4">
-      <Skeleton class="size-[122px] animate-none rounded-full" aria-hidden="true" />
-      <p class="text-xs text-muted-foreground">Donut chart preview pending</p>
-    </div>
+    <ChartPlaceholder class="mb-4 h-36" />
     <dl class="grid grid-cols-2 gap-2 text-xs">
       {browsers.map(([browser, share]) => <div key={browser} class="flex justify-between gap-2">
         <dt>{browser}</dt><dd class="tabular-nums text-muted-foreground">{share}%</dd>
@@ -129,21 +125,18 @@ export function AppointmentCard() {
   return <SpecimenCard title="Book Appointment" description="Dr. Sarah Chen · Cardiology" action={<Button class="w-full rounded-full">Book Appointment</Button>}>
     <div class="grid gap-3 text-sm">
       <p>Available on March 18, 2026</p>
-      <ToggleGroup type="single" defaultValue="9:00 AM" aria-label="Appointment time">{["9:00 AM", "10:30 AM", "11:00 AM", "1:30 PM"].map((time) => <ToggleGroupItem value={time} key={time} class="rounded-full">{time}</ToggleGroupItem>)}</ToggleGroup>
+      <ToggleGroup class="grid w-full grid-cols-2" spacing={2} type="single" defaultValue="9:00 AM" aria-label="Appointment time">{["9:00 AM", "10:30 AM", "11:00 AM", "1:30 PM"].map((time) => <ToggleGroupItem value={time} key={time} class="rounded-full">{time}</ToggleGroupItem>)}</ToggleGroup>
       <p class="grid gap-1 rounded-2xl border p-4">New patient?<span class="text-muted-foreground">Please arrive 15 minutes early.</span></p>
     </div>
   </SpecimenCard>;
 }
-const sleepHours = [62, 62, 103, 103, 125, 82, 124];
 function SleepCard() {
   return <SpecimenCard title="Sleep Report" description="Last night · 7h 24m">
-    <div aria-hidden="true" class="flex h-36 items-end justify-around pb-4">{sleepHours.map((height, index) => <span class="w-4 rounded-t-xs bg-[linear-gradient(to_top,var(--chart-1)_55%,var(--chart-2)_55%_85%,var(--chart-3)_85%)]" key={index} style={{ height }} />)}</div>
+    <ChartPlaceholder class="mb-4 h-36" />
     <dl class="grid grid-cols-3 text-center text-sm">{[["Deep", "2h 10m"], ["Light", "3h 48m"], ["REM", "1h 26m"]].map(([label, value]) => <div key={label}><dt class="text-muted-foreground">{label}</dt><dd>{value}</dd></div>)}</dl>
     <Badge class="mt-6" variant="outline">Good</Badge>
   </SpecimenCard>;
 }
-const daily = ["M", "T", "W", "T", "F", "S", "S"].map((day, index) => ({ day, load: [44, 66, 40, 85, 61, 73, 53][index] ?? 0 }));
-const visitCounts = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"].map((month, index) => ({ month, desktop: [110, 158, 145, 210, 258, 252][index] ?? 0, mobile: [55, 89, 111, 99, 132, 131][index] ?? 0 }));
 
 export function AdditionalSamples() {
   return <>
@@ -156,17 +149,16 @@ export function AdditionalSamples() {
       <SpecimenCard title="Profile" description="Manage your profile information."><FieldGroup><Field><FieldLabel>Name<Input class="mt-1" placeholder="Your name" /></FieldLabel></Field><Field><FieldLabel>Bio<Textarea class="mt-1" /></FieldLabel></Field></FieldGroup></SpecimenCard>
     </div>
     <div class={createColumnClass}>
-      <SpecimenCard title="Weekly Fitness Summary" description="Calories and workout load by day" action={<Button variant="outline">View details</Button>}><Chart data={daily} xKey="day" type="bar" series={[{ key: "load", label: "Workout load" }]} /></SpecimenCard>
+      <SpecimenCard title="Weekly Fitness Summary" description="Calories and workout load by day" action={<Button variant="outline">View details</Button>}><ChartPlaceholder /></SpecimenCard>
       <SpecimenCard title="File Upload" description="Drag and drop or browse"><Field><FieldLabel>Upload files<Input class="mt-1" type="file" accept="image/png,image/jpeg,application/pdf" /></FieldLabel><p class="text-xs text-muted-foreground">PNG, JPG, PDF up to 10MB</p></Field></SpecimenCard>
-      <SpecimenCard title="Analytics" description="418.2K Visitors · +10%" action={<Button variant="outline">View Analytics</Button>}><Chart data={visitCounts} xKey="month" type="area" series={[{ key: "desktop", label: "Visitors" }]} /></SpecimenCard>
+      <SpecimenCard title="Analytics" description="418.2K Visitors · +10%" action={<Button variant="outline">View Analytics</Button>}><ChartPlaceholder /></SpecimenCard>
       <SpecimenCard title="5 days remaining in cycle"><dl class="grid grid-cols-[1fr_auto] gap-2 text-sm"><dt>Edge Requests</dt><dd>$1.83K</dd><dt>Fast Data Transfer</dt><dd>$952.51</dd><dt>Monitoring data points</dt><dd>$901.20</dd></dl></SpecimenCard>
       <SpecimenCard title="Shortcuts"><dl class="grid grid-cols-[1fr_auto] gap-2 text-sm">{[["Search", "⌘K"], ["Quick Actions", "⌘J"], ["New File", "⌘N"], ["Save", "⌘S"], ["Toggle Sidebar", "⌘B"]].map(([label, key]) => <div class="contents" key={label}><dt>{label}</dt><dd><Kbd>{key}</Kbd></dd></div>)}</dl></SpecimenCard>
     </div>
     <div class={createColumnClass}>
       <SpecimenCard title="Get alerted for anomalies" description="Automatically monitor your projects for anomalies and get notified." action={<Button variant="outline">Upgrade to Observability Plus</Button>} />
-      <SpecimenCard title="Live Audio Waveform" description="Microphone input visualization" action={<Button variant="outline" disabled>Start Listening</Button>}>{/* TODO(charts): Render a shared waveform from sample data. Do not request the microphone in this preview. */}
-        <Skeleton aria-hidden="true" class="mb-2 h-12 animate-none" /><p class="text-sm text-muted-foreground">Waveform preview pending</p></SpecimenCard>
-      <SpecimenCard title="Visitors" description="Last 6 months · +2% vs last month"><Chart data={visitCounts} xKey="month" type="line" series={[{ key: "desktop", label: "Desktop" }, { key: "mobile", label: "Mobile" }]} /></SpecimenCard>
+      <SpecimenCard title="Live Audio Waveform" description="Microphone input visualization" action={<Button variant="outline" disabled>Start Listening</Button>}><ChartPlaceholder class="h-16" /></SpecimenCard>
+      <SpecimenCard title="Visitors" description="Last 6 months · +2% vs last month"><ChartPlaceholder /></SpecimenCard>
       <SpecimenCard title="Contributions & Activity" description="Manage your contributions and activity visibility."><Field><FieldLabel class="flex justify-between">Make profile private<Switch /></FieldLabel></Field></SpecimenCard>
       <SpecimenCard title="404 - Not Found" description="The page you’re looking for doesn’t exist. Try searching for what you need below." action={<Button asChild><a href="/">Go to home</a></Button>}><Input aria-label="Search" placeholder="Search…" /></SpecimenCard>
     </div>

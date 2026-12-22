@@ -9,7 +9,7 @@ import { ComponentPageLayout } from "../component-page-layout";
 export function SidebarExample({ dir = "ltr", initialOpen = true }: { dir?: "ltr" | "rtl"; initialOpen?: boolean }) {
   const current = useSignal("Overview");
   return <SidebarProvider class="min-h-64 w-full overflow-hidden rounded-xl border" defaultOpen={initialOpen} dir={dir}>
-    <Sidebar>
+    <Sidebar class="max-w-[55%]">
       <SidebarHeader><strong>Workspace</strong></SidebarHeader>
       <SidebarContent aria-label="Workspace sections">
         <SidebarGroup aria-label="Projects">

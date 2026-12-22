@@ -10,6 +10,10 @@ html {
   scroll-behavior: smooth;
 }
 
+html:has(#blocks) {
+  scroll-behavior: auto;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
@@ -28,8 +32,9 @@ body {
 }
 
 @layer components {
-  .component-doc :where([data-doc-heading] + *) {
-    margin-block-start: 0.9375rem;
+  .component-doc :where([data-doc-heading] + *),
+  .component-doc > article > :where(p, [data-slot="code-block"]) + :where(p, [data-slot="code-block"]) {
+    @apply mt-4;
   }
 }
 

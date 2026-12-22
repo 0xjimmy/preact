@@ -108,11 +108,15 @@ export function ContextMenuContent({
   const menu = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const panel = menu.current;
-    if (!point || !panel) return;
+    if (!panel) return;
+    if (!point) {
+      if (panel.matches(":popover-open")) panel.hidePopover();
+      return;
+    }
     if (!panel.matches(":popover-open")) panel.showPopover();
     const position = () => {
       const { clientWidth, clientHeight } = document.documentElement;
-      const { width, height } = panel.getBoundingClientRect();
+      const { offsetWidth: width, offsetHeight: height } = panel;
       const rtl = trigger.current && getComputedStyle(trigger.current).direction === "rtl";
       const chosen = side ?? (rtl ? "left" : "right");
       const horizontal = chosen === "left" || chosen === "right";
@@ -134,10 +138,9 @@ export function ContextMenuContent({
     observer.observe(panel);
     return () => { observer.disconnect(); window.removeEventListener("resize", position); };
   }, [point, side, sideOffset, align, trigger]);
-  if (!point) return null;
   return (
     <MenuPanel
-      {...props} panelRef={menu} data-slot="context-menu-content" sideOffset={0}
+      {...props} inert={!point} panelRef={menu} data-slot="context-menu-content" sideOffset={0}
       className={cn("w-52", classAttribute, className)}
     />
   );

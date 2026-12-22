@@ -1,5 +1,5 @@
-import { Button, CodeBlock, DocsArticle, DocsPageActions, DocsTableOfContents, InstallationTabs, Preview, Step, Steps } from "@preact-shad/ui";
-import { SectionHeading } from "../../site/page";
+import { Button, DocsArticle, DocsPageActions, DocsTableOfContents, Preview, Step, Steps } from "@preact-shad/ui";
+import { Installation, SectionHeading } from "../../site/page";
 import type { ComponentDoc } from "../../docs/registry";
 import { ComponentPageLayout } from "../component-page-layout";
 
@@ -19,7 +19,7 @@ export function DocsControlsPage() {
       <Steps><Step>Prepare the project.</Step><Step>Add a component.</Step></Steps>
     </Preview>
     <SectionHeading id="installation-tabs">Installation Tabs</SectionHeading>
-    <InstallationTabs slug="button"><Steps><Step><CodeBlock code='import { Button } from "@/components/ui/button";' /></Step></Steps></InstallationTabs>
+    <Installation slug="button" />
     <SectionHeading id="article-layout">Article Layout</SectionHeading>
     <Preview code={'<DocsArticle outline={<DocsTableOfContents items={sections} />}>…</DocsArticle>'}>
       <DocsArticle className="max-w-sm grid-cols-1! p-0"><p>Use an article for the main text. Put section links in the optional outline.</p></DocsArticle>

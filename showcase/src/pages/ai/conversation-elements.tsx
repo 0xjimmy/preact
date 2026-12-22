@@ -101,12 +101,14 @@ function MessageExamples() {
 
 export const conversationAiDocs: readonly AiDoc[] = [
   { slug: "chat", title: "Chat", description: "Compose a scrollable conversation with a prompt.", preview: ChatDemo,
+    mini: () => <AiChat messages={initial} scrollerClassName="h-48" />,
     code: 'import { AiChat } from "@/components/ai/chat";\n\n<AiChat messages={messages} composer={<PromptInput onSend={handleSend} />} />' },
   { slug: "prompt-input", title: "Prompt Input", description: "Send text and local files with model and effort options.", preview: () => <PromptDemo />, examples: PromptExamples,
     code: 'import { PromptInput } from "@/components/ai/prompt-input";\n\n<PromptInput onSend={handleSend} models={models} efforts={["Low", "High"]} />' },
   { slug: "model-selector", title: "Model Selector", description: "Choose from a typed list of caller-supplied models.", preview: ModelDemo,
     code: 'import { ModelSelector } from "@/components/ai/model-selector";\n\n<ModelSelector models={models} name="model" />' },
-  { slug: "message", title: "Message", description: "Render message content and optional actions.", preview: MessageDemo, examples: MessageExamples,
+  { slug: "message", title: "Message", description: "Render message content and optional actions.", preview: MessageDemo,
+    mini: () => <AiMessage role="assistant">You can now select a range of dates.</AiMessage>, examples: MessageExamples,
     code: 'import { AiMessage } from "@/components/ai/message";\n\n<AiMessage role="assistant">Your answer</AiMessage>' },
   { slug: "checkpoint", title: "Checkpoint", description: "Offer an action to restore a previous step in a conversation.", preview: CheckpointDemo,
     code: 'import { Checkpoint } from "@/components/ai/checkpoint";\n\n<Checkpoint onRestore={restore}>Restore checkpoint</Checkpoint>' },

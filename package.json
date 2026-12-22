@@ -8,6 +8,7 @@
     "dev": "bun run registry && bun --bun run --cwd showcase dev",
     "build": "bun run registry && bun --bun run --cwd showcase build",
     "registry": "bun scripts/registry.ts",
+    "build:cli": "bun scripts/registry.ts --cli && bun build scripts/add.ts --target=node --outfile dist/cli/add.js && cp scripts/installer.json dist/cli/package.json && cp LICENSE dist/cli/",
     "typecheck": "bun --bun run tsc --noEmit",
     "check": "bun run typecheck && bun run build && bun scripts/verify-catalog.ts && bun scripts/audit-composition.ts"
   },

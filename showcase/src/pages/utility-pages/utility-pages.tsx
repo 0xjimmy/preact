@@ -1,10 +1,8 @@
 import type { ComponentChildren } from "preact";
 import { CodeBlock } from "@preact-shad/ui";
-import scrollFadeSource from "@preact-shad/ui/styles/scroll-fade.css?raw";
-import shimmerSource from "@preact-shad/ui/styles/shimmer.css?raw";
 import { MarkerShimmerPreview, markerShimmerCode } from "./shimmer-preview";
 import { ArticlePage } from "../../site/article";
-import { InstallationTabs, Preview, Prose, SectionHeading } from "../../site/page";
+import { Installation, Preview, Prose, SectionHeading } from "../../site/page";
 
 const tags = [
   "Design", "Engineering", "Marketing", "Product", "Research", "Sales",
@@ -70,10 +68,7 @@ function UtilityDocs({
         <Preview code={code}>{preview}</Preview>
         <Prose>
           <SectionHeading id="installation">Installation</SectionHeading>
-          <InstallationTabs slug={slug}>
-            <p>Copy the stylesheet to your project.</p>
-            <CodeBlock code={slug === "scroll-fade" ? scrollFadeSource : shimmerSource} label={`${slug}.css`} lineNumbers collapsible collapsedHeight={216} />
-          </InstallationTabs>
+          <Installation slug={slug} />
           <p>The base theme already imports this utility. For standalone use, add this import to src/index.css.</p>
           <CodeBlock code={`@import "./styles/${slug}.css";`} variant="muted" />
           {children}

@@ -87,6 +87,7 @@ export const diagnosticAiDocs = [
   {
     slug: "stack-trace", title: "Stack Trace",
     description: "Displays an error, its application frames, and optional framework frames.", code: stackCode, preview: StackTraceReplay,
+    mini: () => <Trace><StackTrace stack={basicStack} /></Trace>,
     examples: () => <>
       <Preview className="mt-3" code={'<StackTrace stack={failureText} groupInternal={false} />'}><Trace class="max-w-sm"><StackTrace stack={basicStack} groupInternal={false} /></Trace></Preview>
       <SectionHeading id="frame-links">Frame Links</SectionHeading>
@@ -103,6 +104,7 @@ export const diagnosticAiDocs = [
   {
     slug: "test-results", title: "Test Results",
     description: "Shows passed, skipped, and failed tests with failure details.", code: testsCode, preview: TestResultsReplay,
+    mini: () => <Trace><TestResults tests={formatTests.slice(0, 2)} /></Trace>,
     examples: () => <>
       <Preview className="mt-3" code={testsCode}><Trace class="max-w-sm"><TestResults tests={formatTests} /></Trace></Preview>
       <SectionHeading id="suites">Suites</SectionHeading>

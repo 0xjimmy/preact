@@ -1,7 +1,7 @@
 import type { ComponentChildren, JSX } from "preact";
 import { cn } from "@preact-shad/ui";
 
-export { CodeTabs, InstallationTabs, Preview, Step, Steps } from "@preact-shad/ui";
+export { Preview, Step, Steps } from "@preact-shad/ui";
 export { Installation } from "./installation";
 
 export function Page({ class: className, children, ...props }: JSX.IntrinsicElements["div"]) {

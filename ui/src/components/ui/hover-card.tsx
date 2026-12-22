@@ -1,45 +1,43 @@
 import { useSignal } from "@preact/signals";
-import { createContext, type ComponentChildren, type JSX } from "preact";
-import { useContext, useId } from "preact/hooks";
+import { createContext, type ComponentChildren, type JSX, type Ref } from "preact";
+import { useContext, useEffect, useId, useRef } from "preact/hooks";
+import { useAnchoredLayer } from "../../lib/anchored-layer";
 import { cn } from "../../lib/utils";
 
-const HoverCardContext = createContext<{ id: string; openDelay: number; closeDelay: number } | null>(null);
-
-function fitToViewport(element: HTMLSpanElement) {
-  const content = element.querySelector<HTMLElement>("[data-slot=hover-card-content]");
-  if (content === null) return;
-  content.style.removeProperty("--hover-card-adjust");
-  const rect = content.getBoundingClientRect();
-  const gutter = 8;
-  const right = document.documentElement.clientWidth - gutter;
-  const adjustment = rect.right > right ? right - rect.right : rect.left < gutter ? gutter - rect.left : 0;
-  if (adjustment !== 0) content.style.setProperty("--hover-card-adjust", `${adjustment}px`);
-}
+const HoverCardContext = createContext<{ id: string; open: boolean } | null>(null);
 
 export function HoverCard({ children, openDelay = 700, closeDelay = 300 }: { children?: ComponentChildren; openDelay?: number; closeDelay?: number }) {
   const id = useId();
-  const dismissed = useSignal(false);
+  const open = useSignal(false);
+  const timer = useRef<number | undefined>(undefined);
+  function schedule(next: boolean, delay = 0) {
+    window.clearTimeout(timer.current);
+    if (delay === 0) open.value = next;
+    else timer.current = window.setTimeout(() => { open.value = next; }, delay);
+  }
+  useEffect(() => () => window.clearTimeout(timer.current), []);
   return (
-    <HoverCardContext.Provider value={{ id, openDelay, closeDelay }}>
-      <span
-        data-slot="hover-card"
-        data-dismissed={dismissed.value || undefined}
-        class="group/hover-card relative inline-flex"
-        onPointerEnter={(event) => { dismissed.value = false; fitToViewport(event.currentTarget); }}
-        onFocusIn={(event) => {
-          if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
-          dismissed.value = false;
-          fitToViewport(event.currentTarget);
+    <HoverCardContext.Provider value={{ id, open: open.value }}>
+      <span data-slot="hover-card" class="relative inline-flex"
+        onPointerEnter={event => {
+          if (event.pointerType !== "touch") schedule(true, open.peek() ? 0 : openDelay);
         }}
-        onClickCapture={(event) => {
-          if (event.target instanceof Element && event.target.closest("[data-slot=hover-card-trigger]") !== null) dismissed.value = false;
+        onPointerLeave={event => {
+          if (!event.currentTarget.matches(":focus-within")) schedule(false, closeDelay);
         }}
-        onKeyDown={(event) => {
-          if (event.key !== "Escape") return;
-          dismissed.value = true;
+        onFocusIn={() => schedule(true)}
+        onFocusOut={event => {
+          if (!(event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget))) schedule(false);
+        }}
+        onClickCapture={event => {
+          if (event.target instanceof Element && event.target.closest("[data-slot=hover-card-trigger]")) schedule(true);
+        }}
+        onKeyDown={event => {
+          if (event.key !== "Escape" || !open.peek()) return;
+          event.preventDefault();
           event.currentTarget.querySelector<HTMLElement>("[data-slot=hover-card-trigger]")?.focus();
-        }}
-      >
+          schedule(false);
+        }}>
         {children}
       </span>
     </HoverCardContext.Provider>
@@ -71,45 +69,30 @@ export type HoverCardContentProps = HoverCardPosition & (
   | (JSX.IntrinsicElements["span"] & { as: "span" })
 );
 
-const SIDE_POSITION = {
-  top: "bottom-full before:inset-x-0 before:top-full before:h-2",
-  right: "left-full before:inset-y-0 before:right-full before:w-2",
-  bottom: "top-full before:inset-x-0 before:bottom-full before:h-2",
-  left: "right-full before:inset-y-0 before:left-full before:w-2",
-} as const;
-const HORIZONTAL_ALIGN = { start: "start-0", center: "left-1/2 -translate-x-1/2", end: "end-0" } as const;
-const VERTICAL_ALIGN = { start: "top-0", center: "top-1/2 -translate-y-1/2", end: "bottom-0" } as const;
-
-export function HoverCardContent({ class: classAttribute, className, side = "bottom", align = "center", style, ...props }: HoverCardContentProps) {
+export function HoverCardContent({ class: classAttribute, className, side = "bottom", align = "center", ...props }: HoverCardContentProps) {
   const context = useContext(HoverCardContext);
-  const alignment = side === "left" || side === "right" ? VERTICAL_ALIGN[align] : HORIZONTAL_ALIGN[align];
-  const gap = { top: "margin-bottom", bottom: "margin-top", left: "margin-right", right: "margin-left" }[side];
-  const css = `${gap}:0.5rem;--hover-card-open-delay:${context?.openDelay ?? 0}ms;--hover-card-close-delay:${context?.closeDelay ?? 0}ms;`;
-  const styles = typeof style === "string"
-    ? css + style
-    : {
-      [gap]: "0.5rem",
-      "--hover-card-open-delay": `${context?.openDelay ?? 0}ms`,
-      "--hover-card-close-delay": `${context?.closeDelay ?? 0}ms`,
-      ...style,
+  const panel = useRef<HTMLDivElement | HTMLSpanElement>(null);
+  const open = context?.open ?? false;
+  useAnchoredLayer(panel, () => panel.current?.closest("[data-slot=hover-card]") ?? null, open, { side, align, offset: 8 });
+  function bind<T extends HTMLElement>(ref: Ref<T> | undefined) {
+    return (element: T | null) => {
+      panel.current = element;
+      if (typeof ref === "function") ref(element);
+      else if (ref) ref.current = element;
     };
+  }
   const attributes = {
     id: context?.id,
     "data-slot": "hover-card-content",
-    class: cn(
-      "invisible absolute z-50 block w-64 max-w-[calc(100vw-1rem)] rounded-md border bg-popover p-4 text-popover-foreground opacity-0 shadow-md [transform:translateX(var(--hover-card-adjust,0px))]",
-      "before:absolute before:content-[''] transition-[visibility,opacity] [transition-delay:var(--hover-card-close-delay)] motion-reduce:transition-none",
-      "group-hover/hover-card:visible group-hover/hover-card:opacity-100 group-hover/hover-card:[transition-delay:var(--hover-card-open-delay)]",
-      "group-focus-within/hover-card:visible group-focus-within/hover-card:opacity-100 group-focus-within/hover-card:delay-0",
-      "group-data-[dismissed=true]/hover-card:invisible! group-data-[dismissed=true]/hover-card:opacity-0! group-data-[dismissed=true]/hover-card:transition-none!",
-      SIDE_POSITION[side], alignment, classAttribute, className,
-    ),
-    style: styles,
+    "data-anchored-layer": "",
+    popover: "manual" as const,
+    inert: !open,
+    class: cn("fixed inset-auto m-0 w-64 max-w-[calc(100vw-1rem)] rounded-md border bg-popover p-4 text-popover-foreground shadow-md", classAttribute, className),
   };
   if (props.as === "span") {
-    const { as: _, ...span } = props;
-    return <span {...attributes} {...span} />;
+    const { as: _, ref, ...span } = props;
+    return <span {...attributes} ref={bind(ref)} {...span} />;
   }
-  const { as: _, ...div } = props;
-  return <div {...attributes} {...div} />;
+  const { as: _, ref, ...div } = props;
+  return <div {...attributes} ref={bind(ref)} {...div} />;
 }

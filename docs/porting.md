@@ -14,11 +14,11 @@ The goal is to port the complete current component and AI Elements catalogs. Kee
 6. Use Preact hooks only for stable identity, refs and component lifecycle. Use useSignalEffect for component-scoped synchronization that depends on signals. Use ordinary Preact lifecycle hooks for setup and cleanup that do not depend on signals. Prefer a native event or API when it removes custom state and event handling.
 7. Preserve keyboard behavior, focus, disabled states, labels, roles and reduced-motion preferences. Native controls should retain their browser behavior unless the reference requires a specific interaction.
 8. Match the reference at desktop and mobile sizes. Keep CSS transitions and animations from the reference. Disable or reduce them when `prefers-reduced-motion: reduce` is set.
-9. Keep the source downloads, copied component source, docs examples and demo API in sync. Show the Preact version of each example. Show no framework or provider selector.
+9. Keep the CLI, Manual source files, docs examples and demo API in sync. Show the Preact version of each example. Show no framework or provider selector.
 
 ## Code examples and installation controls
 
-Use the shared `CodeBlock` for every displayed source snippet, terminal command, preview example, installer source file and generated config. Do not add a page-local `<pre>` layout, line counter, copy button or expand control. Use `InstallationTabs` for the page-level Command / Manual selector. Use package-manager tabs when a dependency command differs by package manager. These selectors must not be part of `CodeBlock`.
+Use the shared `CodeBlock` for every displayed source snippet, terminal command, preview example, installer source file and generated config. Do not add a page-local `<pre>` layout, line counter, copy button or expand control. Use `InstallationTabs` for the page-level CLI / Manual selector. Use package-manager tabs when a dependency command differs by package manager. These selectors must not be part of `CodeBlock`.
 
 Set each code display option from the reference example:
 

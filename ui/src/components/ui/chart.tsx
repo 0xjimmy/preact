@@ -2,6 +2,12 @@ import type { JSX } from "preact";
 import { cn } from "../../lib/utils";
 import { read, type Reactive } from "../../lib/reactive";
 
+/** Reserve the plot area in a demo without presenting invented data. */
+export function ChartPlaceholder({ class: classes, ...props }: JSX.IntrinsicElements["div"]) {
+  return <div data-slot="chart-placeholder" aria-hidden="true"
+    class={cn("h-44 w-full rounded-xl border border-dashed bg-muted/50", classes)} {...props} />;
+}
+
 export type ChartDatum = Record<string, string | number>;
 
 export type ChartSeries<T extends ChartDatum> = {

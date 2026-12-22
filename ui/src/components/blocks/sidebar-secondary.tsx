@@ -17,7 +17,7 @@ export const secondarySidebarIds = [
 ] as const;
 export type SecondarySidebarVariant = typeof secondarySidebarIds[number];
 
-const frame = "min-h-64 w-full rounded-lg border";
+const frame = "min-h-dvh w-full";
 const rightPanel = "w-32 border-e-0 border-s sm:w-48";
 
 type Entry = { label: string; Icon?: typeof BookOpen; badge?: string };
@@ -243,7 +243,7 @@ function CalendarSidebar() {
 function SettingsSidebar() {
   const current = useSignal("Notifications");
   const push = useSignal(true);
-  return <div class="flex min-h-64 w-full items-center justify-center rounded-lg border">
+  return <div class="flex min-h-dvh w-full items-center justify-center">
     <Dialog>
       <DialogTrigger type="button">Open settings</DialogTrigger>
       <DialogContent className="gap-0 p-0">
@@ -322,7 +322,7 @@ function StickyHeaderSidebar() {
   const current = useSignal("Introduction");
   const search = useSignal("");
   const query = search.value.trim().toLowerCase();
-  return <div class="h-72 w-full overflow-y-auto rounded-lg border">
+  return <div class="h-dvh w-full overflow-y-auto">
     <SidebarProvider class="block">
       <header class="sticky top-0 z-10 flex items-center gap-2 border-b bg-background px-2 py-1">
         <SidebarTrigger />

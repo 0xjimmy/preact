@@ -49,8 +49,8 @@ function TypesetArticle({ settings }: { settings: ReadonlySignal<TypesetSettings
       <link rel="stylesheet" href={typesetFonts(value)} />
       <article
         aria-label="Typeset sample content"
-        class="typeset mx-auto w-full"
-        style={{ ...typesetVariables(value), maxInlineSize: typesetWidth(value.measure) }}
+        class="typeset mx-auto w-full min-w-0 [overflow-wrap:anywhere] @max-[48rem]/sample:text-[length:calc(var(--typeset-size)*1.125)]"
+        style={{ ...typesetVariables(value), maxInlineSize: `calc(${parseFloat(typesetWidth(value.measure))} * var(--typeset-size))` }}
       >
         <Fixture />
       </article>
@@ -65,7 +65,7 @@ export function TypesetPreviewPage({ name }: { name?: string }) {
   }, [name, settings]);
 
   return (
-    <div class="min-h-dvh bg-background px-6 pt-8 pb-20 sm:px-10 md:pt-24">
+    <div class="@container/sample min-h-dvh bg-background px-6 pt-8 pb-20 sm:px-10 md:pt-24">
       <TypesetArticle settings={settings} />
     </div>
   );
@@ -201,7 +201,7 @@ function TypesetCodeDrawer({ settings }: { settings: ReadonlySignal<TypesetSetti
       </DrawerHeader>
       <TypesetExportPanel settings={settings} />
       <DrawerFooter class="flex-row justify-between pt-3">
-        <Button asChild variant="ghost" size="sm"><a href="/docs/typeset">Read the docs</a></Button>
+        <Button asChild variant="ghost" size="sm"><a href="/typeset/docs">Read the docs</a></Button>
         <DrawerClose size="sm">Done</DrawerClose>
       </DrawerFooter>
     </DrawerContent>
@@ -238,8 +238,8 @@ function TypesetPreview({ editor }: { editor: EditorState }) {
     body.current?.scrollTo(0, 0);
   });
   return (
-    <section aria-label="Typeset preview" class={presetPreviewClass}>
-      <div ref={body} class="h-full min-h-0 overflow-auto px-6 pt-8 pb-20 md:px-8 md:pt-24">
+    <section aria-label="Typeset preview" class={`${presetPreviewClass} @container/sample`}>
+      <div ref={body} class="min-h-0 flex-1 overflow-auto px-6 pt-8 pb-20 @min-[40rem]/sample:px-10 @min-[48rem]/sample:pt-24">
         <TypesetArticle settings={editor.previewSettings} />
       </div>
       <div class={presetToolbarClass}>
@@ -279,7 +279,7 @@ export function TypesetPage() {
         <div class="flex max-h-[calc(100dvh-16rem)] w-full min-w-0 flex-col overflow-hidden rounded-2xl bg-background ring-1 ring-border">
           <TypesetExportPanel settings={editor.settings} />
         </div>
-        <Button asChild size="sm" variant="ghost" class="text-muted-foreground"><a href="/docs/typeset">Read the docs</a></Button>
+        <Button asChild size="sm" variant="ghost" class="text-muted-foreground"><a href="/typeset/docs">Read the docs</a></Button>
       </aside>
     } />
   );

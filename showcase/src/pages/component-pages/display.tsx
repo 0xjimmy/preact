@@ -1,3 +1,4 @@
+import { distribution } from "../../site/config";
 import { useSignal } from "@preact/signals";
 import type { ComponentChildren, JSX } from "preact";
 import { Alert, AlertAction, AlertDescription, AlertTitle, AlertTriangle, Avatar, AvatarFallback, AvatarImage, Badge, Breadcrumb, BreadcrumbEllipsis, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator, Button, Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardLink, CardTitle, Chart, Check, CheckCircle, ChevronDown, CodeBlock, DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, Field, FieldLabel, Input, Info, Loader, Progress, Separator, Skeleton, Slider, Table, TableBody, TableCaption, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@preact-shad/ui";
@@ -23,7 +24,7 @@ const previewCode: Record<keyof typeof sections, string> = {
   badge: `import { Badge } from "@/components/ui/badge";\n\n<Badge>Badge</Badge>`,
   breadcrumb: `import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";\n\n<Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbLink href="#">Home</BreadcrumbLink></BreadcrumbItem><BreadcrumbSeparator /><BreadcrumbItem><BreadcrumbPage>Components</BreadcrumbPage></BreadcrumbItem></BreadcrumbList></Breadcrumb>`,
   card: `import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";\n\n<Card><CardHeader><CardTitle>Create project</CardTitle><CardDescription>Deploy your new project in one-click.</CardDescription></CardHeader><CardContent>Project settings</CardContent></Card>`,
-  chart: `import { Chart } from "@preact-shad/ui";\n\n<Chart data={data} xKey="month" series={[{ key: "desktop", label: "Desktop" }]} />`,
+  chart: `import { Chart } from "${distribution.packageName}";\n\n<Chart data={data} xKey="month" series={[{ key: "desktop", label: "Desktop" }]} />`,
   progress: `import { Progress } from "@/components/ui/progress";\n\n<Progress value={60} aria-label="60% complete" />`,
   separator: `import { Separator } from "@/components/ui/separator";\n\n<div><span>Blog</span><Separator /><span>Docs</span></div>`,
   skeleton: `import { Skeleton } from "@/components/ui/skeleton";\n\n<Skeleton class="h-4 w-48" />`,

@@ -92,7 +92,7 @@ function TypographyPage() {
   return (
     <ComponentPageLayout slug="typography" title="Typography" description="Style headings, paragraphs, lists and inline code."
       preview={<TypographyDemo />} previewCode={typeCode} sections={["Installation", ...examples.map(([name]) => name)]}>
-      <p>For prose styles and an editor, use <a href="/docs/typeset" class="underline">Typeset</a>.</p>
+      <p>For prose styles and an editor, use <a href="/typeset/docs" class="underline">Typeset</a>.</p>
       {examples.map(([name, example]) => <section key={name}>
         <SectionHeading id={name.toLowerCase().replaceAll(" ", "-")}>{name}</SectionHeading>
         <div class="rounded-lg border p-5">{example}</div>
@@ -102,7 +102,7 @@ function TypographyPage() {
 }
 
 export const scrollDisplayDocs: readonly ComponentDoc[] = [
-  { slug: "carousel", title: "Carousel", description: "Native scroll-snap slides.", category: "Display", exportName: "Carousel", preview: () => <CarouselDemo />, code: carouselCode },
+  { slug: "carousel", title: "Carousel", description: "Native scroll-snap slides.", category: "Display", exportName: "Carousel", preview: () => <CarouselDemo />, mini: () => <div class="w-40"><CarouselDemo /></div>, code: carouselCode },
   { slug: "typography", title: "Typography", description: "Semantic styles for page text.", category: "Display", exportName: "Typography", preview: () => <TypographyDemo />, code: typeCode },
 ];
 export const scrollDisplayPages = { carousel: CarouselPage, typography: TypographyPage };

@@ -27,7 +27,7 @@ Use `P0` for a broken route or unusable control, `P1` for a major layout or cont
 - **Reverify — Code footer and package-manager row:** Open Alert code in both modes. The View Code control and fade must animate away. The expanded card must have no visible footer. The package tabs must not have a divider after Bun.
 
 - **Fixed — Shared code block:** `CodeBlock` is exported from `@preact-shad/ui` and renders Preview, Usage, Manual, and install snippets. It supports syntax-highlighted code, terminal text, copy controls, line controls, diff lines, and expandable previews with a configurable collapsed height.
-- **Fixed — Installation flow:** Shared `CodeTabs`, `Steps`, and `Step` components provide Command/Manual tabs, package-manager selectors, copyable commands, numbered manual steps, and a lazy-loaded component source block.
+- **Fixed — Installation flow:** Shared `InstallationTabs` show CLI commands and a Manual file list. Installation includes package-manager selectors and setup steps.
 - **Fixed — Header width:** Page actions no longer reduce the description width.
 - **P1 — Missing component examples:** Most local routes have only Installation, Usage, and API Reference. Add the live sections and examples to each page before claiming parity.
 - **P1 — Class forwarding:** Card and Breadcrumb previews lose styles because their components overwrite the Preact `class` prop. Audit styled components that accept `class` and merge it with `className`.

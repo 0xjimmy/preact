@@ -146,6 +146,7 @@ export const traceAiDocs = [
     description: "Show reasoning text and status as the text arrives.",
     code: reasoningCode,
     preview: ReasoningReplay,
+    mini: () => <Trace><Reasoning text="The cache key changes with every commit. Use the source files instead." duration={5} defaultOpen /></Trace>,
     examples: () => <>
       <SectionHeading id="duration">Duration</SectionHeading>
       <p class="pt-2 text-sm text-muted-foreground">Pass the elapsed time in seconds. The duration appears when the reasoning ends.</p>
@@ -164,6 +165,7 @@ export const traceAiDocs = [
     description: "Show a command, exit status, and console output.",
     code: terminalCode,
     preview: TerminalReplay,
+    mini: () => <Trace><AiTerminal command="bun run build" state={{ kind: "exited", exitCode: 0 }} output="Build complete" defaultOpen /></Trace>,
     examples: () => <>
       <SectionHeading id="exit-code">Exit code</SectionHeading>
       <p class="pt-2 text-sm text-muted-foreground">A zero exit code shows a completed command. Other exit codes show an error and include the exit code in the title.</p>

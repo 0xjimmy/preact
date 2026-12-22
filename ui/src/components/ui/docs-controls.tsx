@@ -22,31 +22,23 @@ export function Steps({ children, class: classAttribute, className, ...props }: 
 }
 
 export function Step({ children, class: classAttribute, className, ...props }: JSX.IntrinsicElements["li"]) {
-  return <li data-slot="step" class={`installation-step ${classAttribute ?? ""} ${className ?? ""}`} {...props}>{children}</li>;
+  return <li data-slot="step" class={cn("installation-step grid grid-cols-1 gap-4", classAttribute, className)} {...props}>{children}</li>;
 }
 
 const installationTriggerClass = "h-9! flex-none rounded-none px-0! pb-2 text-sm font-medium";
 
-export function installCommand(slug: string) {
-  const origin = typeof window === "undefined" ? "http://localhost:5173" : window.location.origin;
-  return `curl -fsSL ${origin}/r/${encodeURIComponent(slug)}.tar.gz | tar -xz --skip-old-files -C src`;
-}
-
-export function InstallationTabs({ slug, children, onManual }: { slug: string; children: ComponentChildren; onManual?: () => void }) {
+export function InstallationTabs({ cli, children, onManual }: { cli: ComponentChildren; children: ComponentChildren; onManual?: () => void }) {
   return (
-    <Tabs defaultValue="command" onValueChange={(value) => { if (value === "manual") onManual?.(); }}>
-      <TabsList variant="line" class="h-9 justify-start gap-4 px-0">
-        <TabsTrigger value="command" class={installationTriggerClass}>Command</TabsTrigger>
+    <Tabs class="min-w-0" defaultValue="cli" onValueChange={value => { if (value === "manual") onManual?.(); }}>
+      <TabsList aria-label="Installation method" variant="line" class="h-9 justify-start gap-4 px-0">
+        <TabsTrigger value="cli" class={installationTriggerClass}>CLI</TabsTrigger>
         <TabsTrigger value="manual" class={installationTriggerClass}>Manual</TabsTrigger>
       </TabsList>
-      <TabsContent value="command" class="pt-3"><CodeBlock mode="terminal" code={installCommand(slug)} /><a class="mt-2 inline-block text-sm underline" href={`/r/${slug}.tar.gz`} download>Download source</a></TabsContent>
-      <TabsContent value="manual" class="pt-3">{children}</TabsContent>
+      <TabsContent value="cli" class="min-w-0 pt-3">{cli}</TabsContent>
+      <TabsContent value="manual" class="min-w-0 pt-3">{children}</TabsContent>
     </Tabs>
   );
 }
-
-/** @deprecated Use InstallationTabs for the Command / Manual selector. */
-export const CodeTabs = InstallationTabs;
 
 export type PackageManagerName = typeof PACKAGE_MANAGERS[number]["name"];
 
@@ -59,7 +51,7 @@ export function PackageManagerTabs({ dependency, commands }: { dependency?: stri
   return (
     <Tabs class="min-w-0" value={active} onValueChange={(value) => { const selected = PACKAGE_MANAGERS.find(({ name }) => name === value); if (selected !== undefined) active.value = selected.name; }}>
       <div class="overflow-hidden rounded-2xl bg-muted/50">
-        <TabsList class="h-11 w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border/60 bg-transparent ps-3 pe-2 py-1">
+        <TabsList aria-label="Package manager" class="h-11 w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border/60 bg-transparent ps-3 pe-2 py-1">
           <span class="me-2 grid size-4 shrink-0 place-items-center rounded-xs bg-muted-foreground text-background" aria-hidden="true"><Terminal class="size-3" /></span>
           {PACKAGE_MANAGERS.map(({ name }) => <TabsTrigger key={name} value={name} class="h-7! flex-none! rounded-lg border border-transparent bg-transparent px-2 text-sm data-[state=active]:border-input data-[state=active]:bg-background data-[state=active]:shadow-none">{name}</TabsTrigger>)}
           <CodeBlockCopyButton class="ms-auto shrink-0" value={commandFor(active.value)} />
@@ -167,15 +159,13 @@ export function DocsPageActions({ getText, getMarkdown, previous, next, classNam
   }
   return <>
     <nav aria-label="Component page actions" class={cn("flex items-center gap-1", className)}>
-      <div class="flex items-center">
-        <CopyButton value={getText} label="Copy Page" variant="secondary" class="shadow-none" />
-        <DropdownMenu>
-          <DropdownMenuTrigger aria-label="Copy page options" class={buttonVariants({ variant: "secondary", size: "icon-sm" })}><ChevronDown /></DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuItem onSelect={() => { markdown.value = getMarkdown(); open.value = true; }}>View as Markdown</DropdownMenuItem>
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div>
+      <CopyButton value={getText} label="Copy Page" variant="secondary" class="shadow-none" />
+      <DropdownMenu>
+        <DropdownMenuTrigger aria-label="Copy page options" class={buttonVariants({ variant: "secondary", size: "icon-sm" })}><ChevronDown /></DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          <DropdownMenuItem onSelect={() => { markdown.value = getMarkdown(); open.value = true; }}>View as Markdown</DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
       {adjacent(previous, "Previous")}
       {adjacent(next, "Next")}
     </nav>

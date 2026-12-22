@@ -161,7 +161,8 @@ function AttachmentDialogPreview() {
 export const attachmentDoc: ComponentDoc = {
   slug: "attachment", title: "Attachment", category: "Display",
   description: "Display file information, media previews, upload states, and file actions.",
-  exportName: "Attachment", preview: AttachmentMainPreview, code: attachmentCode,
+  exportName: "Attachment", preview: AttachmentMainPreview,
+    mini: () => <Attachment class="w-full"><AttachmentMedia><Terminal /></AttachmentMedia><AttachmentContent><AttachmentTitle>message.tsx</AttachmentTitle><AttachmentDescription>TypeScript · 12 KB</AttachmentDescription></AttachmentContent></Attachment>, code: attachmentCode,
 };
 const attachmentParts = ["Attachment", "AttachmentMedia", "AttachmentContent", "AttachmentTitle", "AttachmentDescription", "AttachmentActions", "AttachmentAction", "AttachmentTrigger", "AttachmentGroup"] as const;
 
@@ -311,7 +312,8 @@ function BubblePopoverPreview() {
 export const bubbleDoc: ComponentDoc = {
   slug: "bubble", title: "Bubble", category: "Display",
   description: "Display conversation text with variants, alignment, and optional reactions.",
-  exportName: "Bubble", preview: BubbleMainPreview, code: bubbleCode,
+  exportName: "Bubble", preview: BubbleMainPreview,
+    mini: () => <BubbleGroup><Bubble><BubbleContent>Are we ready?</BubbleContent></Bubble><Bubble variant="muted"><BubbleContent>Ready to go.</BubbleContent></Bubble></BubbleGroup>, code: bubbleCode,
 };
 
 export function BubbleComponentPage() {
@@ -485,7 +487,8 @@ function MessageAttachmentExample() {
 export const messageDoc: ComponentDoc = {
   slug: "message", title: "Message", category: "Display",
   description: "Lay out message content, avatars, sender details, and actions in a conversation.",
-  exportName: "Message", preview: MessageMainPreview, code: messageCode,
+  exportName: "Message", preview: MessageMainPreview,
+    mini: () => <Message><ConversationAvatar person="oliver" /><MessageContent><Bubble variant="muted"><BubbleContent>See you at five.</BubbleContent></Bubble></MessageContent></Message>, code: messageCode,
 };
 
 export function MessageComponentPage() {

@@ -63,7 +63,8 @@ const code = `<DataTable
 export const dataTableDoc: ComponentDoc = {
   slug: "data-table", title: "Data Table", category: "Display",
   description: "A typed native table with sorting, filtering, pagination and selection.",
-  exportName: "DataTable", preview: PaymentsTable, code,
+  exportName: "DataTable", preview: PaymentsTable,
+    mini: () => <DataTable label="Payments" columns={columns.filter(column => column.id !== "email")} rows={payments.slice(0, 3)} rowId={row => row.id} />, code,
 };
 
 export function DataTablePage() {

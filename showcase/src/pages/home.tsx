@@ -9,7 +9,7 @@ export function HomePage() {
     <div class="min-w-0">
       <section class="mx-auto flex w-full max-w-[1600px] flex-col items-center gap-2 px-8 py-8 pt-8 text-center sm:pt-6 md:px-6 md:pt-16 lg:pt-20 lg:pb-12 xl:gap-4">
         <Badge variant="secondary" class="bg-muted text-xs" asChild>
-          <a href="/docs/changelog">Trace, Code Block and AI Elements <ChevronRight aria-hidden="true" /></a>
+          <a href="/docs/ai-elements">Explore AI Elements <ChevronRight aria-hidden="true" /></a>
         </Badge>
         <h1 class="max-w-4xl text-3xl leading-[1.2] font-semibold tracking-tight text-balance text-primary lg:leading-[1.1] xl:text-5xl xl:tracking-tighter">
           The Foundation for your Design System

@@ -82,6 +82,7 @@ export const traceDoc = {
   description: "Display steps, commands, source links, and other activity.",
   exportName: "Trace",
   preview: TraceDemo,
+  mini: () => <Trace><Row title="Read package.json" icon={<CheckCircle />} /><Row title="Running tests" icon={<Terminal />} status="running" /></Trace>,
   code: traceCode,
 } satisfies ComponentDoc;
 
@@ -92,7 +93,7 @@ function TraceExample({ id, title, code, children }: { id: string; title: string
 function SourceRows() {
   return (
     <Trace>
-      <a href="/docs/cli"><Row title="Command reference" icon={<Search />} /></a>
+      <a href="/docs/installation"><Row title="Installation" icon={<Search />} /></a>
       <a href="/docs/theming"><Row title="Theming guide" icon={<Search />} /></a>
     </Trace>
   );
@@ -126,8 +127,8 @@ function FileSheet() {
 }
 
 const patternLinks = [
-  ["Reasoning", "/docs/ai-elements/base/reasoning", "Text and duration for a reasoning step."],
-  ["Terminal", "/docs/ai-elements/base/terminal", "Command output and exit status."],
+  ["Reasoning", "/docs/ai-elements/reasoning", "Text and duration for a reasoning step."],
+  ["Terminal", "/docs/ai-elements/terminal", "Command output and exit status."],
 ] as const;
 
 const parts = ["Trace", "TraceLine", "TraceIcon", "TraceTitle", "TraceDescription", "TraceCollapsible", "TraceCollapsibleTrigger", "TraceCollapsibleContent"] as const;
@@ -159,7 +160,7 @@ export function TracePage() {
       <TraceExample id="description" title="Description" code={"<TraceLine><TraceTitle>Edited app.tsx</TraceTitle><TraceDescription>+4 −1</TraceDescription></TraceLine>"}><Trace class="max-w-sm"><Row title="Edited app.tsx" detail="+4 −1" icon={<GitBranch />} /></Trace></TraceExample>
       <TraceExample id="collapsible" title="Collapsible" code={traceCode}><Trace class="max-w-sm"><DetailsRow title="Ran node --version" icon={<Terminal />}>v24.18.0</DetailsRow></Trace></TraceExample>
       <TraceExample id="open-state" title="Open State" code={"<TraceCollapsible open={open.value} onOpenChange={(value) => { override.value = value; }}>…</TraceCollapsible>"}><ControlledExample /></TraceExample>
-      <TraceExample id="link" title="Link" code={'<a href="/docs/cli"><TraceLine><TraceTitle>Command reference</TraceTitle></TraceLine></a>'}><div class="w-full max-w-sm"><SourceRows /></div></TraceExample>
+      <TraceExample id="link" title="Link" code={'<a href="/docs/installation"><TraceLine><TraceTitle>Installation</TraceTitle></TraceLine></a>'}><div class="w-full max-w-sm"><SourceRows /></div></TraceExample>
       <TraceExample id="dialog" title="Dialog" code={"<DialogTrigger><TraceLine><TraceTitle>Searched for cache keys</TraceTitle></TraceLine></DialogTrigger>"}>
         <Trace class="max-w-sm">
           <Dialog>

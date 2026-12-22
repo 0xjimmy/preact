@@ -1,3 +1,4 @@
+import { distribution } from "../../site/config";
 import { useComputed, useSignal } from "@preact/signals";
 import {
   Bubble, BubbleContent, Button, CodeBlock, FileTree, InlineCitation, Message, MessageContent, Sources,
@@ -37,7 +38,7 @@ export function Layout({ children }: { children: ComponentChildren }) {
 export function Page() {
   return <LoginForm />;
 }`,
-  "components/ui/button.tsx": `export { Button } from "@preact-shad/ui";`,
+  "components/ui/button.tsx": `export { Button } from "${distribution.packageName}";`,
   "components/login-form.tsx": `import { Button } from "./ui/button";
 
 export function LoginForm() {
@@ -151,7 +152,7 @@ export const sourceAiDocs = [
     title: "File Tree",
     description: "Display files and folders. Select a file to show its content.",
     code: fileCode,
-    preview: FileTreeDemo,
+    preview: FileTreeDemo, mini: () => <FileTree nodes={files.slice(0, 2)} aria-label="Example files" />,
     examples: () => <>
       <SectionHeading id="file-preview">File preview</SectionHeading>
       <Preview className="mt-3" code={fileCode}><FilePreview /></Preview>
@@ -167,6 +168,7 @@ export const sourceAiDocs = [
     description: "Display the links used in a reply.",
     code: sourcesCode,
     preview: SourcesDemo,
+    mini: () => <Sources sources={references.slice(0, 2)} defaultOpen />,
     examples: () => <>
       <SectionHeading id="accessibility">Accessibility</SectionHeading>
       <p class="pt-2 text-sm text-muted-foreground">Give each link a title that describes its destination. Links announce that they open in a new tab.</p>
@@ -181,6 +183,7 @@ export const sourceAiDocs = [
     description: "Show a source inside a sentence and open its preview on hover or focus.",
     code: citationCode,
     preview: CitationDemo,
+    mini: () => <p>Use a signal to update the answer as new text arrives. <InlineCitation source={citations.preact} /></p>,
     examples: () => <>
       <SectionHeading id="keyboard-and-touch">Keyboard and touch</SectionHeading>
       <p class="pt-2 text-sm text-muted-foreground">Focus or tap a citation to open its preview. Move focus to the link to open the source. Press Escape to close the preview.</p>

@@ -8,7 +8,7 @@ import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbP
 import { Button, buttonVariants } from "../ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { Checkbox } from "../ui/checkbox";
-import { Chart } from "../ui/chart";
+import { ChartPlaceholder } from "../ui/chart";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
@@ -30,16 +30,11 @@ function PortfolioCard({ children, className }: { children: ComponentChildren; c
 }
 function Heading({ title, description, action }: { title: string; description?: string; action?: ComponentChildren }) {
   return <CardHeader class="min-h-6">
-    <CardTitle class="leading-6">{title}</CardTitle>
+    <CardTitle class="text-base font-medium leading-6">{title}</CardTitle>
     {description && <CardDescription>{description}</CardDescription>}
     {action && <CardAction>{action}</CardAction>}
   </CardHeader>;
 }
-
-const contributionData = [
-  { month: "Dec", amount: 800 }, { month: "Jan", amount: 1100 }, { month: "Feb", amount: 900 },
-  { month: "Mar", amount: 1300 }, { month: "Apr", amount: 750 },
-] as const;
 
 function DemoAction({ children, variant = "default", className, icon }: { children: string; variant?: "default" | "outline"; className?: string; icon?: ComponentChildren }) {
   return <Dialog>
@@ -52,16 +47,12 @@ export function ContributionHistory({ barColor }: { barColor?: string } = {}) {
   return <PortfolioCard className="max-md:gap-4!">
     <Heading title="Contribution History" description="Last 6 months of activity" />
     <CardContent>
-      <Chart data={contributionData} xKey="month" type="bar" height={250} showGrid={false} showLegend={false}
-        aria-label="Contribution activity by month" series={[{ key: "amount", label: "Contribution", color: barColor ?? "var(--chart-2)" }]} />
-      <ul class="sr-only" aria-label="Contribution amounts">
-        {contributionData.map(({ month, amount }) => <li key={month}>{month}, ${amount}</li>)}
-      </ul>
+      <ChartPlaceholder class="h-48" style={{ borderColor: barColor }} />
     </CardContent>
     <CardContent>
-      <div class="grid grid-cols-2 gap-3 md:grid-cols-1 xl:grid-cols-2">
-        {[["Upcoming", "May 2024", "Scheduled"], ["Savings Plan", "Accelerated", "Recurring"]].map(([label, title, note], index) =>
-          <Item key={label} variant="muted" class={cn("min-h-[98px] rounded-2xl max-md:min-h-[86px] max-md:p-3", index === 1 && "md:hidden xl:flex")}>
+      <div class="grid grid-cols-[repeat(auto-fit,minmax(8rem,1fr))] gap-3">
+        {[["Upcoming", "May 25, 2024", "$1,000 scheduled"], ["Auto-save plan", "Accelerated", "Recurring weekly"]].map(([label, title, note]) =>
+          <Item key={label} variant="muted" class="min-h-24 min-w-0 rounded-2xl p-3">
             <ItemContent class="gap-1"><ItemDescription class="text-xs tracking-wide uppercase">{label}</ItemDescription><strong class="text-base font-semibold">{title}</strong><span class="text-sm text-muted-foreground">{note}</span></ItemContent>
           </Item>
         )}
@@ -95,14 +86,14 @@ export function PayoutThreshold() {
     <CardContent class="flex-1">
       <FieldGroup class="gap-5">
         <Field><FieldLabel for={`${id}-currency`}>Preferred Currency</FieldLabel><NativeSelect id={`${id}-currency`} defaultValue="usd" class="rounded-full border-transparent! bg-secondary! shadow-none"><NativeSelectOption value="usd">USD — United States Dollar</NativeSelectOption><NativeSelectOption value="eur">EUR — Euro</NativeSelectOption><NativeSelectOption value="gbp">GBP — British Pound</NativeSelectOption><NativeSelectOption value="jpy">JPY — Japanese Yen</NativeSelectOption></NativeSelect></Field>
-        <Field><div class="flex items-baseline justify-between gap-2"><FieldLabel for={`${id}-payout`}>Minimum Payout Amount</FieldLabel><output class="text-2xl font-semibold tabular-nums">${amount.value.toFixed(2)}</output></div>
+        <Field><div class="flex flex-wrap items-baseline justify-between gap-2"><FieldLabel for={`${id}-payout`}>Minimum Payout Amount</FieldLabel><output class="text-2xl font-semibold tabular-nums">${amount.value.toFixed(2)}</output></div>
           <Slider id={`${id}-payout`} min={50} max={10000} step={50} value={amount} onValueChange={(value) => { amount.value = value; saved.value = false; }} />
           <div class="flex justify-between text-xs text-muted-foreground"><span>$50 (MIN)</span><span>$10,000 (MAX)</span></div>
         </Field>
         <Field><FieldLabel for={`${id}-notes`}>Notes</FieldLabel><Textarea id={`${id}-notes`} value={notes.value} onInput={(event) => { notes.value = event.currentTarget.value; saved.value = false; }} class="min-h-24 resize-none rounded-2xl border-transparent! bg-secondary! shadow-none" placeholder="Add any notes for this payout configuration..." /></Field>
       </FieldGroup>
     </CardContent>
-    <CardFooter><Button class="h-8 w-full" onClick={() => { saved.value = true; }}>{saved.value ? "Threshold Saved" : "Save Threshold"}</Button></CardFooter>
+    <CardFooter><Button class="h-8 w-full rounded-full" onClick={() => { saved.value = true; }}>{saved.value ? "Threshold Saved" : "Save Threshold"}</Button></CardFooter>
   </PortfolioCard>;
 }
 
@@ -123,9 +114,9 @@ export function SavingsTargets() {
   return <PortfolioCard className="min-h-[458px]">
     <Heading title="Savings Targets" description="Active milestones for 2024 across your portfolio. Monitor how close you are to each savings goal." />
     <CardContent class="flex flex-1"><ItemGroup class="gap-3">{([["Retirement", "$420,000", 65, "$273,000"], ["Real Estate", "$85,000", 32, "$27,200"]] as const).map(([title, amount, progress, funded]) =>
-      <Item key={title} variant="muted" role="listitem" class="min-h-[140px] flex-col items-stretch rounded-2xl p-4"><ItemContent class="gap-3">
+      <Item key={title} variant="muted" role="listitem" class="min-h-[140px] flex-col flex-nowrap items-stretch rounded-2xl p-4"><ItemContent class="gap-3">
         <ItemDescription class="text-xs tracking-wide uppercase">{title}</ItemDescription><strong class="text-3xl tabular-nums">{amount}</strong><Progress aria-label={`${title} savings progress`} value={progress} />
-      </ItemContent><ItemFooter class="w-full text-sm"><span class="text-muted-foreground">{progress}% achieved</span><strong class="tabular-nums">{funded}</strong></ItemFooter></Item>
+      </ItemContent><ItemFooter class="w-full basis-auto text-sm"><span class="text-muted-foreground">{progress}% achieved</span><strong class="tabular-nums">{funded}</strong></ItemFooter></Item>
     )}</ItemGroup></CardContent>
     <CardFooter><CardDescription>You have not met your targets for this year.</CardDescription></CardFooter>
   </PortfolioCard>;
@@ -286,7 +277,6 @@ export function PaymentsPreview() {
   </PortfolioCard>;
 }
 
-const visitorData = [62, 83, 71, 31, 65, 67, 68].map((visitors, index) => ({ week: index + 1, visitors }));
 const alerts = [
   { id: "transactions", title: "Transaction alerts", description: "Deposits, withdrawals, and transfers.", enabled: true },
   { id: "security", title: "Security alerts", description: "Login attempts and account changes.", enabled: true },
@@ -300,9 +290,7 @@ export function VisitorAnalytics() {
     <CardContent class="flex items-center gap-2 text-muted-foreground">
       418.2K Visitors <Badge>+10%</Badge>
     </CardContent>
-    <Chart class="h-[100px]! overflow-hidden [&_circle]:hidden [&_svg]:-ms-[7%] [&_svg]:h-full [&_svg]:w-[110%] [&_svg_text]:hidden [&_polygon]:opacity-30"
-      data={visitorData} xKey="week" series={[{ key: "visitors", label: "Weekly visitors", color: "currentColor" }]}
-      type="area" height={170} showGrid={false} showLegend={false} />
+    <CardContent class="pb-5"><ChartPlaceholder class="h-28" /></CardContent>
   </PortfolioCard>;
 }
 

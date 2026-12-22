@@ -65,15 +65,11 @@ import {
   buttonVariants,
   toast,
 } from "@preact-shad/ui";
-import { CheckCircle, ChevronDown, Info } from "@preact-shad/ui";
+import { Catalog, CheckCircle, ChevronDown, Info, type CatalogEntry } from "@preact-shad/ui";
 
-export type ComponentDoc = {
-  slug: string;
-  title: string;
+export type ComponentDoc = CatalogEntry & {
   category: string;
-  description: string;
   exportName: string;
-  preview: () => ComponentChildren;
   code?: string;
 };
 
@@ -81,7 +77,18 @@ function Row({ children }: { children: ComponentChildren }) {
   return <div class="flex flex-wrap items-center gap-3">{children}</div>;
 }
 
-export const DOCS: readonly ComponentDoc[] = [
+const catalogSample = [{ title: "Button", slug: "button", description: "Trigger an action.", preview: () => <Button>Save</Button> }];
+const entries: ComponentDoc[] = [
+  {
+    slug: "catalog", title: "Catalog", category: "Documentation", exportName: "Catalog",
+    description: "Filter a list of components and try their previews.",
+    preview: () => <div class="w-full"><Catalog label="Examples" path="/docs/components" entries={catalogSample} /></div>,
+    code: `import { Catalog } from "@/components/ui/catalog";
+import { Button } from "@/components/ui/button";
+
+const entries = [{ title: "Button", slug: "button", description: "Trigger an action.", preview: () => <Button>Save</Button> }];
+<Catalog label="Examples" path="/docs/components" entries={entries} />`,
+  },
   ...nativeDisplayDocs,
   ...compactComponentDocs,
   ...browserControlComponentDocs,
@@ -815,6 +822,8 @@ export const DOCS: readonly ComponentDoc[] = [
     ),
   },
 ];
+
+export const DOCS: readonly ComponentDoc[] = entries.sort((a, b) => a.title.localeCompare(b.title));
 
 export function getDoc(slug: string): ComponentDoc | undefined {
   return DOCS.find((doc) => doc.slug === slug);

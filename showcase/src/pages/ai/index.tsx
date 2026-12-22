@@ -4,39 +4,22 @@ import { conversationAiDocs } from "./conversation-elements";
 import { workflowAiDocs } from "./workflow-elements";
 import { sourceAiDocs } from "./source-elements";
 import { traceAiDocs } from "./trace-elements";
-import { Card, CardDescription, CardHeader, CardTitle, CodeBlock } from "@preact-shad/ui";
+import { CodeBlock, type CatalogEntry } from "@preact-shad/ui";
 import type { ComponentChildren } from "preact";
-import { ArticlePage } from "../../site/article";
-import { Installation, Preview, SectionHeading } from "../../site/page";
+import { CatalogPage } from "../catalog";
+import { ComponentPageLayout } from "../component-page-layout";
+import { SectionHeading } from "../../site/page";
 import { NotFoundPage } from "../docs";
 
-export type AiDoc = {
-  slug: string;
-  title: string;
-  description: string;
+export type AiDoc = CatalogEntry & {
   code: string;
-  preview: () => ComponentChildren;
   examples?: () => ComponentChildren;
 };
 
-export const AI_DOCS: readonly AiDoc[] = [...traceAiDocs, ...sourceAiDocs, ...conversationAiDocs, ...workflowAiDocs, ...inspectionAiDocs, ...diagnosticAiDocs];
+export const AI_DOCS: readonly AiDoc[] = [...traceAiDocs, ...sourceAiDocs, ...conversationAiDocs, ...workflowAiDocs, ...inspectionAiDocs, ...diagnosticAiDocs].sort((a, b) => a.title.localeCompare(b.title));
 
 export function AiElementsPage() {
-  return (
-    <ArticlePage title="AI Elements" description="Components for conversation, reasoning, sources and tool output.">
-      <p class="text-sm text-muted-foreground">Use Preact props and callbacks to connect these components to your application. The examples use local data and do not require an AI SDK.</p>
-      <ul class="mt-6 grid gap-3 sm:grid-cols-2">
-        {AI_DOCS.map((doc) => <li key={doc.slug}>
-          <Card class="relative h-full py-4 transition-colors hover:bg-muted">
-            <CardHeader class="gap-1 px-4">
-              <CardTitle><a class="after:absolute after:inset-0" href={`/docs/ai-elements/base/${doc.slug}`}>{doc.title}</a></CardTitle>
-              <CardDescription>{doc.description}</CardDescription>
-            </CardHeader>
-          </Card>
-        </li>)}
-      </ul>
-    </ArticlePage>
-  );
+  return <CatalogPage entries={AI_DOCS} family="ai-elements" />;
 }
 
 export function AiElementPage({ slug }: { slug?: string }) {
@@ -45,13 +28,12 @@ export function AiElementPage({ slug }: { slug?: string }) {
   const Example = doc.preview;
   const MoreExamples = doc.examples;
   return (
-    <ArticlePage title={doc.title} description={doc.description} sections={[{ id: "installation", label: "Installation" }, { id: "usage", label: "Usage" }]}>
-        <Preview code={doc.code}><Example /></Preview>
-        <SectionHeading id="installation">Installation</SectionHeading>
-        <Installation slug={`ai-${doc.slug}`} />
-        <SectionHeading id="usage">Usage</SectionHeading>
-        <CodeBlock code={doc.code} />
-        {MoreExamples === undefined ? null : <MoreExamples />}
-    </ArticlePage>
+    <ComponentPageLayout slug={doc.slug} title={doc.title} description={doc.description}
+      collection={{ entries: AI_DOCS, path: "/docs/ai-elements", prefix: "ai-" }}
+      preview={<Example />} previewCode={doc.code} sections={["Installation", "Usage"]}>
+      <SectionHeading id="usage">Usage</SectionHeading>
+      <CodeBlock class="mt-4" code={doc.code} />
+      {MoreExamples && <MoreExamples />}
+    </ComponentPageLayout>
   );
 }

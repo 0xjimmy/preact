@@ -1,4 +1,6 @@
-import { installCommand, BlockPreview, Button, Badge, ChevronRight, DashboardBlock, type FileTreeNode } from "@preact-shad/ui";
+import { useEffect } from "preact/hooks";
+import { Installation } from "../site/installation";
+import { BlockPreview, Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Button, Badge, ChevronRight, DashboardBlock, type FileTreeNode } from "@preact-shad/ui";
 import type { ComponentChildren } from "preact";
 import { useLocation } from "preact-iso";
 import { PrimarySidebarBlock, primarySidebarVariants, SecondarySidebarBlock } from "@preact-shad/ui";
@@ -99,10 +101,14 @@ const featured = ["dashboard-01", "sidebar-07", "sidebar-03", "login-03", "login
 
 export function BlocksPage() {
   const { path } = useLocation();
-  const visible = path === "/blocks/sidebar" ? sidebarEntries : path === "/blocks/login" ? loginEntries : path === "/blocks/signup" ? signupEntries : featured;
+  useEffect(() => {
+    // The router resets scroll on category changes, even for fragment links.
+    if (window.location.hash === "#blocks") document.getElementById("blocks")?.scrollIntoView({ behavior: "instant" });
+  }, [path]);
+  const visible = path === "/blocks/all" ? entries : path === "/blocks/sidebar" ? sidebarEntries : path === "/blocks/login" ? loginEntries : path === "/blocks/signup" ? signupEntries : featured;
   return <>
-    <section class="mx-auto flex max-w-[1560px] flex-col items-center gap-2 px-6 pt-6 pb-5 text-center lg:gap-4 lg:pt-20 lg:pb-12">
-      <Badge variant="secondary" class="bg-muted text-xs" asChild><a href="/docs/changelog">Trace, Code Block and AI Elements <ChevronRight aria-hidden="true" /></a></Badge>
+    <section class="mx-auto flex max-w-[1560px] flex-col items-center gap-2 px-6 pt-6 pb-5 text-center lg:pt-20 lg:pb-12">
+      <Badge variant="secondary" class="bg-muted text-xs" asChild><a href="/docs/ai-elements">Explore AI Elements <ChevronRight aria-hidden="true" /></a></Badge>
       <h1 class="text-balance text-3xl leading-[1.2] font-semibold tracking-tight text-primary xl:text-5xl xl:leading-[1.1] xl:tracking-tighter">Building Blocks for the Web</h1>
       <p class="max-w-[36rem] text-balance text-base sm:text-lg">Clean, modern building blocks. Copy and paste into your apps. Built for Preact. Open Source. Free forever.</p>
       <div class="flex flex-wrap justify-center gap-2 pt-2">
@@ -110,14 +116,23 @@ export function BlocksPage() {
         <Button asChild variant="secondary" class="rounded-full px-3! shadow-none"><a href="/docs/components">View Components</a></Button>
       </div>
     </section>
-    <nav id="blocks" aria-label="Block categories" class="mx-auto flex max-w-[1560px] scroll-mt-20 flex-wrap items-center gap-x-8 gap-y-2 px-8 pt-8 pb-4 sm:px-10 lg:ps-[60px] lg:pe-[74px] lg:pt-[50px]">
-      {categories.map(([href, name]) => <a href={href} key={href} aria-current={href === path ? "page" : undefined} class="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground">{name}</a>)}
-      <Button asChild size="sm" variant="secondary" class="ms-auto hidden rounded-full lg:inline-flex"><a href="/blocks/sidebar">Browse all blocks</a></Button>
+    <nav id="blocks" aria-label="Block categories" class="mx-auto flex max-w-[1560px] scroll-mt-20 flex-wrap items-center gap-x-5 gap-y-2 px-6 sm:gap-x-8 pt-8 pb-4 sm:px-10 lg:ps-[60px] lg:pe-[74px] lg:pt-[50px]">
+      {categories.map(([href, name]) => <a href={href + "#blocks"} key={href} aria-current={href === path ? "page" : undefined} class="text-muted-foreground hover:text-foreground aria-[current=page]:text-foreground">{name}</a>)}
+      <Button asChild size="sm" variant="secondary" class="ms-auto rounded-full"><a href="/blocks/all#blocks" aria-current={path === "/blocks/all" ? "page" : undefined}>Browse all blocks</a></Button>
     </nav>
     <div class="mx-auto grid max-w-[1560px] gap-10 px-6 pt-1 pb-12 sm:px-8 lg:gap-12 lg:ps-[45px] lg:pe-[45px] lg:pt-[47px]">
       {visible.map(({ id, description, code, files, sources, height }) => (
         <BlockPreview key={id} id={id} title={description.replace(/\.$/, "")} src={blockPreviewPath(id)} height={height ?? 930}
-          files={files} sources={{ "app/page.tsx": code, ...sources }} initialFile="app/page.tsx" command={installCommand(id)} />
+          files={files} sources={{ "app/page.tsx": code, ...sources }} initialFile="app/page.tsx" actions={
+            <Dialog>
+              <DialogTrigger variant="outline" size="sm">Install</DialogTrigger>
+              <DialogContent class="max-h-[85dvh] overflow-y-auto">
+                <DialogTitle>Install {id}</DialogTitle>
+                <DialogDescription>Add this block and its dependencies to your app.</DialogDescription>
+                <Installation slug={id} />
+              </DialogContent>
+            </Dialog>
+          } />
       ))}
     </div>
   </>;

@@ -183,6 +183,7 @@ export const workflowAiDocs = [
     title: "Chain of Thought",
     description: "Show an expandable summary of the steps an agent took.",
     code: chainCode, preview: ResearchDemo,
+    mini: () => <ChainOfThought title="Checked the build" steps={stages(research.map(step => step.done), research.length)} defaultOpen />,
     examples: () => <>
       <SectionHeading id="steps">Steps</SectionHeading>
       <p class="pt-2 text-sm text-muted-foreground">Set each step status as the app receives progress. The summary opens while a step runs. A reader can close it.</p>
@@ -198,6 +199,7 @@ export const workflowAiDocs = [
     title: "Plan",
     description: "Show the steps the agent plans to take and how many are complete.",
     code: planCode, preview: PlanDemo,
+    mini: () => <Plan title="Port dialogs to Preact" steps={stages(planItems, 2)} />,
     examples: () => <>
       <SectionHeading id="details">Details</SectionHeading>
       <p class="pt-2 text-sm text-muted-foreground">Use details to explain what a planned step includes. The header counts only completed steps.</p>
@@ -210,6 +212,7 @@ export const workflowAiDocs = [
     title: "Task",
     description: "Show the steps an agent takes as it works.",
     code: taskCode, preview: TaskDemo,
+    mini: () => <Task title="Update metadata" steps={stages(taskFixtures[0].steps, 1)} defaultOpen />,
     examples: () => <>
       <SectionHeading id="task-or-plan">Task or plan</SectionHeading>
       <p class="pt-2 text-sm text-muted-foreground">Use a Task for steps that the agent has started or completed. Use a Plan for the steps it still intends to do.</p>
@@ -228,6 +231,7 @@ export const workflowAiDocs = [
     title: "Queue",
     description: "Split a todo list into the items that remain and the items that are complete.",
     code: queueCode, preview: QueueDemo,
+    mini: () => <Queue items={detailedQueue} />,
     examples: () => <>
       <SectionHeading id="descriptions">Descriptions</SectionHeading>
       <p class="pt-2 text-sm text-muted-foreground">Give the reader more context in an expandable row. Completed items move to their own group.</p>

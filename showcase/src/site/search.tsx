@@ -2,16 +2,16 @@ import { CommandGroup, CommandItem } from "@preact-shad/ui";
 import { DOCS } from "../docs/registry";
 import { AI_DOCS } from "../pages/ai";
 
+import { guides, navigation } from "./navigation";
+
 const pages = [
-  ["Introduction", "/docs"], ["Installation", "/docs/installation"], ["Theming", "/docs/theming"],
-  ["Dark mode", "/docs/dark-mode"], ["Types", "/docs/types"], ["Commands", "/docs/cli"],
-  ["Registry", "/docs/registry"], ["Create", "/create"],
-  ["Typeset", "/typeset"], ["Blocks", "/blocks"], ["Scroll Fade", "/docs/utils/scroll-fade"], ["Shimmer", "/docs/utils/shimmer"],
+  ...guides, ...navigation.slice(3),
+  ["Scroll Fade", "/docs/utils/scroll-fade"], ["Shimmer", "/docs/utils/shimmer"],
 ] as const;
 const entries = [
   { group: "Pages", items: pages },
-  { group: "Components", items: DOCS.map(({ slug, title }) => [title, `/docs/components/base/${slug}`] as const) },
-  { group: "AI Elements", items: AI_DOCS.map(({ slug, title }) => [`AI ${title}`, `/docs/ai-elements/base/${slug}`] as const) },
+  { group: "Components", items: DOCS.map(({ slug, title }) => [title, `/docs/components/${slug}`] as const) },
+  { group: "AI Elements", items: AI_DOCS.map(({ slug, title }) => [`AI ${title}`, `/docs/ai-elements/${slug}`] as const) },
 ];
 
 export function SearchResults({ onSelect }: { onSelect: (href: string) => void }) {

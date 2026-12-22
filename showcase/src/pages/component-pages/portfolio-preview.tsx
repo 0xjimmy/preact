@@ -14,6 +14,7 @@ export const portfolioPreviewDoc: ComponentDoc = {
   slug: "portfolio-preview", title: "Portfolio Preview", category: "Blocks",
   description: "Compose interactive dashboard cards for a theme or landing preview.",
   exportName: "PortfolioPreview", code, preview: PortfolioExample,
+    mini: () => <ContributionHistory />,
 };
 export function PortfolioPreviewPage() {
   return <ComponentPageLayout slug="portfolio-preview" title="Portfolio Preview" description={portfolioPreviewDoc.description}

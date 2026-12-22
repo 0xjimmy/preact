@@ -1,8 +1,9 @@
+import { Installation } from "../site/installation";
 import { useSignal, useSignalEffect } from "@preact/signals";
 import { useLocation } from "preact-iso";
 import type { ComponentChildren } from "preact";
 import {
-  BASE_COLORS, BASE_COLOR_LABELS, BASE_COLOR_SWATCHES, Button, installCommand,
+  BASE_COLORS, BASE_COLOR_LABELS, BASE_COLOR_SWATCHES, Button, ChartPlaceholder,
   Check, CodeBlock, CommandDialog, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList, CopyButton, Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
   DropdownMenuItem, DropdownMenuSeparator, Kbd,
   PortfolioPreview, PowerUsage, PresetPicker, Separator, STYLES, STYLE_PRESETS, Tabs, TabsContent, TabsList, TabsTrigger, Textarea, cn, defaultTheme, theme,
@@ -42,7 +43,7 @@ function CreatePreview({ preset, name }: { preset: Preset; name: string }) {
       barColor={preset.chartColor === "neutral" ? "var(--chart-2)" : "var(--chart-1)"}
       compact={preset.style === "lyra" || preset.style === "mira"}
       pairing={<PairingCodeSample />} sidebar={<SidebarMenuSamples />}
-      powerUsage={<PowerUsage readings={homePowerReadings} current={3.4} solar={1.2} />} />
+      powerUsage={<PowerUsage plot={<ChartPlaceholder />} readings={homePowerReadings} current={3.4} solar={1.2} />} />
       : <div class="grid min-h-full place-items-center p-6">{Preview !== undefined ? <Preview /> : null}</div>}
   </div>;
 }
@@ -160,7 +161,7 @@ export function CreatePage() {
     <PresetEditor title="Create" preview={
       <section aria-label="Theme preview" class={presetPreviewClass}>
         <CreatePreview key={previewName} preset={{ ...current, ...override.value }} name={previewName} />
-        <div class={presetToolbarClass}>
+        <div class={cn(presetToolbarClass, "justify-end pe-3")}>
           <div class={presetToolbarGroupClass} role="group" aria-label="Preview layout">
           {["preview-02", "preview"].map((name, index) => <Button key={name} type="button" variant="ghost" size="sm"
             class="h-7 min-w-0 px-2 text-xs text-muted-foreground aria-pressed:bg-accent aria-pressed:text-accent-foreground"
@@ -197,12 +198,12 @@ export function CreatePage() {
             <DialogTrigger size="sm" class="md:w-full">Get Code</DialogTrigger>
             <DialogContent>
               <DialogTitle>Get Code</DialogTitle>
-              <DialogDescription>Complete the <a href="/docs/installation/vite" class="underline">Vite setup</a>, then copy the attributes and CSS from Theme.</DialogDescription>
+              <DialogDescription>Complete the <a href="/docs/installation" class="underline">Vite setup</a>, then copy the attributes and CSS from Theme.</DialogDescription>
               <Button asChild variant="outline" class="w-fit"><a download="preset.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(current, null, 2))}`}>Download preset.json</a></Button>
               <Tabs defaultValue="new">
                 <TabsList><TabsTrigger value="new">New Project</TabsTrigger><TabsTrigger value="existing">Existing Project</TabsTrigger><TabsTrigger value="theme">Theme</TabsTrigger></TabsList>
                 <TabsContent value="new"><CodeBlock mode="terminal" code={"bun create vite my-app --template preact-ts\ncd my-app\nbun install"} /></TabsContent>
-                <TabsContent value="existing"><CodeBlock mode="terminal" code={installCommand("styles")} /></TabsContent>
+                <TabsContent value="existing"><Installation slug="styles" /></TabsContent>
                 <TabsContent value="theme" class="grid gap-2">
                   <p>Add these attributes to your document root. Add the CSS after your base theme CSS.</p>
                   <CodeBlock code={`<html ${Object.entries(presetAttributes(current)).map(([name, value]) => `${name}="${value}"`).join(" ")}>`} />

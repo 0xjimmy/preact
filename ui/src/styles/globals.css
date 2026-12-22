@@ -48,6 +48,7 @@
 }
 
 :root {
+  color-scheme: light;
   --radius: 0.625rem;
   --motion-expand-duration: 360ms;
   --background: oklch(1 0 0);
@@ -94,6 +95,7 @@
 }
 
 .dark {
+  color-scheme: dark;
   --background: oklch(0.145 0 0);
   --foreground: oklch(0.985 0 0);
   --card: oklch(0.205 0 0);
@@ -640,6 +642,16 @@
   body {
     @apply bg-background text-foreground;
   }
+  select, input, textarea {
+    color-scheme: inherit;
+  }
+  select :is(option, optgroup) {
+    color: var(--popover-foreground);
+    background-color: var(--popover);
+  }
+  select :is(option, optgroup):disabled {
+    color: var(--muted-foreground);
+  }
   ::selection {
     @apply bg-primary text-primary-foreground;
   }
@@ -660,7 +672,8 @@
 .installation-step {
   counter-increment: installation-step;
   min-width: 0;
-  padding: 0 0 1.5rem 3rem;
+  padding-block-end: 1.5rem;
+  padding-inline-start: 3rem;
   position: relative;
 }
 
@@ -690,17 +703,37 @@
 }
 
 .installation-step:last-child {
-  padding-bottom: 0;
+  padding-block-end: 0;
 }
 
 .installation-step:last-child::after {
   content: none;
 }
+
+[data-slot="sidebar"][data-state="closed"] {
+  width: 0 !important;
+  visibility: hidden;
+  opacity: 0;
+  overflow: clip;
+  border-inline-width: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-slot="sidebar"] {
+    transition: width 200ms ease-in-out, opacity 160ms ease, visibility 200ms;
+  }
+}
+
 /* Give shared controls a short, consistent motion when their visual state changes. */
 :where(button, a, input, select, textarea, summary, [role="button"], [data-slot$="-trigger"]) {
   transition-property: color, background-color, border-color, box-shadow, opacity, transform;
   transition-duration: 160ms;
   transition-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* The popover controls visibility. Let its exit finish after details closes. */
+:where([data-slot="dropdown-menu"], [data-slot="dropdown-menu-sub"])::details-content {
+  content-visibility: visible;
 }
 
 /* Let the native details content interpolate its own height. */
@@ -750,12 +783,10 @@ html:has(dialog:is([data-slot="dialog"], [data-slot="sheet"], [data-slot="drawer
 
 dialog:is([data-slot="dialog"], [data-slot="sheet"], [data-slot="drawer-content"])::backdrop {
   background-color: rgb(0 0 0 / 0.3);
-  backdrop-filter: blur(4px);
 }
 
 dialog[data-slot="dialog"]::backdrop {
-  background-color: rgb(0 0 0 / 0.1);
-  backdrop-filter: blur(2px);
+  background-color: rgb(0 0 0 / 0.2);
 }
 
 [data-slot="tooltip-content"]::before {
@@ -771,7 +802,7 @@ dialog[data-slot="dialog"]::backdrop {
 @media (prefers-reduced-motion: no-preference) {
   dialog:is([data-slot="dialog"], [data-slot="sheet"], [data-slot="drawer-content"]),
   [data-anchored-layer] {
-    --layer-duration: 200ms;
+    --layer-duration: 240ms;
     opacity: 0;
     scale: var(--layer-scale, 1);
     translate: var(--layer-x, 0) var(--layer-y, 0);
@@ -786,8 +817,8 @@ dialog[data-slot="dialog"]::backdrop {
       overlay var(--layer-duration) allow-discrete;
   }
 
-  dialog[data-slot="dialog"] { --layer-scale: 0.95; --layer-duration: 100ms; }
-  dialog[data-slot="drawer-content"] { --layer-duration: 450ms; }
+  dialog[data-slot="dialog"] { --layer-scale: 0.95; --layer-duration: 180ms; }
+  dialog[data-slot="drawer-content"] { --layer-duration: 300ms; }
   dialog[data-slot="drawer-content"][data-swiping] { transition: none; }
 
   [data-slot="sheet"][data-side="left"],
@@ -799,7 +830,12 @@ dialog[data-slot="dialog"]::backdrop {
   [data-slot="sheet"][data-side="bottom"],
   [data-slot="drawer-content"][data-direction="down"] { --layer-y: calc(100% + 1rem); }
 
-  [data-anchored-layer] { --layer-duration: 100ms; --layer-scale: 0.95; }
+  [data-anchored-layer] {
+    --layer-duration: 160ms;
+    --layer-scale: 0.98;
+    transition-property: opacity, scale, translate, display, overlay;
+    transition-behavior: normal, normal, normal, allow-discrete, allow-discrete;
+  }
   [data-anchored-layer][data-side="top"] { --layer-y: 4px; }
   [data-anchored-layer][data-side="bottom"] { --layer-y: -4px; }
   [data-anchored-layer][data-side="left"] { --layer-x: 4px; }

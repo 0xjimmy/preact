@@ -116,7 +116,7 @@ export function AuthForm({
   const wordmark = <Wordmark brand={brand} {...(brandHref === undefined ? {} : { href: brandHref })} />;
   const terms = <FormTerms {...(termsHref === undefined ? {} : { termsHref })} {...(privacyHref === undefined ? {} : { privacyHref })} />;
   const providerButtons = (
-    <div class={cn("grid gap-2", splitCard && "grid-cols-3", emailOnly && "@sm:grid-cols-2")}>
+    <div class={cn("grid gap-3", splitCard && "grid-cols-3", emailOnly && "@sm:grid-cols-2")}>
       {providers.map((provider) => {
         const label = `${emailOnly ? "Continue" : signup ? "Sign up" : "Login"} with ${labels[provider]}`;
         return (
@@ -144,7 +144,7 @@ export function AuthForm({
   const form = (
     <form action={action} method="post" aria-labelledby={`${id}-title`} onSubmit={submit}
       onInput={(event) => { if (signup && !emailOnly) matchingPassword(event.currentTarget); }}>
-      <FieldGroup>
+      <FieldGroup class="gap-6 [&_[data-slot=field]]:gap-3">
         {(splitCard || splitPage || emailOnly) && heading}
         {brandCard && !signup && <>{providerButtons}<ProviderDivider emailOnly={false} /></>}
         {requiresName && <Field>
@@ -183,9 +183,9 @@ export function AuthForm({
   );
 
   return (
-    <section class={cn("@container w-full", (brandCard || splitCard || emailOnly) && "bg-muted", classAttribute, className)} aria-labelledby={`${id}-title`}>
+    <section class={cn("@container grid min-h-dvh w-full items-center", (brandCard || splitCard || emailOnly) && "bg-muted", classAttribute, className)} aria-labelledby={`${id}-title`}>
       {splitPage ? (
-        <div class="grid min-h-[31rem] overflow-hidden rounded-md @lg:grid-cols-2">
+        <div class="grid min-h-dvh overflow-hidden rounded-md @lg:grid-cols-2">
           <div class="grid grid-rows-[auto_1fr] gap-5 p-6">
             <div class="flex justify-center @lg:justify-start">{wordmark}</div>
             <div class="mx-auto w-full max-w-xs content-center">{form}</div>
@@ -203,7 +203,7 @@ export function AuthForm({
           {terms}
         </div>
       ) : (
-        <div class={cn("mx-auto flex w-full max-w-sm flex-col gap-4 p-4", emailOnly && "max-w-lg")}>
+        <div class={cn("mx-auto flex w-full max-w-[26rem] flex-col gap-6 px-4 py-8", emailOnly && "max-w-lg")}>
           {(brandCard || emailOnly) && <div class="flex justify-center">{wordmark}</div>}
           {emailOnly ? form : <Card>
             <CardHeader class={brandCard ? "text-center" : undefined}>

@@ -120,7 +120,7 @@ const dateDocs: readonly DateDoc[] = [
     code: '<Calendar mode="single" defaultSelected={new Date()} captionLayout="dropdown" class="border shadow-sm" />', imports: "Calendar",
     body: [
       { title: "About", body: "Calendar uses a semantic date grid with native date arithmetic and Intl formatting. Use the arrow keys, Home, End, and Page Up or Page Down to move between dates. Press Enter or Space to select a date. In range mode, click or tap the start and end dates, or drag across dates to select a range. Drag either endpoint to move it; it changes roles when it crosses the other endpoint." },
-      { title: "Date Picker", body: <span>Use <a class="underline underline-offset-4" href="/docs/components/base/date-picker">Date Picker</a> to open a Calendar from a control.</span> },
+      { title: "Date Picker", body: <span>Use <a class="underline underline-offset-4" href="/docs/components/date-picker">Date Picker</a> to open a Calendar from a control.</span> },
       { title: "Persian / Hijri / Jalali Calendar", code: '<Calendar calendar="persian" locale="fa-IR" dir="rtl" weekStartsOn={6} />',
         render: () => <div class="flex flex-wrap items-start justify-center gap-2"><Calendar calendar="persian" locale="fa-IR" dir="rtl" weekStartsOn={6} class="border" /><Calendar calendar="islamic-civil" locale="ar-SA" dir="rtl" weekStartsOn={6} class="border" /></div> },
       { title: "Selected Date (With TimeZone)", body: "Set timeZone to calculate today in that zone. Selection values are date-only values in the host's local Date fields. Convert them with calendarDateKey before you send them to a server." },

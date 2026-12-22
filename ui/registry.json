@@ -1,4 +1,5 @@
 [
+  {"name": "catalog", "file": "components/ui/catalog.tsx", "description": "Searchable cards with embedded component previews."},
   {"name": "accordion", "file": "components/ui/accordion.tsx", "description": "Native details accordion."},
   {"name": "alert", "file": "components/ui/alert.tsx", "description": "Alert callout."},
   {"name": "alert-dialog", "file": "components/ui/alert-dialog.tsx", "description": "Modal confirmation dialog."},

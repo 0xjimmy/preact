@@ -1,3 +1,5 @@
+import { distribution } from "../site/config";
+import { CatalogPage } from "./catalog";
 import { powerUsagePages } from "./component-pages/power-usage";
 import { BlockPreviewPage } from "./component-pages/block-preview";
 import { PresetPickerPage } from "./component-pages/preset-picker";
@@ -22,7 +24,7 @@ import { browserControlComponentPages } from "./component-pages/browser-controls
 import { compactComponentPages } from "./component-pages/compact";
 import { MarkerComponentPage } from "./component-pages/marker";
 import { nativeDisplayPages } from "./component-pages/native-display";
-import { Alert, AlertAction, AlertDescription, AlertTitle, AlertTriangle, Badge, Button, ButtonGroup, CheckCircle, CircleArrowUp, CodeBlock, GitBranch, GitFork, Info, Loader, MoveUp, NativeSelect, buttonVariants } from "@preact-shad/ui";
+import { Alert, AlertAction, AlertDescription, AlertTitle, AlertTriangle, Button, ButtonGroup, CheckCircle, CircleArrowUp, CodeBlock, GitBranch, GitFork, Info, Loader, MoveUp, NativeSelect, buttonVariants } from "@preact-shad/ui";
 import { useSignal } from "@preact/signals";
 import type { JSX } from "preact";
 import { ApiSection, ComponentPageActions as PageActions, OnThisPage, PagePagination } from "./component-page-layout";
@@ -70,26 +72,10 @@ const componentDetailPages: Record<string, () => JSX.Element> = {
 };
 
 export function ComponentsIndexPage() {
-  return (
-    <Page>
-      <PageHeader title="Components" description="Here you can find all the components. Each one is source code that you own." />
-      <div class="grid gap-3 sm:grid-cols-2">
-        {DOCS.map((doc) => (
-          <a key={doc.slug} href={`/docs/components/base/${doc.slug}`} class="flex flex-col gap-1 rounded-lg border p-4 transition-colors hover:bg-accent">
-            <span class="flex items-center justify-between gap-2 font-medium">
-              {doc.title}
-              <Badge variant="secondary" class="text-[10px]">{doc.category}</Badge>
-            </span>
-            <span class="text-sm text-muted-foreground">{doc.description}</span>
-          </a>
-        ))}
-      </div>
-    </Page>
-  );
+  return <CatalogPage entries={DOCS} family="components" />;
 }
 
 export function ComponentPage({ slug }: { slug: string }) {
-  if (slug === "sonner") return <ComponentPage slug="toast" />;
   const doc = getDoc(slug);
   if (doc === undefined) return <NotFoundPage />;
   if (slug === "alert") return <AlertComponentPage />;
@@ -134,8 +120,8 @@ const ALERT_SECTIONS = ["Installation", "Usage", "Composition", "Basic", "Destru
 
 function AlertComponentPage() {
   const arabic = useSignal(true);
-  const code = `import { CheckCircle, Info } from "@preact-shad/ui";\nimport {\n  Alert,\n  AlertDescription,\n  AlertTitle,\n} from "@/components/ui/alert";\n\nexport function AlertDemo() {\n  return (\n    <>\n      <Alert>\n        <CheckCircle />\n        <AlertTitle>Payment successful</AlertTitle>\n        <AlertDescription>Your payment of $29.99 has been processed.</AlertDescription>\n      </Alert>\n      <Alert>\n        <Info />\n        <AlertTitle>New feature available</AlertTitle>\n        <AlertDescription>We've added dark mode support.</AlertDescription>\n      </Alert>\n    </>\n  );\n}`;
-  const basicCode = `import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";\nimport { CheckCircle } from "@preact-shad/ui";\n\n<Alert>\n  <CheckCircle class="text-emerald-500" />\n  <AlertTitle>Account updated successfully</AlertTitle>\n  <AlertDescription>Your profile information has been saved.</AlertDescription>\n</Alert>`;
+  const code = `import { CheckCircle, Info } from "${distribution.packageName}";\nimport {\n  Alert,\n  AlertDescription,\n  AlertTitle,\n} from "@/components/ui/alert";\n\nexport function AlertDemo() {\n  return (\n    <>\n      <Alert>\n        <CheckCircle />\n        <AlertTitle>Payment successful</AlertTitle>\n        <AlertDescription>Your payment of $29.99 has been processed.</AlertDescription>\n      </Alert>\n      <Alert>\n        <Info />\n        <AlertTitle>New feature available</AlertTitle>\n        <AlertDescription>We've added dark mode support.</AlertDescription>\n      </Alert>\n    </>\n  );\n}`;
+  const basicCode = `import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";\nimport { CheckCircle } from "${distribution.packageName}";\n\n<Alert>\n  <CheckCircle class="text-emerald-500" />\n  <AlertTitle>Account updated successfully</AlertTitle>\n  <AlertDescription>Your profile information has been saved.</AlertDescription>\n</Alert>`;
   const destructiveCode = `<Alert variant="destructive">\n  <Info />\n  <AlertTitle>Payment failed</AlertTitle>\n  <AlertDescription>Your payment could not be processed. Please check your payment method and try again.</AlertDescription>\n</Alert>`;
   const actionCode = `<Alert>\n  <AlertTitle>Dark mode is now available</AlertTitle>\n  <AlertDescription>Enable it under your profile settings to get started.</AlertDescription>\n  <AlertAction><Button size="xs">Enable</Button></AlertAction>\n</Alert>`;
   const colorsCode = `<Alert class="border-amber-200 bg-amber-50 text-amber-900 dark:border-amber-900 dark:bg-amber-950 dark:text-amber-50">\n  <AlertTriangle />\n  <AlertTitle>Your subscription will expire in 3 days.</AlertTitle>\n  <AlertDescription>Renew now to avoid service interruption or upgrade to a paid plan to continue using the service.</AlertDescription>\n</Alert>`;

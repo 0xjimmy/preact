@@ -1,10 +1,10 @@
 import { useSignal } from "@preact/signals";
 import { useId } from "preact/hooks";
-import { Fullscreen, Monitor, RotateCw, Smartphone, Tablet, Terminal } from "lucide-preact";
+import type { ComponentChildren } from "preact";
+import { Fullscreen, Monitor, RotateCw, Smartphone, Tablet } from "lucide-preact";
 import { FileTree, type FileTreeNode } from "../ai/file-tree";
 import { Button } from "./button";
 import { CodeBlock } from "./code-block";
-import { CopyButton } from "./copy-button";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup } from "./resizable";
 import { Separator } from "./separator";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "./tabs";
@@ -23,10 +23,10 @@ export type BlockPreviewProps = {
   files: readonly FileTreeNode[];
   sources: Readonly<Record<string, string>>;
   initialFile: string;
-  command?: string;
+  actions?: ComponentChildren;
 };
 
-export function BlockPreview({ id, title, src, height = 930, files, sources, initialFile, command }: BlockPreviewProps) {
+export function BlockPreview({ id, title, src, height = 930, files, sources, initialFile, actions }: BlockPreviewProps) {
   const tab = useSignal("preview");
   const previewId = useId();
   const spaceId = useId();
@@ -67,8 +67,7 @@ export function BlockPreview({ id, title, src, height = 930, files, sources, ini
               <Button type="button" variant="ghost" size="icon-xs" title="Refresh preview" aria-label="Refresh preview"
                 onClick={() => { revision.value += 1; tab.value = "preview"; }}><RotateCw aria-hidden="true" /></Button>
             </div>
-            {command !== undefined && <CopyButton value={command} label={command} aria-label={`Copy ${command}`}
-              icon={<Terminal aria-hidden="true" />} variant="outline" class="h-8 gap-1.5 font-normal shadow-none" />}
+            {actions}
           </div>
         </div>
         <TabsContent value="preview">
@@ -77,7 +76,7 @@ export function BlockPreview({ id, title, src, height = 930, files, sources, ini
             <ResizablePanel id={previewId} defaultSize={100} minSize={30}
               class="rounded-xl motion-safe:transition-[flex-basis] motion-safe:duration-300 group-data-[dragging]/preview:transition-none">
               <iframe key={`${src}:${revision.value}`} src={src} title={title} height={height} loading="lazy"
-                class="block w-full rounded-xl border bg-background max-sm:max-h-60" />
+                class="block w-full rounded-xl border bg-background max-sm:max-h-[65dvh]" />
             </ResizablePanel>
             <ResizableHandle aria-label="Resize preview" withHandle
               class="hidden w-3 bg-transparent sm:flex [&>span]:h-8 [&>span]:w-1.5 [&>span]:rounded-full"

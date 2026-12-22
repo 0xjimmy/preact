@@ -55,15 +55,15 @@ Keep interactive components outside the Typeset styles or add data-not-typeset.`
         <section class="flex min-w-0 flex-col gap-2">
           <h3 class="text-sm font-semibold">2. Add the fonts</h3>
           <p class="text-sm text-muted-foreground">Load the font files you use, or put this link in the head of <code>index.html</code>.</p>
-          <CodeBlock code={fonts} variant="muted" syntaxHighlighting={false} />
+          <CodeBlock code={fonts} variant="muted" codeClassName="pe-12" wrap syntaxHighlighting={false} />
         </section>
         <section class="flex min-w-0 flex-col gap-2">
           <h3 class="text-sm font-semibold">3. Create your custom typeset</h3>
-          <CodeBlock code={preset} variant="muted" syntaxHighlighting={false} />
+          <CodeBlock code={preset} variant="muted" codeClassName="pe-12" wrap syntaxHighlighting={false} />
         </section>
         <section class="flex min-w-0 flex-col gap-2">
           <h3 class="text-sm font-semibold">4. Wrap your content</h3>
-          <CodeBlock code={wrapper} variant="muted" syntaxHighlighting={false} />
+          <CodeBlock code={wrapper} variant="muted" codeClassName="pe-12" wrap syntaxHighlighting={false} />
         </section>
       </TabsContent>
       <TabsContent value="prompt" class="min-h-0 min-w-0 overflow-auto p-4 md:p-6">

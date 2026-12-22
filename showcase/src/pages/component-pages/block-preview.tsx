@@ -1,4 +1,4 @@
-import { installCommand, BlockPreview } from "@preact-shad/ui";
+import { BlockPreview } from "@preact-shad/ui";
 import type { ComponentDoc } from "../../docs/registry";
 import { ComponentPageLayout } from "../component-page-layout";
 import { SectionHeading } from "../../site/page";
@@ -12,16 +12,16 @@ const sources = {
   "page.tsx": 'import { Login01 } from "@/components/blocks/login-01";\n\nexport default function Page() {\n  return <Login01 />;\n}',
   "README.md": "A sign-in form with a local preview. The demo does not connect to an authentication provider.",
 };
-const code = 'import { installCommand, BlockPreview } from "@/components/ui/block-preview";\n\n<BlockPreview title="Login example" src="/view/new-york-v4/login-01" files={files} sources={sources} initialFile="page.tsx" />';
+const code = 'import { BlockPreview } from "@/components/ui/block-preview";\n\n<BlockPreview title="Login example" src="/view/new-york-v4/login-01" files={files} sources={sources} initialFile="page.tsx" />';
 function Example() {
   return <div class="w-full"><BlockPreview title="Login example" src={blockPreviewPath("login-01")}
-    files={files} sources={sources} initialFile="page.tsx" height={540} command={installCommand("login-01")} /></div>;
+    files={files} sources={sources} initialFile="page.tsx" height={540} /></div>;
 }
 
 export const blockPreviewDoc: ComponentDoc = {
   slug: "block-preview", title: "Block Preview", category: "Blocks",
   description: "Show a responsive preview beside a browsable set of source files.",
-  exportName: "BlockPreview", code, preview: Example,
+  exportName: "BlockPreview", code, preview: Example, mini: () => <div class="w-full"><BlockPreview title="Login" src={blockPreviewPath("login-01")} files={files} sources={sources} initialFile="page.tsx" height={170} /></div>,
 };
 
 export function BlockPreviewPage() {

@@ -3,7 +3,7 @@ import { Activity, ChartBar, Circle, CirclePlus, Folder, LayoutDashboard, ListTo
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import { Chart } from "../ui/chart";
+import { ChartPlaceholder } from "../ui/chart";
 import { Separator } from "../ui/separator";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from "../ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
@@ -29,19 +29,13 @@ const navigation = [
   { label: "Projects", Icon: Folder },
   { label: "Team", Icon: Users },
 ] as const;
-const periods = [["Last 3 months", 30], ["Last 30 days", 15], ["Last 7 days", 7]] as const;
-const visitors = Array.from({ length: 30 }, (_, i) => ({
-  day: String(i + 1),
-  desktop: 38 + ((i * 53 + i * i * 11) % 112),
-  mobile: 22 + ((i * 23 + i * i * 7) % 76),
-}));
-
+const periods = [["Last 3 months", 90], ["Last 30 days", 30], ["Last 7 days", 7]] as const;
 export function DashboardBlock({ rows = entries }: { rows?: readonly DashboardRow[] }) {
   const active = useSignal<string>("Lifecycle");
-  const period = useSignal<number>(30);
+  const period = useSignal<number>(90);
   return <section aria-label="Dashboard" class="min-h-dvh bg-sidebar p-2">
     <SidebarProvider class="min-h-[calc(100dvh-1rem)] gap-2">
-      <Sidebar class="hidden border-0 lg:flex lg:w-[280px]!">
+      <Sidebar class="hidden border-0 md:flex md:w-[min(17rem,27vw)]">
         <SidebarHeader class="flex items-center gap-2 py-3 font-semibold"><Circle class="size-4" aria-hidden="true" /> Acme Inc.</SidebarHeader>
         <SidebarContent aria-label="Dashboard navigation" class="gap-3">
           <div class="flex gap-2">
@@ -59,24 +53,24 @@ export function DashboardBlock({ rows = entries }: { rows?: readonly DashboardRo
       </Sidebar>
       <SidebarInset class="@container overflow-hidden rounded-xl border">
         <header class="flex h-12 items-center gap-3 border-b px-3 sm:px-5">
-          <SidebarTrigger size="icon-sm" class="hidden lg:inline-flex"><PanelLeft aria-hidden="true" /></SidebarTrigger>
-          <Separator orientation="vertical" class="hidden h-4! lg:block" />
+          <SidebarTrigger size="icon-sm" class="hidden md:inline-flex"><PanelLeft aria-hidden="true" /></SidebarTrigger>
+          <Separator orientation="vertical" class="hidden h-4! md:block" />
           <h1 class="text-base font-medium">{active.value === "Lifecycle" ? "Documents" : active.value}</h1>
           <Button asChild size="sm" variant="ghost" class="ms-auto"><a href="https://github.com/shadcn-ui/ui" target="_blank" rel="noreferrer">GitHub</a></Button>
         </header>
-        <div class="grid min-w-0 gap-4 p-3 sm:p-6">
+        <div class="grid min-w-0 grid-cols-1 gap-4 p-3 sm:p-4">
           <div class="grid gap-4 @min-[32rem]:grid-cols-2 @min-[65rem]:grid-cols-4">
             {metrics.map(({ label, value, change, summary, note }) => {
               const Trend = change.startsWith("−") ? TrendingDown : TrendingUp;
-              return <Card key={label} class="gap-4 bg-linear-to-t from-muted/70 to-card py-6">
-                <CardHeader class="gap-1">
+              return <Card key={label} class="gap-4 bg-linear-to-t from-muted/70 to-card py-5">
+                <CardHeader class="gap-1 px-4">
                   <div class="flex items-center justify-between gap-1">
                     <CardDescription>{label}</CardDescription>
                     <Badge variant="outline" class="shrink-0 rounded-full"><Trend aria-hidden="true" />{change}</Badge>
                   </div>
                   <CardTitle class="text-3xl font-semibold tracking-tight tabular-nums">{value}</CardTitle>
                 </CardHeader>
-                <CardContent class="grid gap-1 text-sm">
+                <CardContent class="grid gap-1 px-4 text-sm">
                   <p class="flex items-center gap-2 font-medium">{summary}<Trend class="size-4 shrink-0" aria-hidden="true" /></p>
                   <p class="text-muted-foreground">{note}</p>
                 </CardContent>
@@ -86,13 +80,13 @@ export function DashboardBlock({ rows = entries }: { rows?: readonly DashboardRo
           <Card>
             <CardHeader>
               <CardTitle>Total Visitors</CardTitle>
-              <CardDescription>Total for the selected period</CardDescription>
+              <CardDescription>Total for the last {period.value} days</CardDescription>
               <div role="group" aria-label="Visitor period" class="flex flex-wrap gap-1">
                 {periods.map(([label, count]) => <Button key={label} type="button" variant={period.value === count ? "secondary" : "ghost"} size="sm"
                   aria-pressed={period.value === count} onClick={() => { period.value = count; }}>{label}</Button>)}
               </div>
             </CardHeader>
-            <CardContent><Chart data={visitors.slice(-period.value)} xKey="day" series={[{ key: "desktop", label: "Desktop" }, { key: "mobile", label: "Mobile" }]} type="area" showGrid={false} height={130} /></CardContent>
+            <CardContent><ChartPlaceholder class="h-56" /></CardContent>
           </Card>
           <Table>
             <TableHeader><TableRow><TableHead>Header</TableHead><TableHead>Status</TableHead><TableHead class="text-end">Target</TableHead></TableRow></TableHeader>

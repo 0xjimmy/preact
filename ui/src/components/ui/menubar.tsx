@@ -166,6 +166,5 @@ export function MenubarTrigger({
 
 export function MenubarContent({ class: classAttribute, className, ...props }: DropdownMenuContentProps) {
   const { open, trigger } = useMenu();
-  if (!open) return null;
-  return <AnchoredMenuPanel {...props} trigger={trigger} data-slot="menubar-content" className={cn("min-w-40", classAttribute, className)} />;
+  return <AnchoredMenuPanel {...props} active={open} trigger={trigger} data-slot="menubar-content" className={cn("min-w-40", classAttribute, className)} />;
 }

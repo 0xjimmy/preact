@@ -2,7 +2,7 @@ import { useComputed, useSignal, useSignalEffect } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import {
   Bubble, BubbleContent, Button, CodeBlock, ContextIndicator, Message, MessageContent,
-  Subagent, Tool, type ContextUsage, type SubagentRun, type ToolState, type WorkflowStep,
+  Subagent, Tool, Trace, type ContextUsage, type SubagentRun, type ToolState, type WorkflowStep,
 } from "@preact-shad/ui";
 import { Preview, SectionHeading } from "../../site/page";
 import type { AiDoc } from "./index";
@@ -164,6 +164,7 @@ export const inspectionAiDocs = [
     title: "Subagent",
     description: "Show a subagent run, its activity, and its result.",
     code: subagentCode, preview: SubagentDemo,
+    mini: () => <Subagent run={subagentAt(work.length)} />,
     examples: () => <>
       <SectionHeading id="running">Running</SectionHeading>
       <Preview className="mt-3" code={'<Subagent run={{ name: "the research agent", state: "running", steps }} />'}><Subagent run={subagentAt(1)} class="max-w-sm" /></Preview>
@@ -180,6 +181,7 @@ export const inspectionAiDocs = [
     title: "Tool",
     description: "Show a tool call, approval request, or result.",
     code: toolCode, preview: ToolDemo,
+    mini: () => <Trace><Tool name="git status" state={{ kind: "succeeded", output: " M app.tsx" }} /></Trace>,
     examples: () => <>
       <SectionHeading id="states">States</SectionHeading>
       <Preview className="mt-3" code={toolCode}><ToolStates /></Preview>

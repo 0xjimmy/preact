@@ -4,7 +4,7 @@ Live reference snapshot checked with Browse on 2026-12-08. Reference clone: `c66
 
 - [x] Confirm the live catalogs contain 66 components and 21 AI Elements.
 - [x] Keep one shared Vite server at http://localhost:5173/.
-- [x] Use a shared component catalog for sidebar, search and prerendering. Use shared preset tokens for Create and CSS export. Use one source list for local copies, downloads and Manual install.
+- [x] Use a shared component catalog for sidebar, search and prerendering. Use shared preset tokens for Create and CSS export. Use one source list for the CLI and Manual tabs.
 
 Use the [rules](./porting.md) and the [review guide](./visual-review.md). Open a row before implementation. List source dependencies separately from showcase dependencies. Add a new row for a reusable dependency that has no row. After a dependency changes, clear each affected check and add a nested **Reverify** item with the reason. Close the parent only when all applicable checks pass. Do not publish placeholder pages.
 
@@ -20,10 +20,10 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - [x] Match the five 348px columns and 40px gaps at 2200px in Browse.
   - [ ] Reverify the rendering and behavior of all sample cards.
 - [ ] Docs
-  - [x] Routes exist for Introduction, Installation, Config, Package Imports, Dark Mode, Monorepo, JavaScript and RTL.
-  - [x] Use the shared Docs Article, Card Link, Alert, Steps, Package Manager Tabs and Code Block on Installation.
-  - [x] Verify package-manager selection, Vite navigation and anchor highlighting in Browse.
-  - [ ] Reverify install selection, Manual sources, and short versus long showcase source at 390px after the switch to downloads.
+  - [x] Keep Installation, Theming, Types, Components and AI Elements in Sections. Include commands in Installation and dark mode in Theming.
+  - [x] Use Docs Article, Steps, Installation Tabs, Package Manager Tabs and Code Block on Installation.
+  - [x] Check the npm selector and both source panels at 390 px.
+  - [x] Check both catalogs for embedded previews and page overflow at 390 px. Verify filtering and the Switch preview.
   - [x] Remove the extra right gap from package-manager labels and check equal padding in Browse.
   - [x] Verify that the Installation page fits a 390px viewport and selects npm with Enter.
   - [ ] Reverify these checks when Tabs or Code Block changes.
@@ -31,8 +31,8 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
 - [ ] Types
   - [x] Route exists for public props, signals, theme config.
   - [ ] Compare the documented types with the installed public API.
-- [ ] Downloads and registry
-  - [ ] Reverify the download links, Manual tab and directory in the browser.
+- [x] CLI and Manual installation
+  - [x] Check local CLI installs with Bun and npm. Verify the Manual file lists against local files.
 - [ ] Theming
   - [x] Verify the writable theme signal applies Dark, Light and System across tabs.
   - [ ] Reverify cross-tab behavior if the signal, site entry point or CSS dark variant changes.
@@ -79,10 +79,10 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - [ ] Compare remaining example details and mobile behavior with the reference.
 - [ ] Reusable docs UI
   - [x] Verify the View Code fade animates out in Alert and hands focus to the code.
-  - [ ] Reverify Alert Manual installation after the switch to generated JSON.
+  - [x] Reverify Alert source files after the switch to generated JSON.
   - [x] Publish Preview, Installation Tabs, Package Manager Tabs and Steps in the Documentation Controls installer item and demo.
   - [x] Extract Docs Article, Page Actions, Table of Contents, Navigation Bar, Preset Control, Portfolio Preview and Device Pairing. Add showcase routes and installer entries.
-  - [x] Use Card Link for Installation choices and demonstrate it on the Card page.
+  - [x] Demonstrate Card Link on the Card page.
   - [x] Verify Markdown opens in the shared Dialog and Escape closes it.
   - [x] Verify that the last clicked right-rail anchor stays bold at the page bottom.
   - [x] Check the wide Installation header and sidebar gradient divider against the reference. The title and divider positions match, and the setup card positions are within 2px vertically.
@@ -109,8 +109,8 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
 - [ ] Reverify Date Picker, Create, Typeset, and nested overlays after changes to top-layer placement or modal motion.
 
 - [x] Inspect the current heading structure on all 87 live standard and AI detail routes with Browse.
-- [x] Build and verify 162 primary prerendered routes, including 66 standard components and 21 AI Elements. Check for duplicate heading IDs.
-- [x] Extract all 131 downloads into separate directories and typecheck the copied source in an ES2022 fixture.
+- [x] Build and verify all prerendered routes, including 66 standard components and 21 AI Elements. Check for duplicate heading IDs.
+- [x] Typecheck the original 131 sets of copied source files in an ES2022 fixture.
 - [x] Browser-smoke all 86 in-scope detail routes at 390px, excluding deferred Chart work. All rendered a heading and fit the viewport before the last shell changes.
 - [ ] Repeat responsive and interaction checks after changes to each listed dependency.
 - [ ] Finish exact visual comparisons for secondary variants and alternate viewport sizes. Route and installer checks do not establish pixel parity.
@@ -120,6 +120,11 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
 
 ## Standard components
 
+- [ ] [Catalog](/docs/components/catalog)
+  - [x] Use the same layout, filter and preview cards for Components and AI Elements.
+  - Source dependencies: Card, Input Group, icons.
+  - Showcase dependencies: component and AI example functions.
+  - [ ] Recheck keyboard and touch behavior after shared control changes.
 - [ ] [Accordion](https://ui.shadcn.com/docs/components/base/accordion)
   - [x] Local route and preview exist.
   - [x] Installer entry exists.

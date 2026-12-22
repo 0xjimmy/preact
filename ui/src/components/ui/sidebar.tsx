@@ -28,8 +28,8 @@ export function SidebarProvider({ open, defaultOpen = true, onOpenChange, class:
 
 export function Sidebar({ class: classes, className, ...props }: JSX.IntrinsicElements["aside"]) {
   const { open, id } = useSidebar();
-  return <aside id={id} hidden={!open} data-slot="sidebar" aria-label="Sidebar"
-    class={cn("w-48 shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground sm:w-56", open && "flex", classes, className)} {...props} />;
+  return <aside id={id} inert={!open} data-state={open ? "open" : "closed"} data-slot="sidebar" aria-label="Sidebar"
+    class={cn("flex w-48 shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground sm:w-56", classes, className)} {...props} />;
 }
 
 export function SidebarTrigger({ children, onClick, ...props }: ButtonProps) {

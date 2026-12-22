@@ -118,7 +118,7 @@ function ItemDemo() {
         <ItemActions><Button type="button" variant="outline" size="sm">Action</Button></ItemActions>
       </Item>
       <Item variant="outline" size="sm" asChild>
-        <a href="/docs/components/base/avatar">
+        <a href="/docs/components/avatar">
           <ItemMedia variant="icon"><CheckCircle aria-hidden="true" /></ItemMedia>
           <ItemContent><ItemTitle>Your profile has been verified.</ItemTitle></ItemContent>
           <ItemActions><ChevronRight aria-hidden="true" class="size-4 rtl:rotate-180" /></ItemActions>
@@ -301,6 +301,7 @@ function CompactPage({ entry }: { entry: Entry }) {
 export const compactComponentDocs: readonly ComponentDoc[] = entries.map((entry) => ({
   slug: entry.slug, title: entry.title, description: entry.description, category: entry.category,
   exportName: entry.exportName, preview: entry.preview, code: snippets[entry.slug],
+  ...(entry.slug === "empty" ? { mini: () => <Empty><EmptyHeader><EmptyTitle>No projects</EmptyTitle><EmptyDescription>Create a project to get started.</EmptyDescription></EmptyHeader></Empty> } : {}),
 }));
 
 export const compactComponentPages: Record<string, () => JSX.Element> = Object.fromEntries(

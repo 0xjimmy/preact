@@ -80,6 +80,8 @@ function splitVariants(className: string): { scope: string; utility: string } {
 function groupOf(utility: string): string | null {
   if (utility === "") return null;
   if (utility.startsWith("-")) return groupOf(utility.slice(1));
+  // Tailwind joins the spacing axis to the prefix (px-4, mt-2, etc.).
+  if (/^[pm][xytrblse]-/.test(utility)) return utility.slice(0, 2);
   if (utility.includes("[")) return null;
 
   const parts = utility.split("-");
@@ -210,6 +212,14 @@ function mergeClasses(classes: readonly string[]): string[] {
     if (key === null) {
       result.push(className);
       continue;
+    }
+    // A later shorthand replaces all earlier sides in the same variant.
+    const spacing = /^(.*:)?([pm])$/.exec(key);
+    if (spacing) {
+      for (const axis of "xytrblse") {
+        const index = lastIndex.get(key + axis);
+        if (index !== undefined) result[index] = "";
+      }
     }
     const previous = lastIndex.get(key);
     if (previous !== undefined) result[previous] = "";

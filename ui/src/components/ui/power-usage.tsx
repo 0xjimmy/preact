@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useComputed } from "@preact/signals";
 import { type Reactive, read } from "../../lib/reactive";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card";
@@ -7,6 +8,7 @@ import { Separator } from "./separator";
 export type PowerReading = { hour: string; kilowatts: number };
 
 export type PowerUsageProps = {
+  plot?: ComponentChildren;
   readings: Reactive<readonly PowerReading[]>;
   current: Reactive<number>;
   solar: Reactive<number>;
@@ -42,7 +44,7 @@ function PowerTotals({ current, solar }: Pick<PowerUsageProps, "current" | "sola
   );
 }
 
-export function PowerUsage({ readings, current, solar, title = "Power Usage", description = "Whole Home", class: className }: PowerUsageProps) {
+export function PowerUsage({ readings, plot, current, solar, title = "Power Usage", description = "Whole Home", class: className }: PowerUsageProps) {
   return (
     <Card class={className}>
       <CardHeader>
@@ -50,7 +52,7 @@ export function PowerUsage({ readings, current, solar, title = "Power Usage", de
         <CardDescription>{description}</CardDescription>
       </CardHeader>
       <CardContent class="flex flex-col gap-4">
-        <PowerReadings readings={readings} />
+        {plot ?? <PowerReadings readings={readings} />}
         <Separator />
         <PowerTotals current={current} solar={solar} />
       </CardContent>
