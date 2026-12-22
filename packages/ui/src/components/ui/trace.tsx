@@ -20,14 +20,14 @@ export type TraceLineProps = TraceSpanProps & { status?: Reactive<TraceStatus | 
 export function TraceLine({ class: classAttribute, className, status, ...props }: TraceLineProps) {
   return <span {...props} data-slot="trace-line" data-status={read(status)} class={cn(
     "group/trace-line flex w-fit min-w-0 max-w-full items-center gap-1.5 text-sm text-muted-foreground transition-colors motion-reduce:transition-none",
-    "in-[a:hover,button:hover,summary:hover]:text-foreground data-[status=error]:text-destructive data-[status=pending]:opacity-60",
+    "in-[a:hover,button:hover,summary:hover]:text-foreground data-[status=error]:text-destructive",
     classAttribute, className,
   )} />;
 }
 
 export function TraceIcon({ class: classAttribute, className, ...props }: TraceSpanProps) {
   return <span aria-hidden="true" {...props} data-slot="trace-icon" class={cn(
-    "inline-flex shrink-0 items-center justify-center [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4", classAttribute, className,
+    "inline-flex shrink-0 items-center justify-center group-data-[status=pending]/trace-line:opacity-60 [&_svg]:pointer-events-none [&_svg:not([class*='size-'])]:size-4", classAttribute, className,
   )} />;
 }
 

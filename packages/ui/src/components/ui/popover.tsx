@@ -76,11 +76,15 @@ export type PopoverContentProps = JSX.IntrinsicElements["div"] & {
   align?: "start" | "center" | "end";
   side?: "top" | "bottom" | "left" | "right";
   sideOffset?: number;
+  /** Mount the children on first open and preserve their state on close. */
+  lazy?: boolean;
 };
 
-export function PopoverContent({ class: classAttribute, className, align = "center", side = "bottom", sideOffset = 8, ref, ...props }: PopoverContentProps) {
+export function PopoverContent({ class: classAttribute, className, align = "center", side = "bottom", sideOffset = 8, lazy = false, children, ref, ...props }: PopoverContentProps) {
   const { id, open, trigger } = usePopover();
   const panel = useRef<HTMLDivElement>(null);
+  const mounted = useRef(false);
+  if (!lazy || open) mounted.current = true;
   useAnchoredLayer(panel, () => trigger.current, open, { side, align, offset: sideOffset });
   useLayoutEffect(() => {
     if (open && document.activeElement === trigger.current) panel.current?.focus({ preventScroll: true });
@@ -92,5 +96,5 @@ export function PopoverContent({ class: classAttribute, className, align = "cent
       if (typeof ref === "function") ref(element);
       else if (ref) ref.current = element;
     }}
-    class={cn("fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-72 max-w-[calc(100vw-1rem)] overflow-auto rounded-lg border bg-popover p-4 text-popover-foreground shadow-md outline-none", classAttribute, className)} />;
+    class={cn("fixed inset-auto m-0 max-h-[calc(100dvh-1rem)] w-72 max-w-[calc(100vw-1rem)] overflow-auto rounded-lg border bg-popover p-4 text-popover-foreground shadow-md outline-none", classAttribute, className)}>{mounted.current && children}</div>;
 }

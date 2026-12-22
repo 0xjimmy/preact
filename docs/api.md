@@ -59,17 +59,18 @@ A route can return a redirect or a 404 without rendering a second document.
 
 ## Page options
 
-| Field       | Default | Meaning                                                                                           |
-| ----------- | ------- | ------------------------------------------------------------------------------------------------- |
-| `title`     | Empty   | Document title                                                                                    |
-| `lang`      | `en`    | Document language                                                                                 |
-| `root`      | Empty   | Attributes on `html`. Set `dir` to `ltr`, `rtl` or `auto` and use string values for `data-*` keys |
-| `head`      | Empty   | Preact nodes directly after the character encoding declaration                                    |
-| `styles`    | Empty   | Stylesheet URLs                                                                                   |
-| `script`    | Absent  | Browser module URL. The server emits no module by default                                         |
-| `prerender` | `false` | `true` for one path, or an object with a parameter source and fallback                            |
-| `cache`     | `false` | Public cache policy in seconds. Uncached pages use private, no-store                              |
-| `nonce`     | Absent  | Request-specific script nonce for an application CSP                                              |
+| Field         | Default | Meaning                                                                                           |
+| ------------- | ------- | ------------------------------------------------------------------------------------------------- |
+| `title`       | Empty   | Document title                                                                                    |
+| `description` | Absent  | A short description for the document metadata                                                     |
+| `lang`        | `en`    | Document language                                                                                 |
+| `root`        | Empty   | Attributes on `html`. Set `dir` to `ltr`, `rtl` or `auto` and use string values for `data-*` keys |
+| `head`        | Empty   | Preact nodes directly after the character encoding declaration                                    |
+| `styles`      | Empty   | Stylesheet URLs                                                                                   |
+| `script`      | Absent  | Browser module URL. The server emits no module by default                                         |
+| `prerender`   | `false` | `true` for one path, or an object with a parameter source and fallback                            |
+| `cache`       | `false` | Public cache policy in seconds. Uncached pages use private, no-store                              |
+| `nonce`       | Absent  | Request-specific script nonce for an application CSP                                              |
 
 Use `root: { "data-style": "nova", "data-base-color": "stone" }` for a [Create preset](http://localhost:5173/create/docs#export). The server applies the attributes to the opening tag on ordinary and streamed pages.
 
@@ -185,8 +186,8 @@ app.get("/stream", (c) =>
 ```
 
 `timeout` is in milliseconds. A progressive section has an ID, a fallback, and a render function.
-The browser receives the fallback before slow data. The client module moves the resolved section into place.
-A deferred fragment uses a separate same-origin URL. That endpoint applies its own access and cache rules.
+The server puts the slots in one `main` element. The browser receives the fallback before slow data. The client module moves the resolved section into place.
+A deferred fragment uses a separate same-origin URL. A fragment in a closed `details` element waits until the reader opens it. That endpoint applies its own access and cache rules.
 
 ## Cache and freshness
 

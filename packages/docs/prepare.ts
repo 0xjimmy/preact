@@ -9,20 +9,37 @@ async function write(name: string, text: string) {
 
 const save = (name: string, value: unknown) => write(name + ".json", JSON.stringify(value));
 
-const sections = Array.from(new Bun.Glob("*.tsx").scanSync(join(import.meta.dir, "src/sections")), (name) => name.slice(0, -4)).sort();
-export const sectionEntries = Object.fromEntries(sections.map((name) => [name, name === "home" ? "./src/home.ts" : "./.generated/" + name + ".ts"])) as Record<
+function modules(directory: string) {
+  return Array.from(new Bun.Glob("*.{ts,tsx}").scanSync(join(import.meta.dir, "src", directory)), (file) => file.split(".")[0]!).sort();
+}
+
+const sections = modules("sections");
+const examples = modules("docs/examples");
+const previewName = (name: string) => "preview" + name[0]!.toUpperCase() + name.slice(1);
+export const sectionEntries = Object.fromEntries([...sections, ...examples.map(previewName)].map((name) => [name, "./.generated/" + name + ".ts"])) as Record<
   keyof typeof import("./.generated/sections"),
   string
 >;
 
-// Each browser entry references one section. The Hono server registers all sections from the same files.
+// The server and browser import the same pages. Standalone previews need neither the docs shell nor the other examples.
 async function prepareEntries() {
-  for (const name of sections) {
+  const exports: string[] = [];
+  async function entry(name: string, source: string, standalone = false) {
     if (!/^[a-z][a-zA-Z0-9]*$/.test(name)) throw new Error("Invalid section name " + name);
-    if (name === "home") continue;
-    await write(name + ".ts", `import { start } from "../src/main";\nimport pages from "../src/sections/${name}";\nstart(pages);\n`);
+    const imports = standalone ? "" : 'import { view } from "../src/app";\n';
+    await write(name + ".ts", `import { start } from "../src/main";\n${imports}import pages from "${source}";\nstart(pages${standalone ? "" : ", view"});\n`);
+    exports.push(`export { default as ${name} } from "${source}";\n`);
   }
-  await write("sections.ts", sections.map((name) => `export { default as ${name} } from "../src/sections/${name}";\n`).join(""));
+  for (const name of sections) await entry(name, "../src/sections/" + name);
+  for (const group of examples) {
+    const name = previewName(group);
+    await write(
+      name + "-pages.ts",
+      `import examples from "../src/docs/examples/${group}";\nimport { previewPages } from "../src/site/preview-routes";\nexport default previewPages(examples);\n`,
+    );
+    await entry(name, "./" + name + "-pages", true);
+  }
+  await write("sections.ts", exports.join(""));
 }
 
 type Excerpt = { start: number; end: number; line: number };

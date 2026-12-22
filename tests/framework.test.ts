@@ -11,9 +11,10 @@ built("each docs page loads one section script and server-rendered examples stay
   const { pages, files, assets } = await Bun.file(root + "/manifest.json").json();
   const scripts = new Map<string, { bytes: number; imports: string[] }>(files.map((asset: { path: string }) => [asset.path, asset]));
   const byPath = new Map<string, string>();
-  const lazy = new Set([assets.home, assets.catalog, assets.create]);
+  const lazy = new Set([assets.catalog, assets.create]);
   for (const page of pages as { path: string; file: string }[]) {
     const html = await Bun.file(root + "/public/" + page.file).text();
+    expect(html.match(/<meta name="description" content="[^"]+"/g), page.path).toHaveLength(1);
     if (page.path.startsWith("/examples")) {
       if (["/examples/about", "/examples/article"].includes(page.path)) expect(html, page.path).not.toContain("<script");
       continue;
@@ -33,7 +34,13 @@ built("each docs page loads one section script and server-rendered examples stay
     byPath.set(page.path, src);
   }
   const { components } = await Bun.file("packages/docs/.generated/navigation.json").json();
+  const examples = [...byPath.keys()].filter((path) => path.startsWith("/preview/base/") && path.endsWith("-example"));
+  expect(examples.length).toBe(components.length);
   for (const { slug } of components) {
+    const path = "/preview/base/" + slug + "-example";
+    const example = byPath.get(path);
+    expect(example, path).toBeDefined();
+    expect(scripts.get(example!)!.bytes, path).toBeLessThan(225_000);
     const src = byPath.get("/components/" + slug);
     expect(src, slug).toBeDefined();
     expect(src, slug).not.toBe(assets.catalog);
@@ -43,7 +50,8 @@ built("each docs page loads one section script and server-rendered examples stay
     expect(scripts.get(byPath.get(path)!)!.bytes, path).toBeLessThan(250_000);
   }
   for (const [path, limit] of [
-    ["/", 110_000],
+    ["/", 90_000],
+    ["/components/calendar", 155_000],
     ["/docs", 95_000],
     ["/components/gallery", 165_000],
     ["/create", 225_000],
@@ -70,8 +78,19 @@ built("section styles cover lazy controls without including the full catalog in 
   expect(await sheet("catalog")).toContain("content-visibility:auto");
   expect(await sheet("create")).toContain(".grid-cols-7");
   const page = (path: string) => Bun.file(root + "/public/" + path + "index.html").text();
-  expect(await page("")).toContain('data-island="gallery"');
-  expect(await page("")).toContain('aria-label="Preview name"');
+  const home = await page("");
+  expect(home).toContain('data-slot="landing-preview" inert');
+  expect(home).not.toContain("data-island=");
+  expect(Buffer.byteLength(home)).toBeLessThan(100_000);
+  expect(await page("components/date-picker/")).not.toContain('data-slot="calendar-day-button"');
+  expect(await page("components/calendar/")).toContain('data-slot="calendar-day-button"');
+  expect(home).toContain('href="/components/gallery"');
+  expect(await sheet("home")).toContain("mask-image:linear-gradient");
+  const gallery = await page("components/gallery/");
+  expect(gallery.match(/title="Restart preview"/g)).toHaveLength(4);
+  expect(gallery).toContain('href="/components/checkbox"');
+  expect(gallery).not.toContain('aria-label="Restart Checkbox preview"');
+  expect(Buffer.byteLength(gallery)).toBeLessThan(170_000);
   expect(await page("create/")).not.toContain("Recent Transactions");
   expect(await page("preview/base/preview-02/")).toContain("Recent Transactions");
   expect(await page("preview/base/accordion-example/")).toContain("Is it accessible?");

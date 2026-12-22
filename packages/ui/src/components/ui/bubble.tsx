@@ -11,7 +11,7 @@ const variants: Record<BubbleVariant, string> = {
   tinted: "[&>[data-slot=bubble-content]]:bg-[color-mix(in_oklch,var(--primary)_15%,var(--background))] [&>[data-slot=bubble-content]]:text-foreground [&>[data-slot=bubble-content]:is(a,button):hover]:bg-[color-mix(in_oklch,var(--primary)_25%,var(--background))]",
   outline: "[&>[data-slot=bubble-content]]:border-border [&>[data-slot=bubble-content]]:bg-background [&>[data-slot=bubble-content]:is(a,button):hover]:bg-muted",
   ghost: "[&>[data-slot=bubble-content]]:rounded-none [&>[data-slot=bubble-content]]:border-0 [&>[data-slot=bubble-content]]:p-0 [&>[data-slot=bubble-content]:is(a,button):hover]:bg-muted",
-  destructive: "[&>[data-slot=bubble-content]]:bg-destructive/10 [&>[data-slot=bubble-content]]:text-destructive [&>[data-slot=bubble-content]:is(a,button):hover]:bg-destructive/20",
+  destructive: "[&>[data-slot=bubble-content]]:bg-destructive/10 [&>[data-slot=bubble-content]]:text-[color-mix(in_oklch,var(--destructive),var(--foreground)_20%)] [&>[data-slot=bubble-content]:is(a,button):hover]:bg-destructive/20",
 };
 
 export function BubbleGroup({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["div"]) {

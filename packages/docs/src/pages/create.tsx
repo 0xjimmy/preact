@@ -39,10 +39,9 @@ import {
   TabsTrigger,
   Textarea,
   cn,
-  defaultTheme,
   theme,
 } from "@0xjimmy/preact-ui-components";
-import { accents as ACCENTS, fonts as FONTS, menus as MENUS, parsePreset, presetAttributes, presetCss, presetTokens, type Preset } from "@0xjimmy/preact-ui-components/preset";
+import { accents as ACCENTS, fonts as FONTS, menus as MENUS, parsePreset, presetAttributes, presetCss, type Preset } from "@0xjimmy/preact-ui-components/preset";
 
 import { components } from "../../.generated/navigation.json";
 import { WhenOpen } from "../site/when-open";
@@ -56,23 +55,12 @@ import {
   usePresetLocks,
   usePresetPreview,
 } from "../site/preset-editor";
+import { PresetFrame, initialPreset as initial } from "../site/preview-routes";
 import { ComponentSamples, fontLabels } from "./create-specimen";
 import { homePowerReadings } from "./home-data";
 import { PairingCodeSample, SidebarMenuSamples } from "./home-preview";
 
 type Field = keyof Preset;
-const initial: Preset = {
-  style: "rhea",
-  baseColor: defaultTheme.baseColor,
-  radius: defaultTheme.radius,
-  theme: "neutral",
-  chartColor: "neutral",
-  heading: "default",
-  body: "default",
-  menu: "solid",
-  menuAccent: "subtle",
-};
-
 const radiusValues = [0, 4, 8, 10, 12, 16, 24];
 
 const componentExamples = components.map(({ slug, title }) => ({ name: `${slug}-example`, title }));
@@ -80,14 +68,7 @@ const previews = [{ name: "preview-02", title: "Portfolio" }, { name: "preview",
 
 function CreatePreview({ preset, name, children, defer = false }: { preset: Preset; name: string; children?: ComponentChildren; defer?: boolean }) {
   return (
-    <div
-      {...presetAttributes(preset)}
-      class={cn(
-        "@container relative size-full overflow-auto bg-background text-foreground [scrollbar-width:none] [&_[data-slot=card-title]]:font-[var(--preset-heading-font)]",
-        preset.style === "rhea" && "[&_[data-slot=card]]:rounded-[calc(var(--radius)*2.4)]!",
-      )}
-      style={{ ...presetTokens(preset), fontFamily: "var(--preset-body-font)" }}
-    >
+    <PresetFrame preset={preset}>
       {name === "preview" ? (
         <ComponentSamples preset={preset} />
       ) : name === "preview-02" ? (
@@ -102,7 +83,7 @@ function CreatePreview({ preset, name, children, defer = false }: { preset: Pres
       ) : (
         <div class="grid min-h-full place-items-center p-6">{children}</div>
       )}
-    </div>
+    </PresetFrame>
   );
 }
 

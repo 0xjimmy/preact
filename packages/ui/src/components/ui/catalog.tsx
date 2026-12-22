@@ -38,17 +38,28 @@ function CatalogCard({ entry, path, eager }: { entry: CatalogEntry; path: string
   return (
     <Card class="h-full min-w-0 gap-4 py-4 shadow-none">
       <CardHeader class="gap-2 px-5">
-        <CardTitle class="flex items-center justify-between gap-2">
+        <CardTitle class="grid min-h-8 grid-cols-[minmax(0,1fr)_1.5rem] items-center gap-2">
           <h2 class="min-w-0">
             <a class="group flex items-center gap-2 rounded-sm focus-visible:outline-ring" href={`${path}/${entry.slug}`}>
-              {entry.title}<ChevronRight aria-hidden="true" class="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
+              {entry.title}
+              <ChevronRight aria-hidden="true" class="size-4 shrink-0 text-muted-foreground group-hover:text-foreground" />
             </a>
           </h2>
-          <Button type="button" variant="ghost" size="icon-sm" class="-me-2 shrink-0 text-muted-foreground"
-            aria-label={`Restart ${entry.title} preview`} title="Restart preview"
-            onClick={() => { ready.value = true; revision.value++; }}>
-            <RotateCcw aria-hidden="true" />
-          </Button>
+          {ready.value && (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              class="-me-2 text-muted-foreground"
+              aria-label={`Restart ${entry.title} preview`}
+              title="Restart preview"
+              onClick={() => {
+                revision.value++;
+              }}
+            >
+              <RotateCcw aria-hidden="true" />
+            </Button>
+          )}
         </CardTitle>
         <CardDescription>{entry.description}</CardDescription>
       </CardHeader>

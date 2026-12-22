@@ -6,7 +6,7 @@ export const alertVariants = variants("group/alert relative grid w-full gap-0.5 
   variants: {
     variant: {
       default: "bg-card text-card-foreground",
-      destructive: "bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 *:[svg]:text-current",
+      destructive: "bg-card text-destructive *:data-[slot=alert-description]:text-destructive *:[svg]:text-current",
     },
   },
   defaultVariants: { variant: "default" },

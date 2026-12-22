@@ -43,7 +43,7 @@ export function ComponentPageLayout({ collection: links, slug, title, descriptio
         <PageHeader title={title} description={description} />
         <ComponentPageActions collection={collection} slug={slug} />
       </div>
-      <Preview code={previewCode} minHeight="min-h-72" className="mb-12">
+      <Preview eager code={previewCode} minHeight="min-h-72" className="mb-12">
         {preview}
       </Preview>
       <SectionHeading id="installation">Installation</SectionHeading>

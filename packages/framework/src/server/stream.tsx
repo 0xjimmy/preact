@@ -106,7 +106,7 @@ export function progressive(c: Context, sections: readonly Section[], options: D
       <script type="module" async nonce={options.nonce} src={script} />
     </>
   );
-  return send(c, { ...document, head: earlyHead }, slots, async function* (signal) {
+  return send(c, { ...document, head: earlyHead }, <main>{slots}</main>, async function* (signal) {
     const pending = new Map<string, Promise<{ id: string; html: string }>>();
     async function resolve(section: Section) {
       const { id } = section;

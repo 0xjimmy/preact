@@ -99,18 +99,15 @@ const entries = [dashboard, ...sidebarEntries, ...loginEntries, ...signupEntries
 const entriesById = new Map(entries.map((entry) => [entry.id, entry]));
 export const blockIds = entries.map(({ id }) => id);
 
+export function BlockExample({ id }: { id: string }) {
+  const Preview = entriesById.get(id)?.preview;
+  return Preview ? <Preview /> : <h1 class="px-6 py-10">Page not found</h1>;
+}
+
 export function StandaloneBlock({ id }: { id: string }) {
-  const entry = entriesById.get(id);
-  if (entry === undefined)
-    return (
-      <main class="px-6 py-10">
-        <h1>Page not found</h1>
-      </main>
-    );
-  const Preview = entry.preview;
   return (
     <main class="min-h-dvh bg-background text-foreground">
-      <Preview />
+      <BlockExample id={id} />
     </main>
   );
 }

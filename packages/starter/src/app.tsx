@@ -12,28 +12,38 @@ export default function createApp(assets: AssetMap<typeof entries>, base = "") {
   return new Hono()
     .get(
       "/",
-      page({ title: "Preact and Hono", prerender: true, styles, head: <IslandClicks />, script: assets.client }, () => (
-        <main>
-          <h1>Preact and Hono</h1>
-          <p>This page was built with Bun. The counter starts when you use it.</p>
-          <Count props={{ id: "total", initial: 0 }} when="interaction" />
-          <p>
-            <a href={base + "/about"} data-prefetch="intent">
-              About this page
-            </a>
-          </p>
-          <form method="post" action={base + "/hello"}>
-            <label>
-              Name <input name="name" required maxLength={60} autoComplete="given-name" />
-            </label>{" "}
-            <button type="submit">Say hello</button>
-          </form>
-        </main>
-      )),
+      page(
+        {
+          title: "Preact and Hono",
+          description: "Try a counter that starts on interaction and a form that works without JavaScript.",
+          prerender: true,
+          styles,
+          head: <IslandClicks />,
+          script: assets.client,
+        },
+        () => (
+          <main>
+            <h1>Preact and Hono</h1>
+            <p>This page was built with Bun. The counter starts when you use it.</p>
+            <Count props={{ id: "total", initial: 0 }} when="interaction" />
+            <p>
+              <a href={base + "/about"} data-prefetch="intent">
+                About this page
+              </a>
+            </p>
+            <form method="post" action={base + "/hello"}>
+              <label>
+                Name <input name="name" required maxLength={60} autoComplete="given-name" />
+              </label>{" "}
+              <button type="submit">Say hello</button>
+            </form>
+          </main>
+        ),
+      ),
     )
     .get(
       "/about",
-      page({ title: "About", styles, prerender: true }, () => (
+      page({ title: "About", description: "See a static page with no scripts and follow its link to a server-rendered clock.", styles, prerender: true }, () => (
         <main>
           <h1>About this page</h1>
           <p>This document contains no JavaScript. Follow a link to see the time on the server.</p>
@@ -54,7 +64,7 @@ export default function createApp(assets: AssetMap<typeof entries>, base = "") {
           <p>The server reads the clock on every request. This page is uncached.</p>
           <a href={base || "/"}>Home</a>
         </main>,
-        { title: "Server time", styles },
+        { title: "Server time", description: "Read the server time when Hono handles this request.", styles },
       );
     })
     .get("/api/greet/:name", (c) => c.json({ greeting: "Hello, " + c.req.param("name") }, 200, { "Cache-Control": "private, no-store" }))

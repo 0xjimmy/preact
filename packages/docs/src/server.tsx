@@ -1,6 +1,6 @@
 import { ThemeScript } from "@0xjimmy/preact-ui-components";
 import { Hono, type Context } from "hono";
-import { html, island, IslandClicks, staticRoute } from "@0xjimmy/preact/framework";
+import { html, staticRoute } from "@0xjimmy/preact/framework";
 import type { AssetMap } from "@0xjimmy/preact/build";
 import type { entries } from "../build";
 import * as sections from "../.generated/sections";
@@ -13,8 +13,6 @@ import { SiteFooter } from "./site/footer";
 import { examples } from "./examples/pages";
 import { streams } from "./examples/streams";
 import createStarter from "../../starter/src/app";
-
-const Gallery = island("gallery", HomeExamples);
 
 export default function createDocs(assets: AssetMap<typeof entries>) {
   const app = new Hono({ strict: false });
@@ -29,7 +27,7 @@ export default function createDocs(assets: AssetMap<typeof entries>) {
         <div id="app">{view(page)}</div>
         {page.path === "/" && (
           <>
-            <Gallery props={{}} when="visible" />
+            <HomeExamples />
             <SiteFooter />
           </>
         )}
@@ -37,13 +35,15 @@ export default function createDocs(assets: AssetMap<typeof entries>) {
     );
     return html(c, body, {
       title: page.title + " · @0xjimmy/preact",
+      description:
+        page.path === "/"
+          ? "Build and deploy Preact 11 apps with Hono and Bun. Explore rendering, Signals and UI components."
+          : page.title + " · Examples and usage for Preact 11 with Hono and Bun.",
       styles: [assets[`style_${name}`]],
       script: assets[name],
       head: (
         <>
           <ThemeScript />
-          {page.path === "/" && <IslandClicks />}
-          <meta name="description" content="Build and deploy Preact 11 apps with Hono and Bun. Explore rendering, Signals and UI components." />
           <link rel="icon" href={icon} type="image/svg+xml" />
           <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
           {preloadCode && <link rel="preload" href="/fonts/geist-mono.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />}

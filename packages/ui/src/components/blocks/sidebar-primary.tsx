@@ -83,7 +83,7 @@ export function PrimarySidebarBlock({ variant = "sidebar-01" }: { variant?: Vari
             </SidebarMenuItem>)}</SidebarMenu>
           </SidebarGroup>) : sections.map(({ title, items }) => <SidebarGroup key={title}>
             {variant === "sidebar-02" ? <details open data-collapsible="">
-              <summary class="cursor-pointer px-2 text-xs text-muted-foreground">{title}</summary>
+              <summary class="cursor-pointer px-2 py-1 text-xs text-muted-foreground">{title}</summary>
               {menu(items)}
             </details> : <>{!mini && <SidebarGroupLabel>{title}</SidebarGroupLabel>}{menu(items)}</>}
           </SidebarGroup>)}

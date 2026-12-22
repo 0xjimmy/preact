@@ -131,7 +131,7 @@ test("progressive slots resolve independently, failed sections retain the fallba
           },
         },
       ],
-      { script: "/entry.js", nonce: "nonce", title: "Sections" },
+      { script: "/entry.js", nonce: "nonce", title: "Sections", description: "Two sections" },
     ),
   );
   const response = await app.request("/");
@@ -140,7 +140,8 @@ test("progressive slots resolve independently, failed sections retain the fallba
   expect(head).toContain('src="/entry.js"');
   expect(head).toContain("async");
   expect(head).toContain('nonce="nonce"');
-  expect(head).toContain('data-slot="first">waiting</div>');
+  expect(head).toContain('<meta name="description" content="Two sections"/>');
+  expect(head).toContain('<main><div data-slot="first">waiting</div>');
   expect(head).toContain('data-slot="third">offline</div>');
   expect(await read(reader)).toBe('<template data-resolved="second"><p>fast</p></template><!--resolved-->');
   slow.open();
@@ -189,5 +190,5 @@ test("duplicate slot names fail before rendering and a progressive timeout stops
   const body = await (await app.request("/once")).text();
   expect(started).toBe(1);
   expect(aborted).toBe(true);
-  expect(body).toEndWith('data-slot="item">pending</div></body></html>');
+  expect(body).toEndWith('data-slot="item">pending</div></main></body></html>');
 });

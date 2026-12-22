@@ -51,11 +51,13 @@ export function PackageManagerTabs({ dependency, commands }: { dependency?: stri
   return (
     <Tabs class="min-w-0" value={active}>
       <div class="overflow-hidden rounded-2xl bg-muted/50">
-        <TabsList aria-label="Package manager" class="h-11 w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border/60 bg-transparent ps-3 pe-2 py-1">
+        <div class="flex h-11 items-center overflow-hidden border-b border-border/60 ps-3 pe-2">
           <span class="me-2 grid size-4 shrink-0 place-items-center rounded-xs bg-muted-foreground text-background" aria-hidden="true"><Terminal class="size-3" /></span>
-          {PACKAGE_MANAGERS.map(({ name }) => <TabsTrigger key={name} value={name} class="h-7! flex-none! rounded-lg border border-transparent bg-transparent px-2 text-sm data-[state=active]:border-input data-[state=active]:bg-background data-[state=active]:shadow-none">{name}</TabsTrigger>)}
+          <TabsList aria-label="Package manager" class="h-full min-w-0 justify-start gap-0 overflow-x-auto rounded-none bg-transparent p-0">
+            {PACKAGE_MANAGERS.map(({ name }) => <TabsTrigger key={name} value={name} class="h-7! flex-none! rounded-lg border border-transparent bg-transparent px-2 text-sm data-[state=active]:border-input data-[state=active]:bg-background data-[state=active]:shadow-none">{name}</TabsTrigger>)}
+          </TabsList>
           <CodeBlockCopyButton class="ms-auto shrink-0" value={() => commandFor(active.peek())} />
-        </TabsList>
+        </div>
         {PACKAGE_MANAGERS.map(({ name }) => (
           <TabsContent key={name} value={name} class="mt-0 p-0">
             <CodeBlock variant="plain" mode="terminal" copyable={false} code={commandFor(name)} class="rounded-none border-0 bg-transparent" codeClassName="px-4 py-3 text-sm text-muted-foreground" />
@@ -66,11 +68,13 @@ export function PackageManagerTabs({ dependency, commands }: { dependency?: stri
   );
 }
 
-export function Preview({ code, children, minHeight = "min-h-40", className }: { code: string; children: ComponentChildren; minHeight?: string; className?: string }) {
+type PreviewProps = { code: string; children: ComponentChildren; minHeight?: string; className?: string; eager?: boolean };
+
+export function Preview({ code, children, minHeight = "min-h-40", className, eager = false }: PreviewProps) {
   // Three 24px lines plus 28px of padding fit the 108px preview. Long lines can still scroll horizontally.
   const needsExpansion = code.replace(/\n$/, "").split("\n").length > 3;
   return (
-    <div class={cn("overflow-hidden rounded-xl border", className)}>
+    <div data-slot="preview" class={cn("overflow-hidden rounded-xl border", !eager && "[content-visibility:auto] [contain-intrinsic-block-size:auto_24rem]", className)}>
       <div class={cn("flex items-center justify-center p-6", minHeight)}>{children}</div>
       <CodeBlock code={code} collapsible={needsExpansion} expandControl="footer" expandedHeight={360} lineNumbers className="rounded-none border-0 border-t bg-muted/30" codeClassName="px-8 pt-4 pe-16" />
     </div>

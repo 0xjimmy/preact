@@ -3,7 +3,7 @@ import { Installation, SectionHeading } from "../../site/page";
 import type { ComponentDoc } from "../../docs/registry";
 import { ComponentPageLayout } from "../component-page-layout";
 
-const code = '<Preview code={source}><Button>Example</Button></Preview>';
+const code = '<Preview eager code={source}><Button>Example</Button></Preview>';
 export const docsControlsDoc: ComponentDoc = {
   slug: "docs-controls", title: "Documentation Controls", category: "Documentation",
   description: "Render examples, installation tabs and numbered steps.", exportName: "Preview",
@@ -13,7 +13,7 @@ export function DocsControlsPage() {
   return <ComponentPageLayout slug="docs-controls" title="Documentation Controls" description={docsControlsDoc.description}
     sections={["Installation", "Preview", "Steps", "Installation Tabs", "Article Layout", "Table of Contents", "Page Actions"]} previewCode={code} preview={<Button>Example</Button>}>
     <SectionHeading id="preview">Preview</SectionHeading>
-    <p>Pass a rendered example and its source text. The preview uses the shared Code Block for the source.</p>
+    <p>Pass a rendered example and its source text. Use <code>eager</code> for the first example so the browser measures it before the first paint. Later examples can defer layout. All examples keep their HTML and source.</p>
     <SectionHeading id="steps">Steps</SectionHeading>
     <Preview code="<Steps><Step>Prepare the project.</Step><Step>Add a component.</Step></Steps>">
       <Steps><Step>Prepare the project.</Step><Step>Add a component.</Step></Steps>

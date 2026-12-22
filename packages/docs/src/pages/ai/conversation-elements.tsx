@@ -53,7 +53,7 @@ function MessageDemo() {
     <AiMessage role="user">Draft a release note for the new calendar.</AiMessage>
     <AiMessage role="assistant" actions={<Button variant="ghost" size="sm" aria-pressed={feedback.value}
       onClick={() => { feedback.value = !feedback.peek(); }}>Helpful</Button>}>
-      <Typography as="h4">Calendar available</Typography>
+      <Typography as="h2" variant="h4">Calendar available</Typography>
       <Typography>Select dates with a mouse or keyboard. The calendar has a right-to-left layout option.</Typography>
     </AiMessage>
   </div>;

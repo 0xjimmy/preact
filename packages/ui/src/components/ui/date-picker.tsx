@@ -135,7 +135,7 @@ export function DatePicker(props: DatePickerProps) {
         data-slot="date-picker-trigger"
         aria-label={ariaLabel}
         aria-describedby={describedBy}
-        aria-labelledby={labelledBy}
+        aria-labelledby={labelledBy ? `${labelledBy} ${popoverId}-value` : undefined}
         aria-invalid={invalid}
         disabled={disabled}
         className={cn(
@@ -146,10 +146,10 @@ export function DatePicker(props: DatePickerProps) {
           className,
         )}
       >
-        <span class="truncate">{label}</span>
+        <span id={labelledBy ? popoverId + "-value" : undefined} class="truncate">{label}</span>
         <ChevronDown aria-hidden="true" />
       </PopoverTrigger>
-      <PopoverContent aria-label={popupLabel} align="start" className="w-max max-w-[calc(100vw-2rem)] p-0">
+      <PopoverContent lazy aria-label={popupLabel} align="start" className="w-max max-w-[calc(100vw-2rem)] p-0">
         {props.mode === "range" ? (
           <Calendar
             {...calendarProps}

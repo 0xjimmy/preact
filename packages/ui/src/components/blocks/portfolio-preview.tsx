@@ -22,7 +22,7 @@ import { Separator } from "../ui/separator";
 import { Skeleton } from "../ui/skeleton";
 import { Slider } from "../ui/slider";
 import { Switch } from "../ui/switch";
-import { Table, TableBody, TableCell, TableRow } from "../ui/table";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
 import { Textarea } from "../ui/textarea";
 
 function PortfolioCard({ children, className }: { children: ComponentChildren; className?: string }) {
@@ -151,7 +151,11 @@ export function RecentTransactions() {
   const opened = useSignal("");
   return <PortfolioCard className="min-h-[394px]">
     <Heading title="Recent Transactions" description="Your latest account activity." action={<DemoAction variant="outline">View All</DemoAction>} />
-    <CardContent><Table><TableBody>{transactions.map(([title, category, date, balance], i) => {
+    <CardContent><Table aria-label="Recent transactions">
+      <TableHeader class="sr-only"><TableRow>
+        {["Type", "Merchant", "Date", "Amount", "Actions"].map((heading) => <TableHead scope="col" key={heading}>{heading}</TableHead>)}
+      </TableRow></TableHeader>
+      <TableBody>{transactions.map(([title, category, date, balance], i) => {
       const Icon = i === 0 ? Coffee : i === 1 ? ShoppingCart : Wallet;
       return <TableRow key={title}>
         <TableCell class="w-12"><span class="grid size-10 place-items-center rounded-lg bg-muted"><Icon class="size-4" /></span></TableCell>

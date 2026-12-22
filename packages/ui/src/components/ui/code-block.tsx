@@ -159,7 +159,7 @@ export function CodeBlockLine({ class: classAttribute, className, variant = "def
   const empty = children === undefined || children === null || children === "";
   return (
     <span data-slot="code-block-line" data-variant={variant} class={cn("min-h-lh border-s-2 border-transparent", number === undefined ? "block" : "col-span-2 grid grid-cols-subgrid", variant === "added" && "border-emerald-500 bg-emerald-500/10", variant === "removed" && "border-red-500 bg-red-500/10", variant === "highlighted" && "border-amber-500 bg-amber-500/10", classAttribute, className)} {...props}>
-      {number !== undefined && <span aria-hidden="true" class="col-start-1 w-6 select-none text-end text-muted-foreground/50">{number}</span>}
+      {number !== undefined && <span aria-hidden="true" class="col-start-1 w-6 select-none text-end text-muted-foreground">{number}</span>}
       <span data-slot="code-block-line-content" class={cn("min-w-0", number !== undefined && "col-start-2")}>{empty ? "\n" : children}</span>
     </span>
   );

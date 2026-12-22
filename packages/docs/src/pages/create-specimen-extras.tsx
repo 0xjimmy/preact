@@ -67,7 +67,7 @@ export function InviteCard() {
 }
 
 export function LoadingCard() {
-  return <Card className={createCardClass}><CardContent aria-label="Skeleton example" class="grid gap-4">
+  return <Card className={createCardClass}><CardContent role="group" aria-label="Skeleton example" class="grid gap-4">
     <div class="flex gap-3"><Skeleton class="size-10 rounded-full" /><div class="grid flex-1 gap-2"><Skeleton class="h-4 w-3/4 rounded-full" /><Skeleton class="h-3 w-1/2 rounded-full" /></div></div>
     <div class="grid gap-2"><Skeleton class="h-3 rounded-full" /><Skeleton class="h-3 rounded-full" /><Skeleton class="h-3 w-4/5 rounded-full" /></div>
     <div class="flex gap-2"><Skeleton class="h-8 w-20 rounded-full" /><Skeleton class="h-8 w-20 rounded-full" /></div>

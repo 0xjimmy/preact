@@ -91,7 +91,7 @@ export function DashboardBlock({ rows = entries }: { rows?: readonly DashboardRo
           <Table>
             <TableHeader><TableRow><TableHead>Header</TableHead><TableHead>Status</TableHead><TableHead class="text-end">Target</TableHead></TableRow></TableHeader>
             <TableBody>{rows.map(({ name, status, total }) => <TableRow key={name}>
-              <TableCell>{name}</TableCell><TableCell><Badge variant="outline"><Activity aria-hidden="true" />{status}</Badge></TableCell>
+              <TableCell class="wrap-anywhere whitespace-normal">{name}</TableCell><TableCell><Badge variant="outline"><Activity aria-hidden="true" />{status}</Badge></TableCell>
               <TableCell class="text-end tabular-nums">{total}</TableCell>
             </TableRow>)}</TableBody>
           </Table>

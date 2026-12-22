@@ -152,8 +152,8 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "Deferred fragments",
         <>
           <p>
-            Keep public text in a static shell. Request current data from a separate Hono endpoint. The time appears in the first slot. The protected endpoint returns 401 to
-            unsigned visitors, so the second slot keeps the sign-in message.
+            Keep public text in a static shell. Request current data from a separate Hono endpoint. The time appears in the first slot. Open Check private content to request the
+            second slot. Without credentials, the endpoint returns 401 and the sign-in message stays in place.
           </p>
           <Example path="/deferred" title="Live fragments in a static article" live defer />
         </>,

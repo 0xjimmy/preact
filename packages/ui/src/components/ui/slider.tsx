@@ -91,7 +91,7 @@ export function RangeSlider({
     onValueChange?.(next);
   }
   const thumb =
-    "absolute inset-x-0 top-1/2 -translate-y-1/2 bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-moz-range-thumb]:pointer-events-auto";
+    "absolute inset-x-0 top-1/2 h-6 -translate-y-1/2 bg-transparent pointer-events-none [&::-webkit-slider-thumb]:pointer-events-auto [&::-moz-range-thumb]:pointer-events-auto";
   return (
     <div
       {...props}

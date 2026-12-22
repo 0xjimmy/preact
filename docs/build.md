@@ -67,12 +67,16 @@ The guide stays in one file. Use the same group for scripts that must share sign
 The [docs build](../packages/docs/build.ts) reads [section files](../packages/docs/src/sections).
 Each section lists its public paths, titles and Preact views. The [preparation step](../packages/docs/prepare.ts) generates a browser entry for each section and a list for the Hono server.
 The server prerenders each guide and links its section script. Public URL groups and bundle groups are independent. The [navigation list](../packages/docs/src/site/navigation.ts) maps each section to its own URL prefix. The component index loads labels and links. The [gallery](../packages/docs/src/sections/catalog.tsx) renders the first four examples on the server.
-The other cards keep their titles, descriptions and links in the HTML. They share one module that loads when the first deferred preview appears.
+The other cards keep their titles, descriptions and links in the HTML. Each restart button appears with its preview. The cards share one module that loads when the first deferred preview appears.
+Component guides use `<Preview eager>` for the first example. Later previews keep their HTML and use `content-visibility: auto` to defer layout.
 The Create editor loads that code after a component selection. Direct preview URLs include the selected example in the HTML.
+The [example groups](../packages/docs/src/docs/examples) supply the [catalog](../packages/docs/src/docs/registry.ts) and the standalone previews.
+Add an example to one group. A new group needs an import in the catalog. The preparation step builds a separate entry for each group.
+A standalone preview uses the same preset frame as Create and skips the docs header and sidebar.
 Block lists start with one live frame. Later blocks reserve space and link to each example. Each preview mounts once when it comes within 128 pixels of the viewport.
-The [home page](../packages/docs/src/home.ts) activates its separate gallery island when it approaches the viewport or receives input.
+The [landing preview](../packages/docs/src/pages/home-gallery.tsx) is a static illustration outside the hydrated root. Its cards are inert. The gallery link opens the interactive examples.
 
-The [Tailwind build](../packages/docs/styles.ts) scans only docs and UI source files that contribute to the section's script or lazy chunks.
+The [Tailwind build](../packages/docs/styles.ts) scans only docs and UI source files that contribute to the section's script, lazy chunks or server-only views.
 It minifies one stylesheet per section. This keeps styles for open menus, focus, dark mode and other screen sizes even when a first-load report marks them unused.
 Development and the component inspector share a broader scan. Benchmark fixtures stay out of production.
 

@@ -21,6 +21,7 @@ function PowerReadings({ readings }: Pick<PowerUsageProps, "readings">) {
   const data = useComputed(() => read(readings).map(({ hour, kilowatts }) => ({ hour, kilowatts })));
   return <>
     <Chart data={data} xKey="hour" type="bar" height={250} showGrid={false} showLegend={false}
+      class="@max-[480px]/power:[&_text]:text-[16px] @max-[360px]/power:[&_text]:text-[21px] @max-[270px]/power:[&_text]:text-[24px]"
       series={[{ key: "kilowatts", label: "Power usage in kilowatts", color: "var(--chart-2)" }]} />
     <ul class="sr-only" aria-label="Power usage by hour">
       {data.value.map(({ hour, kilowatts }) => <li key={hour}>{hour}, {kilowatts} kW</li>)}
@@ -51,7 +52,7 @@ export function PowerUsage({ readings, plot, current, solar, title = "Power Usag
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>
       </CardHeader>
-      <CardContent class="flex flex-col gap-4">
+      <CardContent class="@container/power flex flex-col gap-4">
         {plot ?? <PowerReadings readings={readings} />}
         <Separator />
         <PowerTotals current={current} solar={solar} />

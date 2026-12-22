@@ -74,18 +74,35 @@ function getValue<T>(value: ReadValue<T> | undefined): T | undefined {
 }
 
 function sameDate(left: Date | undefined, right: Date) {
-  return left !== undefined && calendarDateKey(left) === calendarDateKey(right);
+  return left !== undefined && left.getFullYear() === right.getFullYear() && left.getMonth() === right.getMonth() && left.getDate() === right.getDate();
 }
 
-function accessibleDateLabel(formatter: Intl.DateTimeFormat, date: Date, today: Date, selected: boolean, locale: string) {
-  let label = formatter.format(date);
-  if (locale.toLowerCase().startsWith("en")) {
-    const parts = formatter.formatToParts(date);
-    const day = Number(parts.find(({ type }) => type === "day")?.value);
-    const suffix = day % 100 >= 11 && day % 100 <= 13 ? "th" : day % 10 === 1 ? "st" : day % 10 === 2 ? "nd" : day % 10 === 3 ? "rd" : "th";
-    label = parts.map((part) => (part.type === "day" ? `${day}${suffix}` : part.value)).join("");
-  }
-  return `${sameDate(today, date) ? "Today, " : ""}${label}${selected ? ", selected" : ""}`;
+// Multiple calendars share locale formats in the browser. Dates and selections belong to each calendar.
+const labels = typeof document === "undefined" ? undefined : new Map<string, ReturnType<typeof createLabels>>();
+
+function createLabels(locale: string, calendar: CalendarSystem) {
+  const short = new Intl.DateTimeFormat(locale, { weekday: "short" });
+  const long = new Intl.DateTimeFormat(locale, { weekday: "long" });
+  return {
+    dateLabel: new Intl.DateTimeFormat(locale, { calendar, dateStyle: "full" }),
+    monthLabel: new Intl.DateTimeFormat(locale, { calendar, month: "long", year: "numeric" }),
+    monthName: new Intl.DateTimeFormat(locale, { calendar, month: "short" }),
+    number: new Intl.NumberFormat(locale, { useGrouping: false }),
+    weekdays: Array.from({ length: 7 }, (_, n) => {
+      const day = calendarDate(2024, 0, 7 + n);
+      return { name: long.format(day), abbreviation: short.format(day).slice(0, 2) };
+    }),
+  };
+}
+
+function calendarLabels(locale: string, calendar: CalendarSystem) {
+  const key = locale + "/" + calendar;
+  const previous = labels?.get(key);
+  if (previous) return previous;
+  const result = createLabels(locale, calendar);
+  if (labels?.size === 8) labels.clear();
+  labels?.set(key, result);
+  return result;
 }
 
 function firstSelected(value: DateSelection) {
@@ -205,23 +222,12 @@ export function Calendar(props: CalendarProps) {
   const suppressClick = useRef(false);
   const root = useRef<HTMLDivElement>(null);
   const id = useId();
-  const { dateLabel, monthLabel, monthName, number, shortWeekday, longWeekday } = useMemo(
-    () => ({
-      dateLabel: new Intl.DateTimeFormat(locale, { calendar: system, dateStyle: "full" }),
-      monthLabel: new Intl.DateTimeFormat(locale, { calendar: system, month: "long", year: "numeric" }),
-      monthName: new Intl.DateTimeFormat(locale, { calendar: system, month: "short" }),
-      number: new Intl.NumberFormat(locale, { useGrouping: false }),
-      shortWeekday: new Intl.DateTimeFormat(locale, { weekday: "short" }),
-      longWeekday: new Intl.DateTimeFormat(locale, { weekday: "long" }),
-    }),
-    [locale, system],
-  );
-  const firstSunday = calendarDate(2024, 0, 7);
-
+  const { dateLabel, monthLabel, monthName, number, weekdays } = useMemo(() => calendarLabels(locale, system), [locale, system]);
   const monthAfterLast = math.moveMonth(first, renderedMonths);
   const minKey = minDate && calendarDateKey(minDate);
   const maxKey = maxDate && calendarDateKey(maxDate);
   const isBounded = (date: Date) => {
+    if (!minKey && !maxKey) return true;
     const key = calendarDateKey(date);
     return (minKey === undefined || key >= minKey) && (maxKey === undefined || key <= maxKey);
   };
@@ -473,15 +479,16 @@ export function Calendar(props: CalendarProps) {
               : range.to !== undefined && date > range.from && date < range.to
                 ? "middle"
                 : undefined;
+      const isToday = sameDate(today, date);
       const picked = singleDay || multipleDay === true || rangePosition !== undefined;
       return (
         <td key={key} role="gridcell" aria-selected={picked} class="relative p-0 text-center">
           <CalendarDayButton
-            aria-label={accessibleDateLabel(dateLabel, date, today, picked, locale)}
+            aria-label={`${isToday ? "Today, " : ""}${dateLabel.format(date)}${picked ? ", selected" : ""}`}
             data-date={key}
             selected={picked}
             outside={outside}
-            today={sameDate(today, date)}
+            today={isToday}
             tabIndex={!outside && sameDate(active, date) ? 0 : -1}
             {...(rangePosition === undefined ? {} : { rangePosition })}
             disabled={isDisabled(date)}
@@ -565,7 +572,7 @@ export function Calendar(props: CalendarProps) {
                     size="sm"
                     data-slot="calendar-caption"
                     data-part={type}
-                    class="h-7 min-w-0 px-1 text-sm"
+                    class="h-7 min-w-6 px-1 text-sm"
                     aria-label={`Choose ${type}, ${text}`}
                     onClick={() => {
                       picker.value = { index, kind: type, year: type === "year" ? Math.max(minYear, info.year - 5) : info.year };
@@ -616,10 +623,10 @@ export function Calendar(props: CalendarProps) {
                   </th>
                 )}
                 {Array.from({ length: 7 }, (_, n) => {
-                  const day = calendarAddDays(firstSunday, (weekStartsOn + n) % 7);
+                  const day = weekdays[(weekStartsOn + n) % 7]!;
                   return (
-                    <th scope="col" key={n} aria-label={longWeekday.format(day)} class="p-0 text-center text-xs font-normal text-muted-foreground select-none">
-                      {shortWeekday.format(day).slice(0, 2)}
+                    <th scope="col" key={n} aria-label={day.name} class="p-0 text-center text-xs font-normal text-muted-foreground select-none">
+                      {day.abbreviation}
                     </th>
                   );
                 })}

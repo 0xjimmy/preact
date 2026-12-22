@@ -119,7 +119,6 @@ export function Header() {
             type="button"
             variant="ghost"
             size="sm"
-            aria-label="Search docs"
             aria-keyshortcuts="Control+k Meta+k"
             class="hidden size-8 shrink-0 justify-center sm:inline-flex rounded-lg border-none bg-muted p-0 font-medium text-foreground shadow-none hover:bg-muted/50 sm:w-48 sm:justify-start sm:ps-3 lg:w-40 xl:w-56 dark:bg-card"
             onClick={() => (searchOpen.value = true)}

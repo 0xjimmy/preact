@@ -10,7 +10,7 @@ export function ToggleComponentPage() {
   const textCode = `import { Italic } from "lucide-preact";\nimport { Toggle } from "@/components/ui/toggle";\n\n<Toggle aria-label="Toggle italic"><Italic /> Italic</Toggle>`;
   const sizeCode = `<Toggle size="sm" aria-label="Toggle small"><Bold /></Toggle>\n<Toggle aria-label="Toggle default"><Bold /></Toggle>\n<Toggle size="lg" aria-label="Toggle large"><Bold /></Toggle>`;
   const disabledCode = `<Toggle disabled aria-label="Toggle disabled"><Bold /></Toggle>\n<Toggle disabled variant="outline" aria-label="Toggle disabled outline"><Bold /></Toggle>`;
-  const rtlCode = `<div dir="rtl" class="flex items-center gap-2">\n  <Toggle aria-label="تبديل إشارة مرجعية"><Bookmark /> حفظ</Toggle>\n  <Toggle variant="outline" aria-label="تبديل الخط العريض"><Bold /> عريض</Toggle>\n</div>`;
+  const rtlCode = `<div dir="rtl" class="flex items-center gap-2">\n  <Toggle><Bookmark /> حفظ</Toggle>\n  <Toggle variant="outline"><Bold /> عريض</Toggle>\n</div>`;
   const sections: ComponentPageLayoutProps["sections"] = TOGGLE_SECTIONS;
   return (
     <ComponentPageLayout slug="toggle" title="Toggle" description="A two-state button that can be either on or off." sections={sections} previewCode={code} preview={<Toggle aria-label="Toggle bookmark"><Bookmark /></Toggle>}>
@@ -35,7 +35,7 @@ export function ToggleComponentPage() {
 
       <SectionHeading id="rtl">RTL</SectionHeading>
       <p class="pt-2 text-sm leading-6 text-muted-foreground">Toggle labels and icons follow the text direction of their parent element.</p>
-      <Preview code={rtlCode} minHeight="min-h-40" className="mt-4 mb-12"><div dir="rtl" class="flex items-center gap-2"><Toggle aria-label="تبديل إشارة مرجعية"><Bookmark /> حفظ</Toggle><Toggle variant="outline" aria-label="تبديل الخط العريض"><Bold /> عريض</Toggle></div></Preview>
+      <Preview code={rtlCode} minHeight="min-h-40" className="mt-4 mb-12"><div dir="rtl" class="flex items-center gap-2"><Toggle><Bookmark /> حفظ</Toggle><Toggle variant="outline"><Bold /> عريض</Toggle></div></Preview>
 
       <SectionHeading id="api-reference">API Reference</SectionHeading>
       <ApiSection id="toggle" title="Toggle" description="The Toggle component is a two-state button that can be either on or off." rows={[["variant", '"default" | "outline"', '"default"'], ["size", '"default" | "sm" | "lg"', '"default"'], ["pressed", "boolean | ReadonlySignal<boolean>", "false"], ["defaultPressed", "boolean", "false"], ["onPressedChange", "(pressed: boolean) => void", "-"]]} />

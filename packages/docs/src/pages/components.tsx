@@ -53,7 +53,7 @@ export function AlertComponentPage() {
         <PageHeader title="Alert" description="Displays a callout for user attention." />
         <PageActions slug="alert" />
       </div>
-      <Preview code={code} minHeight="min-h-72" className="mb-12">
+      <Preview eager code={code} minHeight="min-h-72" className="mb-12">
         <div class="flex w-full max-w-md flex-col gap-4">
           <Alert>
             <CheckCircle class="text-emerald-500" />
@@ -251,7 +251,7 @@ export function ButtonComponentPage() {
         <PageHeader title="Button" description="Displays a button or a component that looks like a button." />
         <PageActions slug="button" />
       </div>
-      <Preview code={buttonCode} minHeight="min-h-72" className="mb-12">
+      <Preview eager code={buttonCode} minHeight="min-h-72" className="mb-12">
         <div class="flex items-center gap-2">
           <Button variant="outline">Button</Button>
           <Button variant="outline" size="icon" aria-label="Move up">

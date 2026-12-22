@@ -73,7 +73,7 @@ export function ContextMenuTrigger({
 }: JSX.IntrinsicElements["div"]) {
   const { point, setPoint, trigger } = useContextMenu();
   return (
-    <div tabIndex={0} {...props} ref={trigger} data-slot="context-menu-trigger" aria-haspopup="menu" aria-expanded={point !== null}
+    <div role="group" tabIndex={0} {...props} ref={trigger} data-slot="context-menu-trigger" aria-haspopup="menu" aria-expanded={point !== null}
       class={cn("focus-visible:outline-2 focus-visible:outline-ring", classAttribute, className)}
       onContextMenu={(event) => {
         if (typeof onContextMenu === "function") onContextMenu(event);

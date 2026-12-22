@@ -149,7 +149,7 @@ Ordered streaming sends complete sections in document order. A slow section does
 The server stops work on cancellation or timeout. A failure before the first byte can change the status.
 A late failure keeps the existing status and uses the section fallback. Do not send stack traces to the browser.
 
-Progressive delivery sends placeholders first. A small browser module moves resolved HTML to the correct slot.
+Progressive delivery sends placeholders in one main landmark first. A small browser module moves resolved HTML to the correct slot.
 Give each slot a stable identity. Keep a useful fallback when scripts fail.
 A deferred server fragment can also have its own Hono GET route. A static shell can request that fragment after load.
 If a fragment is private, protect the fragment endpoint and exclude its response from the shared cache.
@@ -200,6 +200,7 @@ Check shared cache behavior on a deployed preview when a deployment is authorize
 Use the shared article, sidebar, tabs, file tree, code block and resizable panels from the UI package. Keep prose at a readable width and let examples use the full article.
 The [UI registry](../packages/ui/registry.json) maps local component names to files for the installer and Manual tab. It has no role in request routing.
 
+Use `title` and `description` for the page metadata. Buffered and streamed pages use the same document head.
 Put [`ThemeScript`](api.md#set-the-theme-before-the-first-paint) immediately after the character encoding in the docs head. Apply the color scheme and canvas background before styles load.
 Keep the theme optional in the framework. Serve each example at its own URL so a script in the guide cannot change a zero-script test.
 

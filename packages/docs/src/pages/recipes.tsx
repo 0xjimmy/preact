@@ -156,7 +156,7 @@ export function ChartsPage() {
         </TabsList>
         {plots.map(([type]) => (
           <TabsContent key={type} value={type}>
-            <Preview code={`<Chart data={traffic} xKey="day" series={series} type="${type}" />`}>
+            <Preview eager code={`<Chart data={traffic} xKey="day" series={series} type="${type}" />`}>
               <Chart class="max-w-2xl" data={traffic} xKey="day" series={series} type={type} />
             </Preview>
           </TabsContent>

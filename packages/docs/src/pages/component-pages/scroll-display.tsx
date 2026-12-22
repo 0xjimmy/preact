@@ -75,7 +75,7 @@ const examples = [
   ["h1", <Typography as="h1">Page title</Typography>],
   ["h2", <Typography as="h2">Section heading</Typography>],
   ["h3", <Typography as="h3">Subheading</Typography>],
-  ["h4", <Typography as="h4">Subsection heading</Typography>],
+  ["h4", <Typography as="h3" variant="h4">Subsection heading</Typography>],
   ["p", <Typography>A paragraph uses a readable line height.</Typography>],
   ["blockquote", <Typography as="blockquote">Quote a short statement.</Typography>],
   ["table", <Table><TableBody><TableRow><TableCell>Metric</TableCell><TableCell>42</TableCell></TableRow></TableBody></Table>],

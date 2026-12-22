@@ -6,6 +6,7 @@ import { allowed, isBuild, register, type StaticPaths } from "./plan";
 
 export interface DocumentOptions {
   title?: string;
+  description?: string;
   lang?: string;
   root?: { dir?: "ltr" | "rtl" | "auto"; [key: `data-${string}`]: string | undefined };
   head?: ComponentChildren;
@@ -16,13 +17,14 @@ export interface DocumentOptions {
 
 type PageOptions<P extends string> = DocumentOptions & { cache?: CachePolicy | false; prerender?: boolean | StaticPaths<P> };
 
-function Head({ title = "", head, styles, script, nonce }: DocumentOptions) {
+function Head({ title = "", description, head, styles, script, nonce }: DocumentOptions) {
   return (
     <head>
       <meta charset="utf-8" />
       {head}
       <meta name="viewport" content="width=device-width, initial-scale=1" />
       <title>{title}</title>
+      {description && <meta name="description" content={description} />}
       {styles?.map((href) => (
         <link key={href} rel="stylesheet" href={href} />
       ))}

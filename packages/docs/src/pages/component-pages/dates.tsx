@@ -99,7 +99,7 @@ function TextDatePicker({ natural = false }: { natural?: boolean } = {}) {
         <InputGroupAddon align="inline-end">
           <Popover id={popupId} open={open}>
             <PopoverTrigger aria-label="Select date" className={buttonVariants({ variant: "ghost", size: "icon-xs" })}><ChevronDown aria-hidden="true" /></PopoverTrigger>
-            <PopoverContent align="end" aria-label="Choose a date" className="w-max max-w-[calc(100vw-2rem)] p-0">
+            <PopoverContent lazy align="end" aria-label="Choose a date" className="w-max max-w-[calc(100vw-2rem)] p-0">
               <Calendar selected={date.value} month={month.value ?? date.value ?? today()} onMonthChange={(next) => { month.value = next; }}
                 captionLayout="buttons" onSelect={(next) => {
                   draft.value = next === undefined ? "" : calendarDateKey(next);
@@ -195,7 +195,7 @@ const dateDocs: readonly DateDoc[] = [
       { title: "RTL", code: '<DatePicker dir="rtl" locale="ar" placeholder="اختر تاريخًا" />', render: () => <DatePicker dir="rtl" locale="ar" weekStartsOn={6} placeholder="اختر تاريخًا" /> },
     ],
     api: [
-      { title: "DatePicker", description: "Uses the date selection options from Calendar. Supply a name to write an ISO date or ISO range to a form.", rows: [
+      { title: "DatePicker", description: "Mounts the calendar on first open and keeps the selected month when closed. Supply a name to write an ISO date or ISO range to a form.", rows: [
         ["mode", '"single" | "range"', '"single"'], ["value", "Date | DateRange | ReadonlySignal", "-"],
         ["defaultValue", "Date | DateRange", "-"], ["onValueChange", "Selection callback for the mode", "-"],
         ["captionLayout", '"buttons" | "months" | "years" | "label"', '"buttons"'],

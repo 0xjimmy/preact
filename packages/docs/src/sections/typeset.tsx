@@ -5,7 +5,7 @@ export default [
   { path: "/typeset/docs", title: "Typeset docs", render: () => <TypesetDocsPage /> },
   ...["docs", "chat", "article", "changelog", "notes"].map((name) => ({
     path: "/preview/typeset/" + name,
-    title: "Typeset preview",
+    title: "Typeset preview · " + name,
     render: () => <TypesetPreviewPage name={name} />,
   })),
 ];

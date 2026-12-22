@@ -467,7 +467,7 @@ function FormatGroup({
         <Italic />
         {custom && "Italic"}
       </ToggleGroupItem>
-      <ToggleGroupItem value="strikethrough" aria-label={rtl ? "يتوسطه خط" : "Toggle strikethrough"}>
+      <ToggleGroupItem value="strikethrough" aria-label={custom ? undefined : rtl ? "يتوسطه خط" : "Toggle strikethrough"}>
         <s aria-hidden="true">S</s>
         {custom && "Strike"}
       </ToggleGroupItem>

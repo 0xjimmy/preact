@@ -9,7 +9,7 @@ export function InputGroup({ class: classAttribute, className, ...props }: DivPr
     "relative flex h-9 w-full min-w-0 items-center rounded-md border border-input bg-transparent shadow-xs transition-[color,box-shadow] has-[>textarea]:h-auto dark:bg-input/30",
     "has-[>[data-slot=input-group-control]:focus-visible]:border-ring has-[>[data-slot=input-group-control]:focus-visible]:ring-[3px] has-[>[data-slot=input-group-control]:focus-visible]:ring-ring/50",
     "has-[>[data-slot=input-group-control][aria-invalid=true]]:border-destructive has-[>[data-slot=input-group-control][aria-invalid=true]]:ring-destructive/20 dark:has-[>[data-slot=input-group-control][aria-invalid=true]]:ring-destructive/40",
-    "has-[>[data-slot=input-group-control]:disabled]:cursor-not-allowed has-[>[data-slot=input-group-control]:disabled]:opacity-50",
+    "has-[>[data-slot=input-group-control]:disabled]:cursor-not-allowed [&>[data-slot=input-group-control]:disabled]:opacity-50",
     "has-[>[data-align=block-start]]:h-auto has-[>[data-align=block-start]]:flex-col has-[>[data-align=block-end]]:h-auto has-[>[data-align=block-end]]:flex-col",
     "has-[>[data-align=inline-start]]:[&>input]:ps-1.5 has-[>[data-align=inline-end]]:[&>input]:pe-1.5",
     classAttribute, className,

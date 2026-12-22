@@ -68,7 +68,7 @@ ${questions.map(([id, title, text]) => `  <AccordionItem value="${id}">
 
 function OrderCollapsible() {
   return <Collapsible class="w-full max-w-[350px]">
-    <CollapsibleTrigger class="block w-full text-start" aria-label="Toggle details">
+    <CollapsibleTrigger class="block w-full text-start">
       <span class="mb-2 flex items-center justify-between gap-4 px-4">
         <span class="text-sm font-semibold">Order #4189</span>
         <ChevronDown aria-hidden="true" class="size-4 transition-transform group-open/collapsible:rotate-180 motion-reduce:transition-none" />
@@ -88,7 +88,7 @@ export function CollapsiblePage() {
   const open = useSignal(false);
   const rtl = useSignal(false);
   const previewCode = `<Collapsible>
-  <CollapsibleTrigger aria-label="Toggle details">
+  <CollapsibleTrigger>
     <span>Order #4189</span>
     <span>Status: Shipped</span>
   </CollapsibleTrigger>
@@ -310,7 +310,7 @@ export function PopoverPage() {
       </Dialog>
     </Example>
     <SectionHeading id="rtl">RTL</SectionHeading><Example code={'<div dir="rtl"><Popover>...</Popover></div>'}><div class="flex w-full flex-col gap-3"><Button variant="outline" size="sm" class="self-end" onClick={() => { rtl.value = !rtl.value; }}>{rtl.value ? "LTR" : "RTL"}</Button><div dir={rtl.value ? "rtl" : "ltr"}><Popover><PopoverTrigger class="inline-flex h-9 items-center rounded-md border px-4 text-sm">الأبعاد</PopoverTrigger><PopoverContent><h4 class="font-medium">حجم العنصر</h4><p class="mt-2 text-sm text-muted-foreground">اضبط العرض والارتفاع.</p></PopoverContent></Popover></div></div></Example>
-    <SectionHeading id="api-reference">API Reference</SectionHeading><ApiSection id="popover" title="Popover" description="A positioned surface that opens from a trigger." rows={[["open", "boolean | Signal<boolean>", "-"], ["defaultOpen", "boolean", "false"], ["onOpenChange", "(open: boolean) => void", "-"]]} /><ApiSection id="popovertrigger" title="PopoverTrigger" description="The element that toggles the popover." rows={[["children", "ComponentChildren", "-"]]} /><ApiSection id="popovercontent" title="PopoverContent" description="The popover panel." rows={[["align", '"start" | "center" | "end"', '"center"'], ["side", '"top" | "bottom" | "left" | "right"', '"bottom"']]} />
+    <SectionHeading id="api-reference">API Reference</SectionHeading><ApiSection id="popover" title="Popover" description="A positioned surface that opens from a trigger." rows={[["open", "boolean | Signal<boolean>", "-"], ["defaultOpen", "boolean", "false"], ["onOpenChange", "(open: boolean) => void", "-"]]} /><ApiSection id="popovertrigger" title="PopoverTrigger" description="The element that toggles the popover." rows={[["children", "ComponentChildren", "-"]]} /><ApiSection id="popovercontent" title="PopoverContent" description="Set lazy to mount the contents on first open and keep them when closed." rows={[["lazy", "boolean", "false"], ["align", '"start" | "center" | "end"', '"center"'], ["side", '"top" | "bottom" | "left" | "right"', '"bottom"']]} />
   </ComponentPageLayout>;
 }
 

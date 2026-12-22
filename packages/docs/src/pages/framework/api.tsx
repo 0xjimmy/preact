@@ -14,7 +14,10 @@ const api = [
     "document",
     "Document options",
     [
-      ["title, lang, head", "Set the title, language and extra head elements. The language defaults to en. Put ThemeScript first in head when the app has a theme switch."],
+      [
+        "title, description, lang, head",
+        "Set the title, description, language and extra head elements. The language defaults to en. Put ThemeScript first in head when the app has a theme switch.",
+      ],
       ["root", "Set dir and data attributes on the html element. Paste the root settings from Create to apply a preset before paint."],
       ["styles, script, nonce", "Pass a list of CSS URLs and an optional module URL. Omit script for server HTML. A request nonce makes the response private."],
       ["prerender", 'For page(), use true for one static path or supply params() with fallback "404", "server" or "generate". Generation needs a public cache policy.'],
@@ -26,7 +29,10 @@ const api = [
     "Streaming and islands",
     [
       ["stream(c, sections, options?)", "Yield Preact content from an async generator in reading order. Observe its abort signal. Set timeout in milliseconds."],
-      ["progressive(c, sections, options)", "Give each section an id, fallback and render function. Set script to the module that calls activateFragments()."],
+      [
+        "progressive(c, sections, options)",
+        "Give each section an id, fallback and render function. The slots share one main element. Set script to the module that calls activateFragments().",
+      ],
       ["Deferred", "Supply a same-origin src and fallback. The fragment endpoint checks access for each request."],
       ["island(name, Component)", "Render with JSON props and an optional when trigger. The default is load. Use clientOnly with a fallback for a browser-only mount."],
       ["IslandClicks", "Place in head to collect early button clicks and replay each one after activation."],
@@ -41,7 +47,10 @@ const api = [
         "prefetchLinks(options?)",
         "Use data-prefetch on a link or supply an intent predicate. Set hoverDelay in milliseconds. Enhanced navigation needs a target and data-navigate.",
       ],
-      ["activateFragments(options?)", "Resolve progressive and deferred content. Pass the island controller if a fragment can contain an island."],
+      [
+        "activateFragments(options?)",
+        "Resolve progressive and deferred content. A closed details element waits until you open it. Pass the island controller if a fragment can contain an island.",
+      ],
     ],
   ],
   [

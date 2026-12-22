@@ -98,7 +98,7 @@ function EmptyProjects({ class: className }: { class?: string } = {}) {
         <EmptyMedia variant="icon">
           <Terminal aria-hidden="true" />
         </EmptyMedia>
-        <EmptyTitle>No Projects Yet</EmptyTitle>
+        <EmptyTitle as="h2">No Projects Yet</EmptyTitle>
         <EmptyDescription>You have not created any projects yet. Get started by creating your first project.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent>
@@ -144,7 +144,7 @@ const snippets = {
   empty: `<Empty>
   <EmptyHeader>
     <EmptyMedia variant="icon"><Terminal /></EmptyMedia>
-    <EmptyTitle>No Projects Yet</EmptyTitle>
+    <EmptyTitle as="h2">No Projects Yet</EmptyTitle>
     <EmptyDescription>Create or import a project to get started.</EmptyDescription>
   </EmptyHeader>
   <EmptyContent><Button>Create Project</Button></EmptyContent>

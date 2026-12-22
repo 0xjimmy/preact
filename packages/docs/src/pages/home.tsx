@@ -55,12 +55,12 @@ export function HomePage() {
         <div class="grid gap-2">
           <h2 class="text-3xl font-semibold tracking-tight">UI components</h2>
           <p class="max-w-xl leading-relaxed text-muted-foreground">
-            Import controls from <code class="text-sm text-foreground">@0xjimmy/preact/ui</code> or copy the source. Try the forms, menus and chat below.
+            Import controls from <code class="text-sm text-foreground">@0xjimmy/preact/ui</code> or copy the source. Try the controls in the gallery.
           </p>
         </div>
         <div class="flex flex-wrap gap-2">
           <Button asChild>
-            <a href="/components">Browse components</a>
+            <a href="/components/gallery">Open gallery</a>
           </Button>
           <Button asChild variant="outline">
             <a href="/blocks">View blocks</a>

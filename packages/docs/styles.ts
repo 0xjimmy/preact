@@ -12,10 +12,21 @@ export async function compileStyles(output: string, inputs = ["src", "../ui/src"
   await Bun.write(output, optimize(sheet.build(candidates), { minify: true }).code);
 }
 
-// Use the same split boundaries as the browser build. Include retained sources in lazy chunks too.
+// The server renders these views outside the hydrated root. Scan their retained sources for CSS only.
+const serverViews: Record<string, string[]> = { home: ["./src/pages/home-gallery.tsx"] };
+
+// Include retained sources in lazy chunks too.
 export async function compileSections(entries: Record<string, string>, outputs: Record<string, string>) {
   for (const [name, entry] of Object.entries(entries)) {
-    const result = await Bun.build({ entrypoints: [entry], target: "browser", minify: true, splitting: true, naming: "[name]-[hash].[ext]", env: "disable", metafile: true });
+    const result = await Bun.build({
+      entrypoints: [entry, ...(serverViews[name] ?? [])],
+      target: "browser",
+      minify: true,
+      splitting: true,
+      naming: "[name]-[hash].[ext]",
+      env: "disable",
+      metafile: true,
+    });
     const sources = new Set<string>();
     for (const output of Object.values(result.metafile!.outputs)) {
       for (const [path, input] of Object.entries(output.inputs)) {

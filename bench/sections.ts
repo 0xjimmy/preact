@@ -28,6 +28,11 @@ export async function checkSections(view: Bun.WebView, base: URL, staticOnly: bo
     await settle(view);
   }
 
+  async function capture(name: string) {
+    const { data } = await view.cdp<{ data: string }>("Page.captureScreenshot", { format: "png" });
+    await Bun.write(results + "/framework/" + name + ".png", Buffer.from(data, "base64"));
+  }
+
   const layouts = [];
   for (const width of [390, 1024]) {
     for (const theme of ["light", "dark"]) {
@@ -53,8 +58,21 @@ export async function checkSections(view: Bun.WebView, base: URL, staticOnly: bo
           };
         });
         const name = (path.slice(1).replaceAll("/", "-") || "home") + "-" + width + "-" + theme;
-        const { data } = await view.cdp<{ data: string }>("Page.captureScreenshot", { format: "png" });
-        await Bun.write(results + "/framework/" + name + ".png", Buffer.from(data, "base64"));
+        await capture(name);
+        if (path === "/") {
+          await evaluate(view, () => document.querySelector('[data-slot="landing-preview"]')!.scrollIntoView({ block: "center", behavior: "instant" }));
+          await settle(view);
+          const center = await evaluate(view, () => {
+            const card = document.querySelector<HTMLElement>('[data-slot="landing-center"]')!;
+            const { left, width } = card.getBoundingClientRect();
+            const header = document.querySelector('[data-slot="site-header"]')!.getBoundingClientRect();
+            return { offset: Math.abs(left + width / 2 - innerWidth / 2), fade: getComputedStyle(card.parentElement!).maskImage, headerTop: header.top };
+          });
+          assert.ok(center.offset < 1, name);
+          assert.equal(center.headerTop, 0, name);
+          assert.match(center.fade, /linear-gradient/, name);
+          await capture("landing-" + width + "-" + theme);
+        }
         layouts.push({ path, width, theme, pageWidth: result.width, headerWidth: result.header });
         assert.equal(result.theme, theme, name);
         assert.equal(result.nav, width >= 1024, name);

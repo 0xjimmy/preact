@@ -3,6 +3,7 @@ import { preview } from "@0xjimmy/preact/build";
 import { browser, evaluate, results, settle, unnamedControls, viewport } from "./browser";
 import { checkSections } from "./sections";
 import { framework } from "../packages/docs/src/site/navigation";
+import { initialPreset } from "../packages/docs/src/site/preview-routes";
 
 const output = results + "/framework";
 const server = await preview({ outDir: "packages/docs/dist", port: 0 });
@@ -244,6 +245,17 @@ async function searchAndFragments() {
   await open("/examples/deferred");
   await until("deferred HTML", () => !!document.querySelector('[data-deferred][data-loaded="true"]'));
   assert.equal(await evaluate(view, () => document.querySelectorAll('[data-loaded="true"]').length), 1);
+  const privateRequests = () => evaluate(view, () => performance.getEntriesByType("resource").filter(({ name }) => name.endsWith("/fragment/private")).length);
+  assert.equal(await privateRequests(), 0);
+  await evaluate(view, () => document.querySelector<HTMLElement>("details summary")!.click());
+  await until("protected fragment", () => performance.getEntriesByType("resource").some(({ name }) => name.endsWith("/fragment/private")));
+  await evaluate(view, () => {
+    const trigger = document.querySelector("details summary") as HTMLElement;
+    trigger.click();
+    trigger.click();
+  });
+  await settle(view);
+  assert.equal(await privateRequests(), 1);
   assert.equal(await evaluate(view, () => document.querySelector('[data-deferred$="/private"]')?.textContent), "Sign in to view private content.");
   await open("/examples/progressive");
   await until("progressive details", () => !!document.querySelector('[data-slot="details"][data-loaded]'));
@@ -331,6 +343,7 @@ async function dragDivider() {
 
 async function coldLoads() {
   const budgets = [
+    ["/", 5, 1],
     ["/components/gallery", 5, 1],
     ["/blocks", 10, 2],
     ["/create", 5, 1],
@@ -385,24 +398,52 @@ async function coldLoads() {
   );
 }
 
+async function checkGalleryCards(path: string) {
+  await open(path);
+  await until("interactive gallery", () => performance.getEntriesByName("docs:hydrate").length === 1);
+  const result = await evaluate(view, async () => {
+    const cards = [...document.querySelectorAll('[data-slot="catalog"] > ul > li')];
+    const missing = [];
+    for (const card of cards) {
+      const link = card.querySelector<HTMLAnchorElement>("h2 a")!;
+      card.scrollIntoView({ behavior: "instant", block: "center" });
+      const start = performance.now();
+      const button = () => card.querySelector<HTMLButtonElement>('[title="Restart preview"]');
+      while (!button() && performance.now() - start < 1000) await new Promise(requestAnimationFrame);
+      if (button()?.ariaLabel !== "Restart " + link.textContent + " preview" || card.querySelector("h2 a") !== link) missing.push(link.pathname);
+    }
+    return { count: cards.length, missing };
+  });
+  assert.ok(result.count > 4);
+  assert.deepEqual(result.missing, [], path);
+  console.log(path, result.count, "links and restart controls passed");
+}
+
 async function deferredSections() {
   await viewport(view, 390);
   const loads = () => evaluate(view, () => performance.getEntriesByType("resource").filter((item) => item.name.endsWith(".js")).length);
   await open("/");
   await until("home shell", () => performance.getEntriesByName("docs:hydrate").length === 1);
   assert.equal(await loads(), 1);
-  await evaluate(view, () => {
-    const gallery = document.querySelector('[data-island="gallery"]')!;
-    const input = gallery.querySelector<HTMLInputElement>('[aria-label="Preview name"]')!;
-    input.value = "Before activation";
-    gallery.querySelector<HTMLButtonElement>("button")!.click();
+  await evaluate(view, () => document.querySelector('[data-slot="landing-preview"]')!.scrollIntoView());
+  await settle(view);
+  const preview = await evaluate(view, () => {
+    const feed = document.querySelector<HTMLElement>('[data-slot="landing-preview"]')!;
+    const middle = feed.querySelector<HTMLElement>('[data-slot="landing-center"]')!.getBoundingClientRect();
+    const control = feed.querySelector<HTMLElement>("button, input")!;
+    control.focus();
+    return {
+      inert: feed.inert && document.activeElement !== control,
+      centered: Math.abs(middle.x + middle.width / 2 - innerWidth / 2) < 1,
+      clipped: document.documentElement.scrollWidth === innerWidth,
+    };
   });
-  await until("first gallery click", () => !!document.querySelector('[data-island="gallery"][data-active]') && document.body.innerText.includes("Button selected"));
-  assert.equal(await evaluate(view, () => document.querySelector<HTMLInputElement>('[aria-label="Preview name"]')!.value), "Before activation");
-  assert.equal(await loads(), 2);
+  assert.deepEqual(preview, { inert: true, centered: true, clipped: true });
+  assert.equal(await loads(), 1);
 
   await open("/components/gallery");
   await until("gallery shell", () => performance.getEntriesByName("docs:hydrate").length === 1);
+  assert.equal(await evaluate(view, () => document.querySelectorAll('[data-slot="catalog"] [title="Restart preview"]').length), 4);
   const filter = (value: string) =>
     evaluate(
       view,
@@ -432,6 +473,8 @@ async function deferredSections() {
   await evaluate(view, () => document.querySelectorAll<HTMLButtonElement>('[data-slot="catalog-preview"] [role="tab"]')[1]!.click());
   await until("interactive tabs", () => document.querySelector('[data-slot="catalog-preview"] [aria-selected="true"]')?.textContent === "Activity");
   assert.equal(await loads(), 2);
+  await checkGalleryCards("/components/gallery");
+  await checkGalleryCards("/components/ai-elements");
 
   await open("/blocks");
   await until("first block", () => !!document.querySelector("iframe")?.contentDocument?.querySelector("main"));
@@ -487,7 +530,55 @@ async function deferredSections() {
   await until("individual preview", () => location.search === "?item=checkbox-example" && !!document.querySelector('[aria-label="Theme preview"] input[type="checkbox"]'));
   assert.equal(await loads(), 2);
   await viewport(view);
-  console.log("First gallery click, deferred previews, keyboard menus, focus and board scrolling passed");
+  console.log("Static landing preview, deferred gallery previews, keyboard menus, focus and board scrolling passed");
+}
+
+async function standalonePreview() {
+  const preset = { ...initialPreset, style: "nova" };
+  await open("/preview/base/toast-example?preset=" + encodeURIComponent(JSON.stringify(preset)));
+  await until("standalone preset", () => !!document.querySelector('main [data-style="nova"]'));
+  const shown = await evaluate(view, async () => {
+    const trigger = document.querySelector<HTMLButtonElement>("main button")!;
+    trigger.click();
+    await new Promise(requestAnimationFrame);
+    return { sameTrigger: document.querySelector("main button") === trigger, text: document.querySelector('[role="status"]')?.textContent };
+  });
+  assert.equal(shown.sameTrigger, true);
+  assert.match(shown.text ?? "", /Your changes were saved/);
+  await evaluate(view, () => document.querySelector<HTMLButtonElement>('[aria-label="Dismiss notification"]')!.click());
+  await until("dismiss notification", () => !document.querySelector('[role="status"]'));
+  console.log("Standalone preview preset, notification and dismiss control passed");
+}
+
+async function calendarPreviews() {
+  await viewport(view, 390);
+  await open("/components/date-picker");
+  await until("date picker hydration", () => performance.getEntriesByName("docs:hydrate").length === 1);
+  const previews = await evaluate(view, () => Array.from(document.querySelectorAll('article [data-slot="preview"]'), (item) => getComputedStyle(item).contentVisibility));
+  assert.ok(previews.length > 1 && previews[0] === "visible" && previews.slice(1).every((value) => value === "auto"));
+  const dayCount = () => evaluate(view, () => document.querySelectorAll('[data-slot="calendar-day-button"]').length);
+  assert.equal(await dayCount(), 0);
+  await evaluate(view, () => document.querySelector<HTMLElement>('[data-slot="date-picker-trigger"]')!.focus());
+  await view.press("Enter");
+  await until("calendar focus", () => !!document.activeElement?.matches('[data-slot="calendar-day-button"]'));
+  const first = await dayCount();
+  assert.ok(first >= 28 && first <= 42);
+  const month = () => evaluate(view, () => document.querySelector('[data-slot="calendar-caption"]')?.textContent);
+  const original = await month();
+  await view.press("PageDown");
+  await until("month navigation", () => !!document.activeElement?.matches('[data-slot="calendar-day-button"]'));
+  await settle(view);
+  const chosen = await month();
+  assert.ok(chosen && chosen !== original);
+  await view.press("Escape");
+  await until("date trigger focus", () => !!document.activeElement?.matches('[data-slot="date-picker-trigger"]'));
+  await view.press("Enter");
+  await until("calendar reopens", () => !!document.activeElement?.matches('[data-slot="calendar-day-button"]'));
+  assert.equal(await month(), chosen);
+  await view.press("Enter");
+  await until("selected date", () => !!document.activeElement?.matches('[data-slot="date-picker-trigger"]') && document.activeElement.textContent !== "Pick a date");
+  assert.equal(await evaluate(view, () => document.querySelectorAll('[data-slot="date-picker"] [data-slot="calendar"]').length), 1);
+  console.log("Date picker first open, keyboard selection, month and focus passed");
 }
 
 async function docsShell() {
@@ -513,6 +604,28 @@ async function docsShell() {
     };
   });
   assert.deepEqual(firstClick, { selected: "true", panel: true, focus: true, list: true, sidebar: true, hydrations: 1 });
+  await evaluate(view, () => {
+    const list = document.querySelector<HTMLElement>('[role="tablist"][aria-label="Package manager"]')!;
+    list.querySelector<HTMLElement>('[aria-selected="true"]')!.focus();
+    list.parentElement!.querySelector('[data-slot="code-block-copy-button"]')!.setAttribute("data-original", "");
+  });
+  await view.press("ArrowLeft");
+  await view.press("Enter");
+  await settle(view);
+  const installer = await evaluate(view, () => {
+    const list = document.querySelector<HTMLElement>('[role="tablist"][aria-label="Package manager"]')!;
+    const tabs = list.querySelectorAll<HTMLElement>('[role="tab"]');
+    const copy = list.parentElement!.querySelector('[data-slot="code-block-copy-button"][data-original]');
+    const selected = list.querySelector('[aria-selected="true"]')!;
+    return {
+      onlyTabs: list.children.length === tabs.length && tabs.length === 4,
+      copy: !!copy && !list.contains(copy),
+      manager: selected.textContent,
+      focused: document.activeElement === selected,
+      panel: !document.getElementById(selected.getAttribute("aria-controls")!)!.hidden,
+    };
+  });
+  assert.deepEqual(installer, { onlyTabs: true, copy: true, manager: "yarn", focused: true, panel: true });
   assert.equal(await evaluate(view, () => document.querySelector('.site-nav-link[href="/framework/getting-started"]') === null), true);
   await open("/framework/api");
   await settle(view);
@@ -528,7 +641,7 @@ async function docsShell() {
   await evaluate(view, () => {
     const link = document.querySelector<HTMLAnchorElement>('.site-nav-link[href="/framework/routing"]')!;
     link.focus();
-    const button = document.querySelector<HTMLButtonElement>('button[aria-label="Search docs"]')!;
+    const button = document.querySelector<HTMLButtonElement>('button[aria-keyshortcuts~="Control+k"]')!;
     button.focus();
     button.click();
   });
@@ -553,7 +666,7 @@ async function docsShell() {
   await view.press("Escape");
   await until(
     "closed search",
-    () => !document.querySelector('[data-slot="site-header"] [data-command-item]') && document.activeElement?.getAttribute("aria-label") === "Search docs",
+    () => !document.querySelector('[data-slot="site-header"] [data-command-item]') && !!document.activeElement?.matches('button[aria-keyshortcuts~="Control+k"]'),
   );
   await viewport(view, 390);
   await evaluate(view, () => {
@@ -765,7 +878,9 @@ async function network() {
     return { height, controls };
   });
   assert.equal(reserved.controls, 0);
-  await until("deferred preview", () => document.querySelectorAll('[data-endpoint="/examples/deferred"] summary').length === 3);
+  await until("deferred preview", () => document.querySelectorAll('[data-endpoint="/examples/deferred"] summary').length === 2);
+  await evaluate(view, () => document.querySelector<HTMLIFrameElement>('iframe[src="/examples/deferred"]')!.contentDocument!.querySelector<HTMLElement>("summary")!.click());
+  await until("deferred private request", () => document.querySelectorAll('[data-endpoint="/examples/deferred"] summary').length === 3);
   assert.equal(await evaluate(view, () => document.querySelector<HTMLElement>('[data-endpoint="/examples/deferred"]')!.offsetHeight), reserved.height);
   assert.deepEqual(await evaluate(view, () => [...document.querySelectorAll('[data-endpoint="/examples/deferred"] summary code')].map((item) => item.textContent).sort()), [
     "/examples/deferred",
@@ -1055,6 +1170,7 @@ try {
   if (manifest.server) {
     await coldLoads();
     await docsShell();
+    await calendarPreviews();
     await noScript();
     await counters();
     await navigation();
@@ -1068,6 +1184,7 @@ try {
     await layout();
   } else await staticHost();
   await deferredSections();
+  await standalonePreview();
   await checkSections(view, server.url, !manifest.server);
 } finally {
   view.close();

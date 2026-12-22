@@ -116,7 +116,8 @@ test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/publi
       const details = [...documented].filter((path) => (ai ? path.startsWith(route + "/") : /^\/components\/[^/]+$/.test(path) && !guides.has(path)));
       const previews = html.match(/data-slot="catalog-preview"/g) ?? [];
       const restarts = html.match(/aria-label="Restart [^"]+ preview"/g) ?? [];
-      if (restarts.length !== details.length) incomplete.push(`Missing restart controls on ${route}`);
+      if (restarts.length !== Math.min(4, details.length)) incomplete.push(`Expected one restart per initial example on ${route}`);
+      for (const path of details) if (!html.includes(`href="${path}"`)) incomplete.push(`Missing gallery link to ${path}`);
       if (previews.length !== details.length) incomplete.push(`Missing previews on ${route}`);
     }
     targets.set(route, new Set([...html.matchAll(/\sid="([^"]+)"/g)].map((match) => match[1]!)));

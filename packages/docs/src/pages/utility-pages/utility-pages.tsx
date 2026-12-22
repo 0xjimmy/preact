@@ -65,7 +65,7 @@ function UtilityDocs({
     <ArticlePage title={slug} description={description} sections={[
       { id: "installation", label: "Installation" }, { id: "usage", label: "Usage" }, { id: "fallback", label: "Fallback" }, { id: "rtl", label: "RTL" },
     ]}>
-        <Preview code={code}>{preview}</Preview>
+        <Preview eager code={code}>{preview}</Preview>
         <Prose>
           <SectionHeading id="installation">Installation</SectionHeading>
           <Installation slug={slug} />

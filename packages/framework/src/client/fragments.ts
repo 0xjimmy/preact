@@ -28,8 +28,14 @@ export function activateFragments({ islands }: Options = {}) {
   }
 
   async function load(slot: HTMLElement) {
+    // A closed disclosure owns the request. An outer disclosure may still be closed when this one opens.
+    const closed = slot.closest("details:not([open])");
+    if (closed) {
+      closed.addEventListener("toggle", () => void load(slot), { once: true, signal });
+      return;
+    }
     const src = slot.dataset["deferred"];
-    if (!src || slot.hasAttribute("data-loaded")) return;
+    if (!src || !slot.isConnected || slot.hasAttribute("data-loaded")) return;
     const url = URL.parse(src, location.href);
     if (!url || url.origin !== location.origin || !/^https?:$/.test(url.protocol) || url.username || url.password) return;
     try {

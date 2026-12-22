@@ -72,7 +72,7 @@ function TagsArea({ rtl = false }: { rtl?: boolean } = {}) {
   const title = rtl ? "العلامات" : "Tags";
   return <ScrollArea aria-label={title} dir={rtl ? "rtl" : "ltr"} class="h-72 w-48 border">
     <div class="p-4">
-      <h3 class="mb-4 text-sm leading-none font-medium">{title}</h3>
+      <h2 class="mb-4 text-sm leading-none font-medium">{title}</h2>
       {tags.map((tag, index) => <div key={tag} class="text-sm">{tag}{index < tags.length - 1 && <Separator class="my-2" />}</div>)}
     </div>
   </ScrollArea>;
@@ -123,7 +123,7 @@ const resizeCode = `<ResizablePanelGroup class="h-60 max-w-96 rounded-lg border"
 
 const scrollCode = `<ScrollArea aria-label="Tags" class="h-72 w-48 border">
   <div class="p-4">
-    <h3 class="mb-4 text-sm font-medium">Tags</h3>
+    <h2 class="mb-4 text-sm font-medium">Tags</h2>
     {tags.map((tag) => <div key={tag} class="border-b py-2 text-sm">{tag}</div>)}
   </div>
 </ScrollArea>`;

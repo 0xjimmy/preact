@@ -16,7 +16,7 @@ function GenericComponentPage({ doc }: { doc: ComponentDoc }) {
         <PageHeader title={doc.title} description={doc.description} />
         <PageActions slug={doc.slug} />
       </div>
-      <Preview code={code} minHeight="min-h-72" className="mb-12">
+      <Preview eager code={code} minHeight="min-h-72" className="mb-12">
         <Example />
       </Preview>
 

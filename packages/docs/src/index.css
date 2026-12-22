@@ -42,6 +42,11 @@ body {
   min-height: 100dvh;
 }
 
+/* Keep the header sticky through the static cards and footer after the hydrated root. */
+#app:has(+ [data-slot="landing-preview"]) {
+  display: contents;
+}
+
 /* With scripting disabled, keep the section links available without the mobile sheet. */
 @media (scripting: none) {
   [data-slot="site-header"] {

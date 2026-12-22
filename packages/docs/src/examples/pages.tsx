@@ -39,46 +39,57 @@ export function examples(assets: { exampleStyle: string; interactive: string; se
     .route("/", api)
     .get(
       "/article",
-      page({ title: "Workspace", styles, prerender: true }, () => <Article />),
+      page({ title: "Workspace", description: "See how the browser selects a responsive image and opens a disclosure without JavaScript.", styles, prerender: true }, () => (
+        <Article />
+      )),
     )
     .get(
       "/cached/:item",
-      page<"/cached/:item">({ title: "On-demand generation", styles, cache: policy, prerender: { params: () => [], fallback: "generate" } }, (c) => {
-        const item = c.req.param("item");
-        if (!["one", "two"].includes(item)) return c.notFound();
-        const bypass = cacheBypassReason(c.req.raw);
-        const time = new Date().toISOString();
-        return (
-          <main>
-            <h1>Cached page {item}</h1>
-            <p>
-              Generated at <time dateTime={time}>{time}</time>
-            </p>
-            {bypass ? (
-              <p data-cache-bypass>
-                <strong>Page cache bypassed.</strong>{" "}
-                {bypass === "cookie"
-                  ? "This request includes a cookie. Try a private window."
-                  : bypass === "request-policy"
-                    ? "The browser requested a fresh page. Turn off Disable cache and use Read again."
-                    : "This request cannot use a shared response."}
+      page<"/cached/:item">(
+        {
+          title: "On-demand generation",
+          description: "Compare the generation time and cache status for two paths with independent cache entries.",
+          styles,
+          cache: policy,
+          prerender: { params: () => [], fallback: "generate" },
+        },
+        (c) => {
+          const item = c.req.param("item");
+          if (!["one", "two"].includes(item)) return c.notFound();
+          const bypass = cacheBypassReason(c.req.raw);
+          const time = new Date().toISOString();
+          return (
+            <main>
+              <h1>Cached page {item}</h1>
+              <p>
+                Generated at <time dateTime={time}>{time}</time>
               </p>
-            ) : (
-              <p>Use Read again within {policy.revalidate} seconds. The server reuses the generated page.</p>
-            )}
-            <a href={"/examples/cached/" + item}>Read again</a>
-            {" · "}
-            <a href={"/examples/cached/" + (item === "one" ? "two" : "one")}>Other page</a>
-            <p>
-              <a href="/examples/data">Compare the data cache</a>
-            </p>
-          </main>
-        );
-      }),
+              {bypass ? (
+                <p data-cache-bypass>
+                  <strong>Page cache bypassed.</strong>{" "}
+                  {bypass === "cookie"
+                    ? "This request includes a cookie. Try a private window."
+                    : bypass === "request-policy"
+                      ? "The browser requested a fresh page. Turn off Disable cache and use Read again."
+                      : "This request cannot use a shared response."}
+                </p>
+              ) : (
+                <p>Use Read again within {policy.revalidate} seconds. The server reuses the generated page.</p>
+              )}
+              <a href={"/examples/cached/" + item}>Read again</a>
+              {" · "}
+              <a href={"/examples/cached/" + (item === "one" ? "two" : "one")}>Other page</a>
+              <p>
+                <a href="/examples/data">Compare the data cache</a>
+              </p>
+            </main>
+          );
+        },
+      ),
     )
     .get(
       "/data",
-      page({ title: "Public data cache", styles }, async () => {
+      page({ title: "Public data cache", description: "Reload the page to compare a fresh document with cached public data.", styles }, async () => {
         // This value is public. It has no inputs from the request or the user's session.
         const time = await cache.data("public-clock", { revalidate: 10 }, async () => new Date().toISOString());
         const now = new Date().toISOString();
@@ -100,29 +111,32 @@ export function examples(assets: { exampleStyle: string; interactive: string; se
     )
     .get(
       "/islands",
-      page({ ...interactive, title: "Independent counters", prerender: true }, () => (
-        <main>
-          <h1>Independent counters</h1>
-          <p id="article">Each button changes one number.</p>
-          {modes.map((when, index) => {
-            const label = typeof when === "string" ? when : "media";
-            return (
-              <section key={label}>
-                <h2>{label}</h2>
-                <Count when={when} props={{ id: "count-" + label, initial: index * 10 }} />
-              </section>
-            );
-          })}
-          <h2>Browser only</h2>
-          <Count clientOnly when="load" fallback={<p>Enable JavaScript to use this counter.</p>} props={{ id: "client", initial: 2 }} />
-          <h2>Manual activation</h2>
-          <p>Change the draft, then activate the editor. The field keeps your text.</p>
-          <Edit when="manual" props={{ initial: "First draft" }} />
-          <button id="activate" type="button">
-            Activate editor
-          </button>
-        </main>
-      )),
+      page(
+        { ...interactive, title: "Independent counters", description: "Compare activation on load, on interaction and on request in separate Preact islands.", prerender: true },
+        () => (
+          <main>
+            <h1>Independent counters</h1>
+            <p id="article">Each button changes one number.</p>
+            {modes.map((when, index) => {
+              const label = typeof when === "string" ? when : "media";
+              return (
+                <section key={label}>
+                  <h2>{label}</h2>
+                  <Count when={when} props={{ id: "count-" + label, initial: index * 10 }} />
+                </section>
+              );
+            })}
+            <h2>Browser only</h2>
+            <Count clientOnly when="load" fallback={<p>Enable JavaScript to use this counter.</p>} props={{ id: "client", initial: 2 }} />
+            <h2>Manual activation</h2>
+            <p>Change the draft, then activate the editor. The field keeps your text.</p>
+            <Edit when="manual" props={{ initial: "First draft" }} />
+            <button id="activate" type="button">
+              Activate editor
+            </button>
+          </main>
+        ),
+      ),
     )
     .get("/articles/:slug", staticRoute({ params: () => [{ slug: "one" }, { slug: "two" }] }), (c) => {
       const slug = c.req.param("slug");
@@ -145,27 +159,39 @@ export function examples(assets: { exampleStyle: string; interactive: string; se
             </a>
           </main>
         </>,
-        { ...interactive, title },
+        { ...interactive, title, description: title + " shows how to keep a reading note across page changes." },
       );
     })
     .get(
       "/search",
-      page({ title: "Hydrated search", styles, script: assets.search, prerender: true }, () => (
-        <div id="search">
-          <Search />
-        </div>
-      )),
+      page(
+        {
+          title: "Hydrated search",
+          description: "Search the guides with a server-rendered form that also works without JavaScript.",
+          styles,
+          script: assets.search,
+          prerender: true,
+        },
+        () => (
+          <div id="search">
+            <Search />
+          </div>
+        ),
+      ),
     )
     .get(
       "/client",
-      page({ title: "Client search", styles, script: assets.search, prerender: true }, () => (
-        <>
-          <div id="search" data-client-only />
-          <noscript>
-            <a href="/examples/search">Use the HTML form</a>
-          </noscript>
-        </>
-      )),
+      page(
+        { title: "Client search", description: "Mount a search form in the browser or follow the link to its HTML version.", styles, script: assets.search, prerender: true },
+        () => (
+          <>
+            <div id="search" data-client-only />
+            <noscript>
+              <a href="/examples/search">Use the HTML form</a>
+            </noscript>
+          </>
+        ),
+      ),
     )
     .get("/results", (c) => {
       const q = c.req.query("q")?.slice(0, 60) ?? "";
@@ -176,7 +202,7 @@ export function examples(assets: { exampleStyle: string; interactive: string; se
           <p>{search(q).join(", ") || "No matches"}</p>
           <a href="/examples/search">Search again</a>
         </main>,
-        { styles, title: "Search results" },
+        { styles, title: "Search results", description: "Read matching topics from the framework guides and start another search." },
       );
     });
 }

@@ -1,10 +1,10 @@
 import { hydrate } from "preact";
 import { prefetchLinks } from "@0xjimmy/preact/client";
-import { view, type Page } from "./app";
+import type { Page } from "./app";
 import { sectionFor } from "./site/navigation";
 
 // The server selects the section. Its entry has only the views that share this script.
-export function start(pages: readonly Page[]) {
+export function start(pages: readonly Page[], view?: (page: Page) => ReturnType<Page["render"]>) {
   const root = document.getElementById("app");
   if (!root) throw new Error("Missing #app root element");
   const path = location.pathname.replace(/\/$/, "") || "/";
@@ -18,7 +18,7 @@ export function start(pages: readonly Page[]) {
     if (pending.signal.aborted) return;
     pending.abort();
     const start = performance.now();
-    hydrate(view(page), root);
+    hydrate(view ? view(page) : page.render(), root);
     performance.measure("docs:hydrate", { start });
   };
   for (const event of ["pointerdown", "keydown", "focusin", "click"]) document.addEventListener(event, activate, { capture: true, signal: pending.signal });

@@ -99,7 +99,7 @@ function PanelTitle({ children, label = "Toggle sidebar", extra }: {
 
 function Details({ title, children }: { title: string; children?: ComponentChildren }) {
   return <section class="min-w-0 p-4">
-    <Typography as="h3" class="wrap-break-word">{title}</Typography>
+    <Typography as="h2" variant="h3" class="wrap-break-word">{title}</Typography>
     {children && <div class="mt-2 min-w-0 text-sm text-muted-foreground">{children}</div>}
   </section>;
 }

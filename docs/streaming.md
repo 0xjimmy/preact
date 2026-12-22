@@ -74,6 +74,7 @@ app.get("/account/summary", async (c) => {
 
 Use a root-relative path. Keep the live endpoint on the same origin. Check access on every request.
 Return trusted HTML with status 200. Escape user data with Preact. The client rejects redirects and fragments with scripts or a base element.
+Put a deferred slot inside a closed `details` element to request it only when the reader opens the section. Closing and reopening it does not repeat the request.
 The slot owns the replacement. The title and article outside the slot stay unchanged.
 
 ## Start the browser entry

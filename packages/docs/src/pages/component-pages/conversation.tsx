@@ -256,9 +256,9 @@ function ReactionExample() {
       <Bubble variant="muted">
         <BubbleContent>All 142 tests passed.</BubbleContent>
         <BubbleReactions>
-          <Button size="xs" variant="ghost" aria-label="Toggle thumbs-up reaction" aria-pressed={liked}
+          <Button size="xs" variant="ghost" aria-pressed={liked}
             onClick={() => { liked.value = !liked.value; }}>
-            👍 {count}
+            👍 {count} <span class="sr-only">thumbs up</span>
           </Button>
         </BubbleReactions>
       </Bubble>

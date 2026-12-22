@@ -74,9 +74,9 @@ export function TypesetPreviewPage({ name }: { name?: string }) {
   }, [name, settings]);
 
   return (
-    <div class="@container/sample min-h-dvh bg-background px-6 pt-8 pb-20 sm:px-10 md:pt-24">
+    <main class="@container/sample min-h-dvh bg-background px-6 pt-8 pb-20 sm:px-10 md:pt-24">
       <TypesetArticle settings={settings} />
-    </div>
+    </main>
   );
 }
 

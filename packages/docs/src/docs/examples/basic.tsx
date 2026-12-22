@@ -1,28 +1,5 @@
-import { firstExamples } from "./first-examples";
-import { genericDocs } from "../pages/component-pages/generic";
-import { powerUsageDoc } from "../pages/component-pages/power-usage";
-import { blockPreviewDoc } from "../pages/component-pages/block-preview";
-import { presetPickerDoc } from "../pages/component-pages/preset-picker";
-import { designerControlsDocs } from "../pages/component-pages/designer-controls";
-import { portfolioPreviewDoc } from "../pages/component-pages/portfolio-preview";
-import { navigationBarDoc } from "../pages/component-pages/navigation-bar";
-import { contextMenuDoc, menubarDoc } from "../pages/component-pages/menu-family";
-import { docsControlsDoc } from "../pages/component-pages/docs-controls";
-import { choiceOverlayDocs } from "../pages/component-pages/combobox-drawer";
-import { navigationMenuDoc } from "../pages/component-pages/navigation-menu";
-import { questionnaireDoc } from "../pages/component-pages/questionnaire";
-import { messageScrollerDoc } from "../pages/component-pages/message-scroller";
-import { sidebarDoc } from "../pages/component-pages/sidebar";
-import { scrollDisplayDocs } from "../pages/component-pages/scroll-display";
-import { dateComponentDocs } from "../pages/component-pages/dates";
-import { dataTableDoc } from "../pages/component-pages/data-table";
-import { traceDoc } from "../pages/component-pages/trace";
-import { attachmentDoc, bubbleDoc, messageDoc } from "../pages/component-pages/conversation";
-import { browserControlComponentDocs } from "../pages/component-pages/browser-controls";
-import { compactComponentDocs } from "../pages/component-pages/compact";
-import { markerDoc } from "../pages/component-pages/marker";
-import { directionDoc } from "../pages/component-pages/direction";
-import { nativeDisplayDocs } from "../pages/component-pages/native-display";
+import { firstExamples } from "../first-examples";
+import type { ComponentDoc } from "../registry";
 import { useSignal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 // prettier-ignore
@@ -64,9 +41,7 @@ import {
   buttonVariants,
   toast,
 } from "@0xjimmy/preact-ui-components";
-import { ChevronDown, type CatalogEntry } from "@0xjimmy/preact-ui-components";
-
-export type ComponentDoc = CatalogEntry & { category: string; exportName: string; code?: string };
+import { ChevronDown } from "@0xjimmy/preact-ui-components";
 
 function Row({ children }: { children: ComponentChildren }) {
   return <div class="flex flex-wrap items-center gap-3">{children}</div>;
@@ -74,33 +49,6 @@ function Row({ children }: { children: ComponentChildren }) {
 
 // prettier-ignore
 const entries: ComponentDoc[] = [
-  ...genericDocs,
-  ...nativeDisplayDocs,
-  ...compactComponentDocs,
-  ...browserControlComponentDocs,
-  ...dateComponentDocs,
-  ...scrollDisplayDocs,
-  ...choiceOverlayDocs,
-  directionDoc,
-  markerDoc,
-  attachmentDoc,
-  bubbleDoc,
-  messageDoc,
-  traceDoc,
-  dataTableDoc,
-  sidebarDoc,
-  navigationMenuDoc,
-  navigationBarDoc,
-  portfolioPreviewDoc,
-  ...designerControlsDocs,
-  presetPickerDoc,
-  blockPreviewDoc,
-  powerUsageDoc,
-  docsControlsDoc,
-  contextMenuDoc,
-  menubarDoc,
-  questionnaireDoc,
-  messageScrollerDoc,
   ...firstExamples,
   {
     slug: "avatar",
@@ -453,7 +401,7 @@ const entries: ComponentDoc[] = [
         <PopoverTrigger class={buttonVariants({ variant: "outline" })}>Dimensions</PopoverTrigger>
         <PopoverContent align="start" class="w-64">
           <div class="grid gap-2">
-            <h4 class="font-medium leading-none">Size</h4>
+            <h2 class="font-medium leading-none">Size</h2>
             <p class="text-sm text-muted-foreground">Set the width and height.</p>
             <div class="grid grid-cols-2 gap-2">
               <Input aria-label="Width" defaultValue="320" />
@@ -523,7 +471,7 @@ const entries: ComponentDoc[] = [
     exportName: "Separator",
     preview: () => (
       <div class="w-full max-w-sm">
-        <div class="space-y-1"><h4 class="text-sm font-medium">@0xjimmy/preact</h4><p class="text-sm text-muted-foreground">UI components for Preact.</p></div>
+        <div class="space-y-1"><strong class="block text-sm font-medium">@0xjimmy/preact</strong><p class="text-sm text-muted-foreground">UI components for Preact.</p></div>
         <Separator class="my-4" />
         <div class="flex h-5 items-center gap-4 text-sm"><span>Docs</span><Separator orientation="vertical" /><span>Source</span><Separator orientation="vertical" /><span>License</span></div>
       </div>
@@ -703,10 +651,4 @@ const entries: ComponentDoc[] = [
   },
 ];
 
-export const DOCS: readonly ComponentDoc[] = entries.sort((a, b) => a.title.localeCompare(b.title));
-
-export function getDoc(slug: string): ComponentDoc | undefined {
-  return DOCS.find((doc) => doc.slug === slug);
-}
-
-export const CATEGORIES = [...new Set(DOCS.map((doc) => doc.category))];
+export default entries;
