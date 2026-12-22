@@ -1,6 +1,6 @@
 # Application API and examples
 
-This reference defines the target for `@0xjimmy/preact`. The [plan](implementation.md) records which calls have passed their checks.
+Use these APIs with `@0xjimmy/preact`. The [plan](implementation.md) records which calls have passed their checks.
 The [specification](framework.md) defines response behavior and ownership.
 
 ## One route
@@ -28,18 +28,15 @@ The view receives the current Hono context. It returns a Preact node, a response
 ```tsx
 import { Hono } from "hono";
 import { hc } from "hono/client";
-import { page } from "@0xjimmy/preact/server";
+import { html, staticRoute } from "@0xjimmy/preact/server";
 
 const articles = new Map([["first", "First article"]]);
 
 const app = new Hono()
-  .get(
-    "/articles/:slug",
-    page({ prerender: { params: () => Array.from(articles.keys(), (slug) => ({ slug })), fallback: "server" } }, (c) => {
-      const title = articles.get(c.req.param("slug"));
-      return title ? <h1>{title}</h1> : c.notFound();
-    }),
-  )
+  .get("/articles/:slug", staticRoute({ params: () => Array.from(articles.keys(), (slug) => ({ slug })), fallback: "server" }), (c) => {
+    const title = articles.get(c.req.param("slug"));
+    return title ? html(c, <h1>{title}</h1>, { title }) : c.notFound();
+  })
   .get("/api/articles/:slug", (c) => {
     const title = articles.get(c.req.param("slug"));
     return title ? c.json({ title }, 200) : c.json({ error: "Missing" }, 404);
@@ -51,6 +48,11 @@ export default app;
 const links = hc<App>("/");
 const path = links.articles[":slug"].$path({ param: { slug: "first" } });
 ```
+
+Use a native Hono callback and `html(c, node, options)` for inferred parameters, bindings, and validated input.
+Use `staticRoute()` before that callback to generate static files. The callback can also return JSON, text, or another response.
+When a wrapper needs the parameter type, give it explicitly, as in `page<"/articles/:slug">(view)`.
+TypeScript cannot infer the outer path inside a nested callback in this Hono overload.
 
 A browser module imports `App` as a type. The application chooses response types through Hono.
 A route can return a redirect or a 404 without rendering a second document.
@@ -169,7 +171,7 @@ A deferred fragment uses a separate same-origin URL. That endpoint applies its o
 const product = { revalidate: 300, stale: 60, staleIfError: 3600, browser: 0 };
 app.get(
   "/products/:id",
-  page({ cache: product }, async (c) => {
+  page<"/products/:id">({ cache: product }, async (c) => {
     const item = await findProduct(c.req.param("id"));
     return item ? <Product item={item} /> : c.notFound();
   }),
@@ -227,3 +229,7 @@ The public directory contains assets and generated pages. The server bundle and 
 
 Cloudflare tooling runs with a supported Node.js version. The shared Hono handler runs in Bun and Workers.
 The optional Cloudflare config imports `defineConfig` from `cf/config`.
+
+## Guides
+
+See [static output](prerender.md), [islands and navigation](islands.md), [streams and fragments](streaming.md), [caching](cache.md), [Cloudflare](cloudflare.md) and [package commands](package.md).
