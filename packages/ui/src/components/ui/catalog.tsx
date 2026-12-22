@@ -77,7 +77,7 @@ export function Catalog({ entries, path, label }: { entries: readonly CatalogEnt
       {matches.length === 0 && <p class="text-sm text-muted-foreground">No matches. Try another name.</p>}
       <ul class="grid grid-cols-1 gap-5 @min-[42rem]/catalog:grid-cols-2">
         {matches.map((entry, index) => (
-          <li key={entry.slug} class="min-w-0">
+          <li key={entry.slug} class="min-h-90 min-w-0 [content-visibility:auto] [contain-intrinsic-block-size:auto_none]">
             <CatalogCard entry={entry} path={path} eager={index < 4} />
           </li>
         ))}

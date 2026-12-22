@@ -1,6 +1,7 @@
 import { expect, test } from "bun:test";
 import { hc } from "hono/client";
 import { preview } from "@0xjimmy/preact/build";
+import { defaultTypeset, typesetFonts } from "../packages/docs/src/pages/typeset/model";
 import type { App } from "../packages/starter/src/app";
 
 const built = test.if(!!process.env["CHECK_BUILD"]);
@@ -10,6 +11,7 @@ built("each docs page loads one section script and server-rendered examples stay
   const { pages, files, assets } = await Bun.file(root + "/manifest.json").json();
   const scripts = new Map<string, { bytes: number; imports: string[] }>(files.map((asset: { path: string }) => [asset.path, asset]));
   const byPath = new Map<string, string>();
+  const lazy = new Set([assets.home, assets.catalog, assets.create]);
   for (const page of pages as { path: string; file: string }[]) {
     const html = await Bun.file(root + "/public/" + page.file).text();
     if (page.path.startsWith("/examples")) {
@@ -19,7 +21,15 @@ built("each docs page loads one section script and server-rendered examples stay
     const modules = [...html.matchAll(/<script type="module" src="([^"]+)"/g)];
     expect(modules, page.path).toHaveLength(1);
     const src = modules[0]![1]!;
-    expect(scripts.get(src)?.imports, page.path).toEqual([]);
+    const imports = scripts.get(src)?.imports;
+    if (lazy.has(src)) {
+      expect(imports, page.path).toHaveLength(1);
+      expect(scripts.has(imports![0]!), page.path).toBeTrue();
+      expect(await Bun.file(root + "/public" + src).text()).toContain('import("./' + imports![0]!.split("/").pop() + '")');
+    } else expect(imports, page.path).toEqual([]);
+    const styles = [...html.matchAll(/<link rel="stylesheet" href="([^"]+)"/g)];
+    expect(styles, page.path).toHaveLength(1);
+    expect(scripts.has(styles[0]![1]!), page.path).toBeTrue();
     byPath.set(page.path, src);
   }
   const { components } = await Bun.file("packages/docs/.generated/navigation.json").json();
@@ -32,7 +42,64 @@ built("each docs page loads one section script and server-rendered examples stay
   for (const path of ["/components/tabs", "/framework/getting-started", "/components/installation"]) {
     expect(scripts.get(byPath.get(path)!)!.bytes, path).toBeLessThan(250_000);
   }
+  for (const [path, limit] of [
+    ["/", 110_000],
+    ["/docs", 95_000],
+    ["/components/gallery", 165_000],
+    ["/create", 225_000],
+  ] as const) {
+    expect(scripts.get(byPath.get(path)!)!.bytes, path).toBeLessThan(limit);
+  }
   expect(scripts.get(assets.starter)?.imports.some((entry) => entry.endsWith(".js"))).toBeTrue();
+});
+
+built("section styles cover lazy controls without including the full catalog in ordinary guides", async () => {
+  const root = "packages/docs/dist";
+  const { assets } = await Bun.file(root + "/manifest.json").json();
+  const sheet = (name: string) => Bun.file(root + "/public" + assets["style_" + name]).text();
+  for (const name of ["directory", "guides", "interactions"]) {
+    const css = await sheet(name);
+    expect(css.length, name).toBeLessThan(125_000);
+    expect(css).toContain(".site-nav-link");
+    expect(css).toContain(".sticky{");
+    expect(css).not.toContain(".typeset{");
+    expect(css).not.toContain("@container catalog");
+  }
+  expect(await sheet("typeset")).toContain(".typeset{");
+  expect(await sheet("catalog")).toContain("@container catalog");
+  expect(await sheet("catalog")).toContain("content-visibility:auto");
+  expect(await sheet("create")).toContain(".grid-cols-7");
+  const page = (path: string) => Bun.file(root + "/public/" + path + "index.html").text();
+  expect(await page("")).toContain('data-island="gallery"');
+  expect(await page("")).toContain('aria-label="Preview name"');
+  expect(await page("create/")).not.toContain("Recent Transactions");
+  expect(await page("preview/base/preview-02/")).toContain("Recent Transactions");
+  expect(await page("preview/base/accordion-example/")).toContain("Is it accessible?");
+});
+
+built("block lists start with one live preview and keep links to later examples without scripts", async () => {
+  const files = Object.keys(await Bun.file("packages/docs/.generated/blocks.json").json());
+  expect(files).toEqual(files.toSorted());
+  for (const list of ["blocks", "blocks/all", "blocks/sidebar", "blocks/login", "blocks/signup"]) {
+    const html = await Bun.file("packages/docs/dist/public/" + list + "/index.html").text();
+    const cards = html.split('data-slot="block-preview"').slice(1);
+    expect(cards.length, list).toBeGreaterThan(1);
+    expect(cards[0], list).toContain("<iframe");
+    for (const card of cards.slice(1)) {
+      expect(card, list).not.toContain("<iframe");
+      expect(card, list).toContain('href="/view/new-york-v4/');
+      expect(card, list).not.toContain('data-slot="file-tree"');
+    }
+  }
+});
+
+test("the typeset editor only fetches fonts it does not host and exports a complete font list", () => {
+  const local = ["geist", "geist-mono"] as const;
+  expect(typesetFonts(defaultTypeset, local)).toBe("");
+  const custom = typesetFonts({ ...defaultTypeset, body: "lora" }, local);
+  expect(custom).toContain("Lora");
+  expect(custom).not.toContain("Geist");
+  expect(typesetFonts(defaultTypeset)).toContain("Geist+Mono");
 });
 
 built("a standalone Hono client, CSP-free documents and the native form use the production starter", async () => {

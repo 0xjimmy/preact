@@ -2,16 +2,25 @@
 
 ## Framework
 
+For Lighthouse, run `bun run build` and `bun run preview`. Use a clean browser profile with extensions disabled.
+Select mobile navigation, clear storage and repeat three times. Record the median score, paint time, total blocking time and layout shift.
+Check the long tasks and network URLs. Separate extension work from page code before changing the app.
+
 Run `bun run check` for types, both applications, package staging, lint and tests against production output.
 Run `bun run test:framework` for the isolated Chromium checks. Set `CHROME_PATH` to the Chromium executable if necessary.
 The [framework runner](../bench/framework.ts) checks native forms with scripts disabled, streaming and deferred HTML,
 activation modes, DOM identity, text changes, resource prefetch, history, typed search and client mounting.
 The counter test clicks twice after parsing and before the module runs. A third click after activation must produce 3 and keep focus.
 It checks hover duration, touch prefetch, download links, mobile navigation, search, the request log, live signals, source files, route options and panel controls.
-The cold load checks count HTTP requests in all frames with the browser cache disabled. They cover six pages at 1024 × 720.
+The cold load checks count HTTP requests in all frames with the browser cache disabled. They cover ten pages at 1024 × 720.
 The runner records paths, types, script counts and hydration time in `bench/results/framework/requests.json` after fonts load and one more second passes.
 Each docs page must hydrate its root once. Test the first tab click, an early Ctrl+K and focus return after closing a dialog.
 Tabs and Installation each have a budget of five requests for HTML, CSS, one section script and two fonts.
+Gallery, Create and Typeset also have a five-request limit. At 390 pixels, use one initial script for Home, Gallery and Create.
+Check that a click activates the home island once, preserves the typed value and shows the notification.
+Filter the gallery to Checkbox, restart the example, then try Tabs. These actions must reuse one deferred module.
+Blocks can use ten requests for the page and its first frame. Scroll to a later block. Check its height, the first frame and focus after closing Install.
+In Create, check keyboard focus, scroll to the last column, close Get Code, then choose a component with Ctrl+P.
 Each guide adds one initial preview. Count its documents, scripts and styles too. See the [request limits](implementation.md#transfer-and-caching).
 Check that opening a request row sends no traffic. The log must omit query values and unrelated assets.
 Check that scrolling to a later preview mounts its controls and frame once without changing the reserved height. Verify the public and protected fragment requests and the embedded search form.
@@ -89,9 +98,9 @@ bun bench --page /components/tabs
 bun bench --page /components/tabs --cdp http://127.0.0.1:9222
 ```
 
-The default route is `/components/accordion`. The runner builds the showcase, serves it on loopback and measures one uncached navigation at 1024 × 720 with light mode and normal motion. It waits for fonts and one additional second. The inspector links to [the latest page report](http://localhost:5173/bench/results/page.json). The report is separate from fixture results.
+The default route is `/components/accordion`. The runner builds the showcase, serves it with the Bun production preview and measures one uncached navigation at 1024 × 720 with light mode and normal motion. It waits for fonts and one additional second. The inspector links to [the latest page report](http://localhost:5173/bench/results/page.json). The report is separate from fixture results.
 
-- Paint times, CLS and long tasks cover the observation window. Missing paint entries return null. Resource timings include the document. Transfer bytes reflect the local server. The script totals cover requests for `.js` and `.mjs` files in the top document. They exclude inline code and resources inside frames.
+- Paint times, CLS and long tasks cover the observation window. Missing paint entries return null. Resource timings include the document. Transfer bytes include compression when the browser accepts gzip. Compare only runs with the same encoding. The script totals cover requests for `.js` and `.mjs` files in the top document. They exclude inline code and resources inside frames.
 - CDP reports task, script, layout and style time, JS heap bytes, DOM nodes and event listeners. Unnamed controls fail the run. Use the interaction bench for keyboard and input latency checks.
 - `hydrationMs` measures elapsed time from the call to build the docs view until Preact returns from `hydrate`. It excludes module loading, later effects and child frames. Pages without this measurement report `null`.
   Read it with `performance.getEntriesByName("docs:hydrate", "measure")` in the page. Compare it with total task time when the way the page starts changes. The metrics overlap.

@@ -8,6 +8,7 @@ const pages = [
   "/docs/setup",
   "/docs/packages",
   ...roots,
+  "/components/gallery",
   "/components/ai-elements/file-tree",
   "/components/tabs",
   "/framework/api",
@@ -118,7 +119,7 @@ export async function checkSections(view: Bun.WebView, base: URL, staticOnly: bo
     await view.cdp("Emulation.setScriptExecutionDisabled", { value: false });
   }
   await open("/framework/api");
-  await evaluate(view, () => document.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]')!.click());
+  await evaluate(view, () => document.querySelector<HTMLButtonElement>('[aria-label="Open navigation menu"]')!.click());
   await settle(view);
   const menu = await evaluate(view, () => Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-slot="sheet"][open] a'), (a) => a.pathname));
   for (const path of [...roots, "/docs", "/framework/getting-started", "/framework/api"]) assert.equal(menu.filter((item) => item === path).length, 1, path);
@@ -130,7 +131,7 @@ export async function checkSections(view: Bun.WebView, base: URL, staticOnly: bo
     ["/components/ai-elements/file-tree", "/components"],
   ] as const) {
     await open(path);
-    await evaluate(view, () => document.querySelector<HTMLButtonElement>('[aria-label="Open navigation"]')!.click());
+    await evaluate(view, () => document.querySelector<HTMLButtonElement>('[aria-label="Open navigation menu"]')!.click());
     await settle(view);
     const selected = await evaluate(view, () => {
       const nav = document.querySelector<HTMLElement>('[data-slot="sheet"][open] nav')!;

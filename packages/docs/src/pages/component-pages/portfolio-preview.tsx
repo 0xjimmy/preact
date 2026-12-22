@@ -24,6 +24,6 @@ export function PortfolioPreviewPage() {
       <div class="grid w-full gap-4 sm:grid-cols-2"><ContributionHistory /><PayoutThreshold /><SavingsTargets /></div>
     </Preview>
     <SectionHeading id="usage">Usage</SectionHeading>
-    <p>Use the board to preview a theme. Use individual cards in another layout. The examples use local data.</p>
+    <p>Use the board to preview a theme. Use individual cards in another layout. The examples use local data. Set <code>defer</code> to render the first two columns and load the rest as you scroll. Omit it to render the full board on the server.</p>
   </ComponentPageLayout>;
 }

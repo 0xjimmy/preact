@@ -1,7 +1,5 @@
-@import "tailwindcss";
+@import "tailwindcss" source(none);
 @import "@0xjimmy/preact-ui-components/styles/globals.css";
-
-@import "./pages/typeset/typeset.css";
 
 @font-face {
   font-family: "Geist";
@@ -18,10 +16,6 @@
   font-display: swap;
   src: url("/fonts/geist-mono.woff2") format("woff2");
 }
-
-@source "../../ui/src";
-@source "./";
-@source "../bench";
 
 html {
   scroll-behavior: smooth;

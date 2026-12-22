@@ -92,7 +92,7 @@ export function CodeBlockTitle({ class: classAttribute, className, ...props }: J
 export function CodeBlockFileTypeIcon({ fileName, class: classAttribute, className }: { fileName: string; class?: string; className?: string }) {
   const extension = fileName.split(".").pop()?.toLowerCase() ?? "";
   const type = extension === "tsx" || extension === "ts" ? "TS" : extension === "jsx" || extension === "js" ? "JS" : extension === "css" ? "CSS" : extension === "json" ? "{}" : "TXT";
-  return <span data-slot="code-block-file-type" aria-hidden="true" class={cn("inline-flex size-4 shrink-0 items-center justify-center rounded-[2px] bg-muted text-[9px] leading-none font-bold text-muted-foreground", classAttribute, className)}>{type}</span>;
+  return <span data-slot="code-block-file-type" aria-hidden="true" class={cn("inline-flex size-4 shrink-0 items-center justify-center rounded-[2px] bg-muted text-[9px] leading-none font-bold text-foreground/80", classAttribute, className)}>{type}</span>;
 }
 
 export function CodeBlockDivider({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["span"]) {

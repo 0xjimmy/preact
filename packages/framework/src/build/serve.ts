@@ -32,6 +32,13 @@ function safePath(url: string) {
   return;
 }
 
+function acceptsGzip(request: Request) {
+  const allowed = request.headers.get("accept-encoding")?.toLowerCase().split(",");
+  if (!allowed) return false;
+  const match = allowed.find((item) => /^\s*gzip\s*(;|$)/.test(item)) ?? allowed.find((item) => /^\s*\*\s*(;|$)/.test(item));
+  return !!match && !/;\s*q\s*=\s*0(?:\.0*)?\s*$/.test(match);
+}
+
 async function asset(request: Request, root: string | false, cacheControl: string, files?: Map<string, Bun.BuildArtifact>) {
   if (request.method !== "GET" && request.method !== "HEAD") return;
   const path = safePath(request.url);
@@ -39,22 +46,30 @@ async function asset(request: Request, root: string | false, cacheControl: strin
   const bundled = files?.get(path);
   if (!bundled && !root) return;
   let file: Blob | undefined = bundled;
+  let gzip: Blob | undefined;
   if (!file && root) {
-    for (const candidate of [join(root, path), join(root, path, "index.html")]) {
-      const disk = Bun.file(candidate);
+    for (const candidate of [path, join(path, "index.html")]) {
+      const disk = Bun.file(join(root, candidate));
       if (await disk.exists()) {
         file = disk;
+        if (!files && disk.size >= 1024 && acceptsGzip(request)) {
+          const encoded = Bun.file(join(root, "../gzip", candidate + ".gz"));
+          if (await encoded.exists()) gzip = encoded;
+        }
         break;
       }
     }
   }
   if (!file) return;
   const immutable = !files && /^\/assets\/[^/]+-[a-z0-9]{8}\.[\w]+$/i.test(path);
-  return new Response(request.method === "HEAD" ? null : file, {
+  const body = gzip ?? file;
+  return new Response(request.method === "HEAD" ? null : body, {
     headers: {
       "Content-Type": file.type || "application/octet-stream",
-      "Content-Length": String(file.size),
+      "Content-Length": String(body.size),
       "Cache-Control": immutable ? "public, max-age=31536000, immutable" : cacheControl,
+      ...(!files && file.size >= 1024 && { Vary: "Accept-Encoding" }),
+      ...(gzip && { "Content-Encoding": "gzip" }),
     },
   });
 }

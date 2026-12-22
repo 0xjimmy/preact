@@ -132,8 +132,10 @@ function fontChoice(value: TypesetSettings["body"]) {
   return fontOptions.find((font) => font.value === value) ?? fontOptions[0];
 }
 
-export function typesetFonts(settings: TypesetSettings) {
+export function typesetFonts(settings: TypesetSettings, local: readonly TypesetSettings["body"][] = []) {
   const values = new Set([settings.body, settings.heading === "inherit" ? settings.body : settings.heading, settings.mono]);
+  for (const family of local) values.delete(family);
+  if (!values.size) return "";
   const families = [...values].map((value) => `family=${encodeURIComponent(fontChoice(value).label).replaceAll("%20", "+")}:wght@400;600`).sort();
   return `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap`;
 }

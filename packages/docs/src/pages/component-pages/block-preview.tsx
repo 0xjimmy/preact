@@ -28,6 +28,8 @@ export function BlockPreviewPage() {
   return <ComponentPageLayout slug="block-preview" title={blockPreviewDoc.title} description={blockPreviewDoc.description}
     sections={["Installation", "Usage"]} preview={<Example />} previewCode={code}>
     <SectionHeading id="usage">Usage</SectionHeading>
-    <p class="mt-3 text-sm text-muted-foreground">Supply a preview URL and a list of source files. Select a viewport to test the layout inside the preview.</p>
+    <p class="mt-3 text-sm text-muted-foreground">
+      Supply a preview URL and a list of source files. Set <code>defer</code> on later blocks in a list. Each link becomes an interactive preview when you scroll near it.
+    </p>
   </ComponentPageLayout>;
 }

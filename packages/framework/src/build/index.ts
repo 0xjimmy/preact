@@ -94,6 +94,14 @@ export async function build(options: BuildOptions) {
       outDir: root,
       ...(reuse ? { reuse: { ...reuse, key: new Bun.CryptoHasher("sha256").update(body).update(reuse.key).digest("hex") } } : {}),
     });
+    // Bun can serve these representations directly. Static hosts receive only public/ and negotiate their own compression.
+    const text = new Bun.Glob("**/*.{html,css,js,mjs,json,xml,txt,svg}");
+    for (const path of text.scanSync({ cwd: root, onlyFiles: true })) {
+      const file = Bun.file(join(root, path));
+      if (file.size < 1024) continue;
+      const gzip = Bun.gzipSync(await file.bytes());
+      if (gzip.length < file.size) await Bun.write(join(stage, "gzip", path + ".gz"), gzip);
+    }
     if (options.output === "static") await rm(dirname(entry), { recursive: true });
     const manifest = {
       format,

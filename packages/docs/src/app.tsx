@@ -15,13 +15,13 @@ export function view({ path, render }: Page) {
       {standalone ? (
         render()
       ) : (
-        <div class="min-h-dvh bg-background text-foreground">
+        <div class={path === "/" ? "bg-background text-foreground" : "min-h-dvh bg-background text-foreground"}>
           <Header />
           <div class="flex w-full">
             {hasSidebar(path) && <Sidebar />}
             <main class="min-w-0 flex-1">{render()}</main>
           </div>
-          {(path === "/" || path === "/docs" || path.startsWith("/blocks")) && <SiteFooter />}
+          {(path === "/docs" || path.startsWith("/blocks")) && <SiteFooter />}
           <Toaster />
         </div>
       )}

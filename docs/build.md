@@ -31,7 +31,7 @@ export const staticOnly = feature("PREACT_STATIC") ? true : false;
 
 - `entry` is the default export of a Hono module or a synchronous factory that accepts asset URLs. Keep module initialization free of writes. The build imports the new server bundle and calls its selected GET handlers. Each build sees changes in imported files.
 - `entries` maps names to browser scripts and styles. Omit it for a server-only project. `AssetMap<typeof entries>` gives the factory the same public keys. For a script named `client` that imports CSS, the additional key is `client.css`. Add that URL to the page's `styles`.
-- `splitting` defaults to `true`. Use `false` for one script per entry or give the names of the entries that need shared chunks and lazy imports. An unknown name fails the build.
+- `splitting` defaults to `true`. Use `false` for one script per entry. Give a list of names for one split group or a list of groups for independent bundles. Unknown or repeated names fail the build.
 - `publicPaths` lists public URL patterns that Bun must leave unchanged in browser imports. The docs use `["/fonts/*"]` for local fonts in CSS.
 - `publicDir` defaults to `public`. Use `false` to skip the copy. Only place public files there. The build follows links, including the project's shared Typeset stylesheet. Never link to private files.
 - `staticMaxAge` sets browser freshness in seconds for public files. The docs choose 30 so a click can reuse a hover prefetch. Omit it to revalidate in the local preview. Keep fingerprinted assets available during this period when you deploy a new build.
@@ -53,9 +53,28 @@ Here the guide uses one script. The counter entry can fetch its component on the
 An entry without splitting includes its dynamic imports in the same file. Separate entries can each include a copy of shared code.
 Use one entry for related pages so the browser can reuse it. Keep the full example catalog out of a single component page.
 
+To share code within one group and keep other pages independent, give each group its own list.
+
+```ts
+await build({ entry: "./src/app.tsx", entries: { ...entries, editor: "./src/editor.ts", gallery: "./src/gallery.ts" }, splitting: [["counter", "editor"], ["gallery"]] });
+```
+
+The counter and editor can share a runtime. The gallery has its own runtime and can still use `import()` for later previews.
+The guide stays in one file. Use the same group for scripts that must share signals or a Preact root.
+
+## How the docs load
+
 The [docs build](../packages/docs/build.ts) reads [section files](../packages/docs/src/sections).
 Each section lists its public paths, titles and Preact views. The [preparation step](../packages/docs/prepare.ts) generates a browser entry for each section and a list for the Hono server.
-The server prerenders each guide and links its section script. Public URL groups and bundle groups are independent. The [navigation list](../packages/docs/src/site/navigation.ts) maps each section to its own URL prefix. The component index uses a small script and the full gallery loads only at `/components/gallery`.
+The server prerenders each guide and links its section script. Public URL groups and bundle groups are independent. The [navigation list](../packages/docs/src/site/navigation.ts) maps each section to its own URL prefix. The component index loads labels and links. The [gallery](../packages/docs/src/sections/catalog.tsx) renders the first four examples on the server.
+The other cards keep their titles, descriptions and links in the HTML. They share one module that loads when the first deferred preview appears.
+The Create editor loads that code after a component selection. Direct preview URLs include the selected example in the HTML.
+Block lists start with one live frame. Later blocks reserve space and link to each example. Each preview mounts once when it comes within 128 pixels of the viewport.
+The [home page](../packages/docs/src/home.ts) activates its separate gallery island when it approaches the viewport or receives input.
+
+The [Tailwind build](../packages/docs/styles.ts) scans only docs and UI source files that contribute to the section's script or lazy chunks.
+It minifies one stylesheet per section. This keeps styles for open menus, focus, dark mode and other screen sizes even when a first-load report marks them unused.
+Development and the component inspector share a broader scan. Benchmark fixtures stay out of production.
 
 The docs server sends permanent redirects for older bookmarks. A static docs build writes `dist/public/_redirects`. Use a host that reads this file or set equivalent rules on your host. Bun's files-only preview serves canonical URLs without a redirect engine.
 
@@ -67,6 +86,9 @@ Each document records one `docs:hydrate` measurement. The [page test](testing.md
 
 Serve files from `dist/public` before sending unmatched requests to the default export of `dist/server/index.js`.
 The Bun preview handles GET and HEAD for static files. It forwards other methods to Hono.
+For text assets of at least 1 KiB, the builder writes smaller gzip copies to `dist/gzip` outside the public directory.
+Preview checks `Accept-Encoding` and sends the original content type with the selected byte length. Hono streams bypass this step.
+Keep `dist/gzip` beside `dist/public` for Bun preview. Static hosts and Cloudflare use the public files and handle compression at delivery.
 The preview and Cloudflare package read `staticMaxAge` from the manifest. On another static host, set the equivalent `Cache-Control` header on public files.
 Hashed scripts and styles can use a long immutable lifetime. Live responses keep their Hono cache policy. Development uses `no-store` for assets.
 A static URL always wins. Give an ISR page a live URL and a cache policy. Do not export a static file at that URL.

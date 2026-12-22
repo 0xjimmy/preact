@@ -1,12 +1,13 @@
+import { preview } from "@0xjimmy/preact/build";
 import assert from "node:assert/strict";
-import { browser, endpoint, evaluate, flags, metrics, results, selection, serve, unnamedControls, viewport } from "./browser";
+import { browser, endpoint, evaluate, flags, metrics, results, selection, unnamedControls, viewport } from "./browser";
 
 const route = selection[0] ?? "/components/accordion";
 assert(selection.length <= 1 && /^\/(?:[a-z0-9-]+\/)*[a-z0-9-]*$/.test(route), "Expected one local showcase path");
 assert(await Bun.file("packages/docs/dist/public" + route.replace(/\/$/, "") + "/index.html").exists(), "Unknown showcase route " + route);
 
 const view = await browser();
-const server = serve("packages/docs/dist/public");
+const server = await preview({ outDir: "packages/docs/dist", port: 0 });
 try {
   await viewport(view, 1024, "light", "no-preference");
   await view.cdp("Network.enable");
@@ -86,5 +87,5 @@ try {
   if (flags.save && !process.exitCode) await Bun.write(baseline, JSON.stringify(report, null, 2) + "\n");
 } finally {
   view.close();
-  server.stop(true);
+  await server.stop(true);
 }

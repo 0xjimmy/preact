@@ -331,6 +331,10 @@ async function dragDivider() {
 
 async function coldLoads() {
   const budgets = [
+    ["/components/gallery", 5, 1],
+    ["/blocks", 10, 2],
+    ["/create", 5, 1],
+    ["/typeset", 5, 1],
     ["/components/installation", 5, 1],
     ["/components/tabs", 5, 1],
     ["/framework/getting-started", 9, 3],
@@ -366,7 +370,7 @@ async function coldLoads() {
       assert.equal(hydration.length, 1, path + " must hydrate the document once");
       const scripts = requests.filter(({ type }) => type === "Script").length;
       const documents = requests.filter(({ type }) => type === "Document").length;
-      assert.equal(documents, path.startsWith("/framework/") ? 2 : 1, path);
+      assert.equal(documents, path === "/blocks" || path.startsWith("/framework/") ? 2 : 1, path);
       assert.ok(requests.length <= limit && scripts <= scriptLimit, path + " exceeded its request budget " + JSON.stringify(requests));
       reports.push({ path, scripts, requests, hydrationMs: hydration[0] });
     }
@@ -379,6 +383,111 @@ async function coldLoads() {
     "Cold loads including frames passed",
     reports.map(({ path, requests }) => [path, requests.length]),
   );
+}
+
+async function deferredSections() {
+  await viewport(view, 390);
+  const loads = () => evaluate(view, () => performance.getEntriesByType("resource").filter((item) => item.name.endsWith(".js")).length);
+  await open("/");
+  await until("home shell", () => performance.getEntriesByName("docs:hydrate").length === 1);
+  assert.equal(await loads(), 1);
+  await evaluate(view, () => {
+    const gallery = document.querySelector('[data-island="gallery"]')!;
+    const input = gallery.querySelector<HTMLInputElement>('[aria-label="Preview name"]')!;
+    input.value = "Before activation";
+    gallery.querySelector<HTMLButtonElement>("button")!.click();
+  });
+  await until("first gallery click", () => !!document.querySelector('[data-island="gallery"][data-active]') && document.body.innerText.includes("Button selected"));
+  assert.equal(await evaluate(view, () => document.querySelector<HTMLInputElement>('[aria-label="Preview name"]')!.value), "Before activation");
+  assert.equal(await loads(), 2);
+
+  await open("/components/gallery");
+  await until("gallery shell", () => performance.getEntriesByName("docs:hydrate").length === 1);
+  const filter = (value: string) =>
+    evaluate(
+      view,
+      (value) => {
+        const field = document.querySelector<HTMLInputElement>('[data-slot="catalog"] input[type="search"]')!;
+        field.value = value;
+        field.dispatchEvent(new Event("input", { bubbles: true }));
+      },
+      value,
+    );
+  assert.equal(await loads(), 1);
+  await filter("Checkbox");
+  await until("lazy checkbox", () => !!document.querySelector('[data-slot="catalog-preview"] input[type="checkbox"]'));
+  const reset = await evaluate(view, async () => {
+    const current = () => document.querySelector<HTMLInputElement>('[data-slot="catalog-preview"] input[type="checkbox"]')!;
+    const input = current();
+    input.click();
+    const search = document.querySelector('[data-slot="catalog"] input[type="search"]');
+    document.querySelector<HTMLButtonElement>('[aria-label="Restart Checkbox preview"]')!.click();
+    await new Promise(requestAnimationFrame);
+    return !input.checked && !input.isConnected && search === document.querySelector('[data-slot="catalog"] input[type="search"]');
+  });
+  assert.ok(reset);
+  await until("restarted checkbox", () => !!document.querySelector<HTMLInputElement>('[data-slot="catalog-preview"] input[type="checkbox"]')?.checked);
+  await filter("Tabs");
+  await until("lazy tabs", () => !!document.querySelector('[data-slot="catalog-preview"] [role="tab"]'));
+  await evaluate(view, () => document.querySelectorAll<HTMLButtonElement>('[data-slot="catalog-preview"] [role="tab"]')[1]!.click());
+  await until("interactive tabs", () => document.querySelector('[data-slot="catalog-preview"] [aria-selected="true"]')?.textContent === "Activity");
+  assert.equal(await loads(), 2);
+
+  await open("/blocks");
+  await until("first block", () => !!document.querySelector("iframe")?.contentDocument?.querySelector("main"));
+  const block = await evaluate(view, () => {
+    const target = document.getElementById("sidebar-07")!;
+    const first = document.querySelector("iframe")!;
+    const state = { frames: document.querySelectorAll("iframe").length, height: target.offsetHeight };
+    first.dataset["initial"] = "true";
+    target.scrollIntoView({ block: "start", behavior: "instant" });
+    return state;
+  });
+  assert.equal(block.frames, 1);
+  await until("second block", () => !!document.querySelector<HTMLIFrameElement>("#sidebar-07 iframe")?.contentDocument?.querySelector("main"));
+  assert.equal(await evaluate(view, () => document.getElementById("sidebar-07")!.offsetHeight), block.height);
+  await evaluate(view, () => {
+    const trigger = document.querySelector<HTMLButtonElement>('#sidebar-07 [data-slot="dialog-trigger"]')!;
+    trigger.focus();
+    trigger.click();
+  });
+  await until("block installation", () => !!document.querySelector('#sidebar-07 dialog[open] [role="tab"]'));
+  await view.press("Escape");
+  await until("block focus return", () => !document.querySelector("dialog[open]") && document.activeElement?.textContent === "Install");
+  assert.ok(await evaluate(view, () => !!document.querySelector("#dashboard-01 iframe[data-initial]") && !document.querySelector("#login-04 iframe")));
+
+  await open("/create");
+  await until("editor shell", () => performance.getEntriesByName("docs:hydrate").length === 1);
+  await evaluate(view, () => {
+    const trigger = document.querySelector<HTMLElement>('[data-slot="preset-picker"] summary')!;
+    trigger.focus();
+    trigger.click();
+  });
+  await until("preset keyboard focus", () => document.activeElement?.getAttribute("role") === "menuitemradio");
+  await view.press("Escape");
+  await until("closed preset options", () => !document.querySelector('[data-slot="preset-picker"] [role="menu"]') && document.activeElement?.tagName === "SUMMARY");
+  await evaluate(view, () => {
+    const board = document.querySelector<HTMLElement>('[aria-label="Theme preview"] > div')!;
+    board.scrollTop = 450;
+    board.scrollLeft = board.scrollWidth;
+  });
+  await until("last dashboard column", () => document.querySelector('[aria-label="Theme preview"]')?.textContent?.includes("Set a new milestone") === true);
+  await evaluate(view, () => {
+    const trigger = [...document.querySelectorAll<HTMLButtonElement>('[data-slot="preset-settings"] button')].find((button) => button.textContent === "Get Code")!;
+    trigger.focus();
+    trigger.click();
+  });
+  await until("preset code", () => !!document.querySelector('dialog[open] [role="tab"]'));
+  await view.press("Escape");
+  await until("preset code focus return", () => !document.querySelector("dialog[open]") && document.activeElement?.textContent === "Get Code");
+  assert.equal(await loads(), 1);
+  await evaluate(view, () => document.dispatchEvent(new KeyboardEvent("keydown", { key: "p", ctrlKey: true, bubbles: true, cancelable: true })));
+  await until("preview picker", () => !!document.querySelector("dialog[open] [data-command-item]"));
+  await evaluate(view, () => [...document.querySelectorAll<HTMLButtonElement>("dialog[open] [data-command-item]")].find((button) => button.textContent === "Checkbox")!.click());
+  await until("individual preview", () => location.search === "?item=checkbox-example" && !!document.querySelector('[aria-label="Theme preview"] input[type="checkbox"]'));
+  assert.equal(await loads(), 2);
+  await viewport(view);
+  console.log("First gallery click, deferred previews, keyboard menus, focus and board scrolling passed");
 }
 
 async function docsShell() {
@@ -419,7 +528,7 @@ async function docsShell() {
   await evaluate(view, () => {
     const link = document.querySelector<HTMLAnchorElement>('.site-nav-link[href="/framework/routing"]')!;
     link.focus();
-    const button = document.querySelector<HTMLButtonElement>('button[aria-label="Search documentation"]')!;
+    const button = document.querySelector<HTMLButtonElement>('button[aria-label="Search docs"]')!;
     button.focus();
     button.click();
   });
@@ -444,17 +553,17 @@ async function docsShell() {
   await view.press("Escape");
   await until(
     "closed search",
-    () => !document.querySelector('[data-slot="site-header"] [data-command-item]') && document.activeElement?.getAttribute("aria-label") === "Search documentation",
+    () => !document.querySelector('[data-slot="site-header"] [data-command-item]') && document.activeElement?.getAttribute("aria-label") === "Search docs",
   );
   await viewport(view, 390);
   await evaluate(view, () => {
-    const button = document.querySelector<HTMLButtonElement>('button[aria-label="Open navigation"]')!;
+    const button = document.querySelector<HTMLButtonElement>('button[aria-label="Open navigation menu"]')!;
     button.focus();
     button.click();
   });
   await until("mobile menu", () => !!document.querySelector('[data-slot="sheet"][open] a[href="/framework/getting-started"]'));
   await view.press("Escape");
-  await until("closed mobile menu", () => !document.querySelector('[data-slot="sheet"] a') && document.activeElement?.getAttribute("aria-label") === "Open navigation");
+  await until("closed mobile menu", () => !document.querySelector('[data-slot="sheet"] a') && document.activeElement?.getAttribute("aria-label") === "Open navigation menu");
   assert.equal(await evaluate(view, () => document.querySelector('[data-slot="site-docs-sidebar"] [aria-current="page"]')?.textContent), "API reference");
   await viewport(view);
   // Start search during document capture, before the scheduled hydration task gets a turn.
@@ -958,6 +1067,7 @@ try {
     await manual();
     await layout();
   } else await staticHost();
+  await deferredSections();
   await checkSections(view, server.url, !manifest.server);
 } finally {
   view.close();

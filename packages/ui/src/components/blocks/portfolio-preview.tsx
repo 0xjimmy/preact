@@ -1,6 +1,6 @@
 import { batch, useComputed, useSignal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
-import { useId } from "preact/hooks";
+import { useEffect, useId, useRef } from "preact/hooks";
 import { CalendarDays, ChevronRight, CircleAlert, Coffee, Ellipsis, LockKeyhole, Plus, RefreshCw, Settings, ShoppingCart, Wallet, X } from "lucide-preact";
 import { cn } from "../../lib/utils";
 import { Badge } from "../ui/badge";
@@ -67,7 +67,7 @@ export function DistributeTrack() {
     <Empty class="w-full gap-4 p-3">
       <EmptyHeader>
         <EmptyMedia variant="icon"><Plus /></EmptyMedia>
-        <EmptyTitle>Distribute Track</EmptyTitle>
+        <EmptyTitle as="h2">Distribute Track</EmptyTitle>
         <EmptyDescription>Upload your first master to start reaching listeners on Spotify, Apple Music, and more.</EmptyDescription>
       </EmptyHeader>
       <EmptyContent><DemoAction>Create Release</DemoAction></EmptyContent>
@@ -318,7 +318,39 @@ export function NotificationSettings() {
   </PortfolioCard>;
 }
 
+// The editor is wider than its scroll container. Mount each distant column once and keep edits when it scrolls out of view.
+function PreviewColumn({ defer, wide, children }: { defer: boolean; wide?: boolean; children: ComponentChildren }) {
+  const host = useRef<HTMLDivElement>(null);
+  const ready = useSignal(!defer);
+  useEffect(() => {
+    if (!defer || ready.peek() || !host.current) return;
+    if (typeof IntersectionObserver === "undefined") {
+      ready.value = true;
+      return;
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          ready.value = true;
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "160px" },
+    );
+    observer.observe(host.current);
+    return () => observer.disconnect();
+  }, [defer, ready]);
+  const show = !defer || ready.value;
+  return (
+    <div ref={host} class={cn(column, wide && "col-span-2", !show && "self-stretch")}>
+      {show && children}
+    </div>
+  );
+}
+
 export type PortfolioPreviewProps = {
+  /** Load columns beyond the first two when they approach the viewport. */
+  defer?: boolean;
   barColor?: string;
   pairing?: ComponentChildren;
   sidebar?: ComponentChildren;
@@ -326,24 +358,43 @@ export type PortfolioPreviewProps = {
   compact?: boolean;
 };
 
-export function PortfolioPreview({ barColor, pairing, sidebar, powerUsage, compact = false }: PortfolioPreviewProps = {}) {
+export function PortfolioPreview({ barColor, pairing, sidebar, powerUsage, compact = false, defer = false }: PortfolioPreviewProps = {}) {
   return (
-    <div class={cn(
-      "grid w-[2400px] grid-cols-7 items-start gap-(--board-gap) p-(--board-gap) [--board-gap:1rem]",
-      compact ? "@min-[768px]:w-[2600px] @min-[768px]:[--board-gap:1.5rem]" : "@min-[768px]:w-[3000px] @min-[768px]:[--board-gap:2.5rem]",
-    )}>
+    <div
+      class={cn(
+        "grid w-[2400px] grid-cols-7 items-start gap-(--board-gap) p-(--board-gap) [--board-gap:1rem]",
+        compact ? "@min-[768px]:w-[2600px] @min-[768px]:[--board-gap:1.5rem]" : "@min-[768px]:w-[3000px] @min-[768px]:[--board-gap:2.5rem]",
+      )}
+    >
       <div class={column}>
         <ContributionHistory {...(barColor === undefined ? {} : { barColor })} />
-        <DistributeTrack />{pairing}<DividendIncome /><BuyInvestment />
+        <DistributeTrack />
+        {pairing}
+        <DividendIncome />
+        <BuyInvestment />
       </div>
-      <div class={column}><PayoutThreshold /><ClaimableBalance /><Preferences /></div>
-      <div class={cn(column, "col-span-2")}>
-        <SavingsTargets /><RecentTransactions />
-        <div class="grid grid-cols-2 items-start gap-(--board-gap)">{sidebar}<PaymentsPreview /></div>
+      <div class={column}>
+        <PayoutThreshold />
+        <ClaimableBalance />
+        <Preferences />
       </div>
-      <div class={column}><AccountAccess /></div>
-      <div class={column}>{powerUsage ?? <VisitorAnalytics />}</div>
-      <div class={column}>{powerUsage !== undefined && <VisitorAnalytics />}<NewMilestone /><NotificationSettings /></div>
+      <PreviewColumn defer={defer} wide>
+        <SavingsTargets />
+        <RecentTransactions />
+        <div class="grid grid-cols-2 items-start gap-(--board-gap)">
+          {sidebar}
+          <PaymentsPreview />
+        </div>
+      </PreviewColumn>
+      <PreviewColumn defer={defer}>
+        <AccountAccess />
+      </PreviewColumn>
+      <PreviewColumn defer={defer}>{powerUsage ?? <VisitorAnalytics />}</PreviewColumn>
+      <PreviewColumn defer={defer}>
+        {powerUsage !== undefined && <VisitorAnalytics />}
+        <NewMilestone />
+        <NotificationSettings />
+      </PreviewColumn>
     </div>
   );
 }

@@ -181,7 +181,8 @@ If the response or destination cannot be used, follow the original URL.
 
 Bun runs server TSX directly and bundles browser entries as ESM. Hash production assets.
 By default entries can split shared dependencies and load dynamic imports on demand. Let the app select which entries need splitting.
-The docs use one script per section. Each document uses only its own section script. The starter and interactive examples keep lazy imports.
+The docs use one initial script and one stylesheet per section. Each section can load more code when needed.
+Keep the starter and interactive examples in the same split group. Keep unrelated sections independent. See [browser entries](build.md#choose-a-browser-entry).
 Only a page with an explicit browser entry needs application JavaScript. The build does not infer hydration from a component's event handlers.
 Keep plain CSS available. Tailwind belongs to the showcase and to apps that choose it.
 Check the bundle inputs for React, compatibility code, private modules, secrets, and duplicate Preact runtimes.

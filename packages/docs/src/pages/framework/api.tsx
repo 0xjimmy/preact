@@ -66,7 +66,8 @@ const api = [
     [
       ["dev(config)", "Serve a local application. Set port and hostname to select the listener."],
       ["build(config)", 'Pass the server entry and a map of browser entries. Use output: "static" for files only. The default hybrid build also writes a Fetch handler.'],
-      ["preview(options?)", "Serve the last build. Use outDir to select another output directory."],
+      ["splitting", "Use true for shared chunks, false for standalone scripts, a list of names for selected entries or a list of groups for independent bundles."],
+      ["preview(options?)", "Serve the last build with gzip for supported static responses. Use outDir to select another output directory."],
       ["packageCloudflare(root?)", "Run under Node.js after a hybrid build to prepare Cloudflare output. The default root is the current application directory."],
     ],
   ],

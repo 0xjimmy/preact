@@ -10,12 +10,16 @@ async function write(name: string, text: string) {
 const save = (name: string, value: unknown) => write(name + ".json", JSON.stringify(value));
 
 const sections = Array.from(new Bun.Glob("*.tsx").scanSync(join(import.meta.dir, "src/sections")), (name) => name.slice(0, -4)).sort();
-export const sectionEntries = Object.fromEntries(sections.map((name) => [name, "./.generated/" + name + ".ts"])) as Record<keyof typeof import("./.generated/sections"), string>;
+export const sectionEntries = Object.fromEntries(sections.map((name) => [name, name === "home" ? "./src/home.ts" : "./.generated/" + name + ".ts"])) as Record<
+  keyof typeof import("./.generated/sections"),
+  string
+>;
 
 // Each browser entry references one section. The Hono server registers all sections from the same files.
 async function prepareEntries() {
   for (const name of sections) {
     if (!/^[a-z][a-zA-Z0-9]*$/.test(name)) throw new Error("Invalid section name " + name);
+    if (name === "home") continue;
     await write(name + ".ts", `import { start } from "../src/main";\nimport pages from "../src/sections/${name}";\nstart(pages);\n`);
   }
   await write("sections.ts", sections.map((name) => `export { default as ${name} } from "../src/sections/${name}";\n`).join(""));
@@ -88,8 +92,9 @@ export async function prepare() {
   });
   const blocks = join(import.meta.dir, "../ui/src/components/blocks");
   const sources: Record<string, string> = {};
-  for (const name of new Bun.Glob("{auth-assets,auth-form,dashboard-01,login-*,signup-*,sidebar-primary,sidebar-secondary}.{ts,tsx}").scanSync(blocks))
-    sources[name] = await Bun.file(join(blocks, name)).text();
+  // File order differs across checkouts. Stable source order keeps unchanged browser assets in cache.
+  const files = new Bun.Glob("{auth-assets,auth-form,dashboard-01,login-*,signup-*,sidebar-primary,sidebar-secondary}.{ts,tsx}");
+  for (const name of Array.from(files.scanSync(blocks)).sort()) sources[name] = await Bun.file(join(blocks, name)).text();
   await save("blocks", sources);
   await save("typeset", { css: await Bun.file(join(import.meta.dir, "src/pages/typeset/typeset.css")).text() });
   const examples: Record<string, string> = {};
@@ -109,9 +114,12 @@ export async function prepare() {
   const { DOCS } = await import("./src/docs/registry");
   const { AI_DOCS } = await import("./src/pages/ai");
   const { blockIds } = await import("./src/pages/blocks");
-  const { createPreviewPaths } = await import("./src/pages/create");
+  await save(
+    "gallery",
+    DOCS.map(({ slug, title, description }) => ({ slug, title, description })),
+  );
   const label = ({ title, slug }: { title: string; slug: string }) => ({ title, slug });
-  await save("navigation", { components: DOCS.map(label), ai: AI_DOCS.map(label), blockIds, createPreviewPaths });
+  await save("navigation", { components: DOCS.map(label), ai: AI_DOCS.map(label), blockIds });
 }
 
 if (import.meta.main) await prepare();

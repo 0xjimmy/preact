@@ -52,9 +52,10 @@ export { TypesetDocsPage } from "./docs";
 function TypesetArticle({ settings }: { settings: ReadonlySignal<TypesetSettings> }) {
   const value = settings.value;
   const Fixture = typesetFixtures[value.item];
+  const fonts = typesetFonts(value, ["geist", "geist-mono"]);
   return (
     <>
-      <link rel="stylesheet" href={typesetFonts(value)} />
+      {fonts && <link rel="stylesheet" href={fonts} />}
       <article
         aria-label="Typeset sample content"
         class="typeset mx-auto w-full min-w-0 [overflow-wrap:anywhere] @max-[48rem]/sample:text-[length:calc(var(--typeset-size)*1.125)]"

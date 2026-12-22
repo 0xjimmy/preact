@@ -2,23 +2,34 @@ import { generateRegistry } from "../../scripts/registry";
 import { build } from "@0xjimmy/preact/build";
 import { prepare, sectionEntries } from "./prepare";
 import { bookmarks } from "./src/redirects";
-import { compileStyles } from "./styles";
+import { compileSections, compileStyles } from "./styles";
+
+const styles = Object.fromEntries(
+  Object.keys(sectionEntries).map((name) => ["style_" + name, import.meta.main ? "./.generated/" + name + ".css" : "./.generated/site.css"]),
+) as Record<`style_${keyof typeof sectionEntries}`, string>;
 
 export const entries = {
   ...sectionEntries,
   interactive: "./src/examples/interactive.ts",
   fragments: "./src/examples/fragments.ts",
   search: "./src/examples/search-client.tsx",
-  style: "./.generated/site.css",
+  ...styles,
   starter: "../starter/src/client.ts",
   exampleStyle: "../starter/src/style.css",
 };
-export const config = { entry: "./src/server.tsx", entries, splitting: ["starter", "interactive"], staticMaxAge: 30, publicPaths: ["/fonts/*"] };
+export const config = {
+  entry: "./src/server.tsx",
+  entries,
+  splitting: [["starter", "interactive"], ...Object.keys(sectionEntries).map((name) => [name])],
+  staticMaxAge: 30,
+  publicPaths: ["/fonts/*"],
+};
 
 export async function prepareSite() {
   generateRegistry("public/r");
   await prepare();
-  await compileStyles(entries.style);
+  if (import.meta.main) await compileSections(sectionEntries, styles);
+  else await compileStyles("./.generated/site.css");
 }
 
 if (import.meta.main) {

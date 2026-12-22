@@ -1,3 +1,5 @@
+import { useSignal } from "@preact/signals";
+import { WhenOpen } from "../site/when-open";
 import { Installation } from "../site/installation";
 import { BlockPreview, Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger, Button, DashboardBlock, type FileTreeNode } from "@0xjimmy/preact-ui-components";
 import type { ComponentChildren } from "preact";
@@ -124,6 +126,24 @@ const featured = ["dashboard-01", "sidebar-07", "sidebar-03", "login-03", "login
   return entry === undefined ? [] : [entry];
 });
 
+function InstallBlock({ id }: { id: string }) {
+  const open = useSignal(false);
+  return (
+    <Dialog open={open}>
+      <DialogTrigger variant="outline" size="sm">
+        Install
+      </DialogTrigger>
+      <DialogContent class="max-h-[85dvh] overflow-y-auto">
+        <DialogTitle>Install {id}</DialogTitle>
+        <DialogDescription>Add this block and its dependencies to your app.</DialogDescription>
+        <WhenOpen open={open} keep>
+          <Installation slug={id} />
+        </WhenOpen>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
 export function BlocksPage() {
   const path = usePath();
   const visible =
@@ -161,28 +181,18 @@ export function BlocksPage() {
         </Button>
       </nav>
       <div class="mx-auto grid max-w-[1560px] gap-10 px-6 pt-1 pb-12 sm:px-8 lg:gap-12 lg:ps-[45px] lg:pe-[45px] lg:pt-3">
-        {visible.map(({ id, description, code, files, sources, height }) => (
+        {visible.map(({ id, description, code, files, sources, height }, index) => (
           <BlockPreview
             key={id}
             id={id}
             title={description.replace(/\.$/, "")}
             src={blockPreviewPath(id)}
+            defer={index > 0}
             height={height ?? 930}
             files={files}
             sources={{ "app/page.tsx": code, ...sources }}
             initialFile="app/page.tsx"
-            actions={
-              <Dialog>
-                <DialogTrigger variant="outline" size="sm">
-                  Install
-                </DialogTrigger>
-                <DialogContent class="max-h-[85dvh] overflow-y-auto">
-                  <DialogTitle>Install {id}</DialogTitle>
-                  <DialogDescription>Add this block and its dependencies to your app.</DialogDescription>
-                  <Installation slug={id} />
-                </DialogContent>
-              </Dialog>
-            }
+            actions={<InstallBlock id={id} />}
           />
         ))}
       </div>

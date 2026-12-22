@@ -117,7 +117,34 @@ They are observations for comparison. The test runner's accepted baselines stay 
 - [x] Check disabled controls, keyboard focus, RTL, reduced motion, narrow screens, and unaffected siblings.
 - [x] Record source size, script transfer, render counts, DOM changes, regressions, and missing evidence. Keep the working tree clean.
 
-## Verification results
+## Mobile gallery verification
+
+Run [the Lighthouse check](testing.md#framework) on `/components/gallery` with the production Bun preview.
+The baseline used the section build at `2580170` with gzip enabled. This isolates the effects of the new code and CSS split and the changes to offscreen cards.
+The table shows medians from three alternating runs per build in Chromium 159 with extensions off. Lighthouse 13.6 simulated a 150 ms round trip and a fourfold CPU slowdown.
+
+| Measurement              | Baseline | Updated |
+| ------------------------ | -------: | ------: |
+| Requests                 |        5 |       5 |
+| Total transfer           |  243 KiB | 115 KiB |
+| JavaScript transfer      |  166 KiB |  44 KiB |
+| CSS transfer             |   32 KiB |  26 KiB |
+| Main thread work         |   669 ms |  497 ms |
+| Total blocking time      |  10.5 ms |  8.5 ms |
+| Largest contentful paint |   0.90 s |  0.90 s |
+| Layout shift             |        0 |       0 |
+| Performance score        |      100 |     100 |
+
+The first four examples render on the server. Later cards keep their links and share a module that loads on demand.
+Lighthouse estimated 21 KiB of unused JavaScript on the first view. It reported no CSS savings above its threshold.
+The score depends on the browser profile. Compare transfer sizes and task times with the same settings.
+
+Each block and portfolio column owns its activation signal. A fast scroll can deliver both a hidden and a visible entry in one observer callback.
+Check all entries, mount the visible content once and keep its state. Scrolling to the next block must preserve the first frame and the reserved height.
+The preset picker started with 15 nodes instead of 25. Opening the menu still recorded 18 renders and nine DOM changes.
+The 355-byte counter example changed one text node with no component renders. Focus and the adjacent example stayed in place.
+
+## Earlier verification results
 
 The full check passed 59 tests with 1,696 Bun expectations. It built 248 public HTML documents, including all 232 previous paths.
 The 239 site pages and nine static examples come from the same Hono application. The manifest lists 12 live routes, including the empty favicon response for standalone examples.

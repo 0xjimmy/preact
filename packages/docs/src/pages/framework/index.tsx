@@ -286,8 +286,8 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           <Source file="build.ts" />
           <Source file="dev.ts" />
           <p>
-            By default Bun can split shared code and load dynamic imports on demand. Set <code>splitting: false</code> to keep each entry in one script. The docs use{" "}
-            <code>splitting: ["starter", "interactive"]</code> for the two examples that load islands on demand. Each guide uses one section script.
+            Bun can share code and load dynamic imports on demand. Use <code>splitting: false</code> to keep each entry in one script. Group entries that share a runtime with{" "}
+            <code>splitting: [["starter", "interactive"], ["gallery"]]</code>. The gallery can load more examples without adding requests to the starter.
           </p>
           <p>
             A route without a <code>script</code> option sends no application JavaScript. A guide hydrates its navigation and controls. Each preview has its own document and loads
@@ -326,8 +326,9 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         <>
           <p>
             Serve only <code>dist/public</code> as static files. The Fetch handler is in <code>dist/server/index.js</code>. The manifest lists page dependencies, file sizes and
-            live routes. Optional source maps stay outside the public directory.
+            live routes. Bun preview uses precompressed files in <code>dist/gzip</code> when the browser accepts gzip. Live streams go directly to the browser.
           </p>
+          <p>The docs build compiles one Tailwind stylesheet per section from the source files that contribute to its bundles. It includes styles for controls that open later.</p>
         </>,
       ],
     ],

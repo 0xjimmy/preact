@@ -4,8 +4,8 @@ import { resolve } from "node:path";
 export interface BundleOptions {
   entry: string;
   entries?: Readonly<Record<string, string>>;
-  /** Split all entries (default), none, or only the named entries that need shared or lazy chunks. */
-  splitting?: boolean | readonly string[];
+  /** Split all entries (default), none, named entries, or independent groups of named entries. */
+  splitting?: boolean | readonly string[] | readonly (readonly string[])[];
   publicPaths?: readonly string[];
   minify?: boolean;
   sourcemap?: boolean;
@@ -35,7 +35,7 @@ function checkInputs(meta: Bun.BuildMetafile, target: "browser" | NonNullable<Bu
       if (/^@0xjimmy\/preact\/(build|cloudflare|cache\/file)$/.test(name) || /^@cloudflare\/(build-output-utils|config)$/.test(name))
         throw new Error("Build input in application bundle: " + name);
       if ((browser || target === "fetch") && (isBuiltin(name) || /^(?:node:|bun:)/.test(name))) throw new Error("Platform import in portable bundle: " + name);
-      if (browser && /^@0xjimmy\/preact\/(?:cache|server)$/.test(name)) throw new Error("Server import in browser bundle: " + name);
+      if (browser && /^@0xjimmy\/preact\/(?:cache|framework|server)$/.test(name)) throw new Error("Server import in browser bundle: " + name);
       if (!browser && name === "@0xjimmy/preact/client") throw new Error("Browser entry in server bundle: " + file);
     }
   }
@@ -44,19 +44,30 @@ function checkInputs(meta: Bun.BuildMetafile, target: "browser" | NonNullable<Bu
 
 const assetPath = (path: string) => "/assets/" + path.replace(/^\.\//, "");
 
+// An independent entry can lazy-load a view without pulling shared chunks into another page.
+function bundleGroups(entries: [string, string][], split: BundleOptions["splitting"] = true) {
+  if (typeof split === "boolean") return [{ group: entries, splitting: split }];
+  const groups = typeof split[0] === "string" ? [split as readonly string[]] : (split as readonly (readonly string[])[]);
+  const remaining = new Map(entries);
+  const bundles = groups.map((names) => {
+    const group = names.map((name): [string, string] => {
+      const source = remaining.get(name);
+      if (!source) throw new Error("Unknown split entry " + name + " or entry listed twice");
+      remaining.delete(name);
+      return [name, source];
+    });
+    return { group, splitting: true };
+  });
+  return [...bundles, { group: [...remaining], splitting: false }];
+}
+
 export async function browserBundle(options: BundleOptions, features: string[] = []) {
   const entries = Object.entries(options.entries ?? {});
   const assets: Record<string, string> = Object.create(null);
   const files = new Map<string, Bun.BuildArtifact>();
   const report: Asset[] = [];
   if (options.publicPaths?.some((path) => !/^\/[a-zA-Z0-9_-]+\//.test(path))) throw new Error("Use root-relative public directories");
-  const split = options.splitting ?? true;
-  if (typeof split !== "boolean") {
-    for (const key of split) if (!Object.hasOwn(options.entries ?? {}, key)) throw new Error("Unknown split entry " + key);
-  }
-  // A standalone page can ship one script without forcing unrelated islands to load their lazy imports.
-  for (const splitting of [true, false]) {
-    const group = entries.filter(([key]) => (typeof split === "boolean" ? split : split.includes(key)) === splitting);
+  for (const { group, splitting } of bundleGroups(entries, options.splitting)) {
     if (!group.length) continue;
     const result = await Bun.build({
       target: "browser",
@@ -75,13 +86,16 @@ export async function browserBundle(options: BundleOptions, features: string[] =
     checkInputs(meta, "browser");
     for (const file of result.outputs) {
       const path = assetPath(file.path);
-      if (files.has(path)) throw new Error("Duplicate browser asset " + path);
-      files.set(path, file);
+      const previous = files.get(path);
+      // Independent groups can emit the same hashed chunk. Reuse it only when the content matches.
+      if (previous && (previous.size !== file.size || !Buffer.from(await previous.arrayBuffer()).equals(new Uint8Array(await file.arrayBuffer()))))
+        throw new Error("Duplicate browser asset " + path);
+      if (!previous) files.set(path, file);
       if (file.kind === "sourcemap") continue;
       const output = meta.outputs[file.path]!;
       const imports = output.imports.map((item) => assetPath(item.path));
       if (output.cssBundle) imports.push(assetPath(output.cssBundle));
-      report.push({ path, imports, bytes: file.size, gzip: Bun.gzipSync(new Uint8Array(await file.arrayBuffer())).length });
+      if (!previous) report.push({ path, imports, bytes: file.size, gzip: Bun.gzipSync(new Uint8Array(await file.arrayBuffer())).length });
       if (!output.entryPoint) continue;
       for (const [key, source] of group) {
         if (resolve(source) !== resolve(output.entryPoint) || source.endsWith(".css") !== path.endsWith(".css")) continue;

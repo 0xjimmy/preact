@@ -47,7 +47,7 @@ export function PresetPicker<Value extends string>({
   return (
     <div data-slot="preset-picker" class={cn("relative w-36 shrink-0 md:w-full", className)}>
       <DropdownMenu className="block w-full" onOpenChange={(open) => { if (!open) onPreview?.(undefined); }}>
-        <DropdownMenuTrigger role="button" aria-label={`${label} ${selection}`}
+        <DropdownMenuTrigger role="button"
           className={cn(
             "flex h-[60px] w-full items-center justify-between gap-1 rounded-xl border bg-background/35 px-3 text-start transition-colors hover:bg-muted focus-visible:outline-2 focus-visible:outline-ring open:bg-muted md:h-[54px] md:rounded-lg md:px-2.5",
             onToggleLock && "pe-8 md:pe-8",
@@ -58,7 +58,7 @@ export function PresetPicker<Value extends string>({
           </span>
           <span aria-hidden="true" class="shrink-0 [&_svg]:size-4">{icon ?? <ChevronDown />}</span>
         </DropdownMenuTrigger>
-        <DropdownMenuContent floating aria-label={label} className={cn(
+        <DropdownMenuContent defer aria-label={label} className={cn(
           "w-52 max-w-[calc(100vw-2rem)] max-h-64 overflow-y-auto rounded-xl p-1.5",
           panelClassName,
         )} onPointerLeave={() => onPreview?.(undefined)}>

@@ -93,6 +93,64 @@ test("browser entries can bundle alone while selected islands keep their lazy im
   await assert.rejects(build({ ...options, splitting: ["missing"] }), /Unknown split entry missing/);
 });
 
+test("independent entries tree-shake unused exports and keep shared lazy imports off the initial path", async () => {
+  const options = await fixture();
+  const guide = join(dir, "guide.ts");
+  await Bun.write(join(dir, "shared.ts"), 'export const label = "keep-this-label"; export const unused = "remove-this-label";');
+  await Bun.write(guide, 'import { label } from "./shared"; document.title = label; document.body.onkeydown = () => import("./lazy");');
+  const entries = { ...options.entries, guide };
+  const { assets, files } = await build({ ...options, entries, splitting: [["client"], ["guide"]] });
+  const read = (file: string) => Bun.file(join(options.outDir, "public", file)).text();
+  const script = await read(assets["guide"]!);
+  expect(script).toContain("keep-this-label");
+  expect(script).not.toContain("remove-this-label");
+  expect(script).not.toContain("deferred");
+  expect(script).toContain("import(");
+  const lazy = files.find((file) => file.path === assets["guide"])!.imports;
+  expect(lazy).toHaveLength(1);
+  expect(await read(lazy[0]!)).toContain("deferred");
+  expect(files.filter((file) => file.path === lazy[0])).toHaveLength(1);
+  await assert.rejects(build({ ...options, entries, splitting: [["client"], ["client"]] }), /listed twice/);
+  await assert.rejects(build({ ...options, entries, splitting: [["missing"]] }), /Unknown split entry/);
+});
+
+test("preview negotiates compressed public files without exposing the private copies or buffering live responses", async () => {
+  const options = await fixture();
+  const text = "Hello Preact! ".repeat(300);
+  await Bun.write(join(options.publicDir, "notes.txt"), text);
+  await Bun.write(join(options.publicDir, "docs/index.html"), text);
+  await build(options);
+  expect(await Bun.file(join(options.outDir, "public/notes.txt.gz")).exists()).toBeFalse();
+  const host = await preview({ outDir: options.outDir, port: 0 });
+  try {
+    const get = (path: string, encoding: string, method = "GET") => fetch(new URL(path, host.url), { method, headers: { "Accept-Encoding": encoding }, decompress: false });
+    for (const path of ["/notes.txt", "/docs", "/docs/"]) {
+      const plain = await get(path, "gzip;q=0, *;q=1");
+      expect(plain.headers.get("content-encoding")).toBeNull();
+      expect(plain.headers.get("vary")).toBe("Accept-Encoding");
+      expect(await plain.text()).toBe(text);
+      const compressed = await get(path, "br, GZip;q=0.7");
+      const bytes = await compressed.bytes();
+      expect(bytes.length).toBeLessThan(text.length);
+      expect(compressed.headers.get("content-type")).toBe(plain.headers.get("content-type"));
+      expect(compressed.headers.get("content-encoding")).toBe("gzip");
+      expect(Number(compressed.headers.get("content-length"))).toBe(bytes.length);
+      expect(new TextDecoder().decode(Bun.gunzipSync(bytes))).toBe(text);
+      const head = await get(path, "gzip", "HEAD");
+      expect(head.headers.get("content-length")).toBe(String(bytes.length));
+      expect(head.headers.get("content-encoding")).toBe("gzip");
+      expect(await head.text()).toBe("");
+    }
+    expect((await get("/notes.txt", "identity")).headers.has("content-encoding")).toBeFalse();
+    expect((await get("/notes.txt", "br, *;q=0")).headers.has("content-encoding")).toBeFalse();
+    expect((await get("/robots.txt", "gzip")).headers.has("content-encoding")).toBeFalse();
+    expect((await get("/item/live", "gzip")).headers.has("content-encoding")).toBeFalse();
+    expect((await get("/gzip/notes.txt.gz", "gzip")).status).toBe(404);
+  } finally {
+    await host.stop(true);
+  }
+});
+
 test("staticMaxAge lets a browser reuse public documents and leaves live response headers alone", async () => {
   const options = await fixture();
   await assert.rejects(build({ ...options, staticMaxAge: -1 }), /Invalid staticMaxAge/);
@@ -194,6 +252,8 @@ test("refuse unsafe output, private files, compatibility imports and server code
   await assert.rejects(build(options), /Server input/);
   await Bun.write(options.entries.client, 'import { join } from "node:path"; console.log(join("a", "b"))');
   await assert.rejects(build(options), /Platform import|resolve/);
+  await Bun.write(options.entries.client, 'import { page } from "@0xjimmy/preact/framework"; console.log(page)');
+  await assert.rejects(build(options), /Server import|Server input/);
   await Bun.write(options.entries.client, 'import {render} from "preact/compat";console.log(render)');
   await assert.rejects(build(options), /native Preact|resolve/);
 });

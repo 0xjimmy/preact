@@ -134,25 +134,22 @@ export function DropdownMenuTrigger({ class: classAttribute, className, ...props
   );
 }
 
-export type DropdownMenuContentProps = JSX.IntrinsicElements["div"] & {
+type MenuPanelProps = JSX.IntrinsicElements["div"] & {
   align?: "start" | "center" | "end";
   sideOffset?: number;
   /** @deprecated Menu panels always use the top layer. */
   floating?: boolean;
 };
 
-export function DropdownMenuContent(props: DropdownMenuContentProps) {
+export type DropdownMenuContentProps = MenuPanelProps & { defer?: boolean };
+
+export function DropdownMenuContent({ defer, ...props }: DropdownMenuContentProps) {
   const { open, trigger } = useMenu();
+  if (defer && !open) return null;
   return <AnchoredMenuPanel {...props} active={open} trigger={trigger} />;
 }
 
-export function AnchoredMenuPanel({
-  sideOffset = 4,
-  align = "start",
-  trigger,
-  active,
-  ...props
-}: DropdownMenuContentProps & { active: boolean; trigger: { current: HTMLElement | null } }) {
+export function AnchoredMenuPanel({ sideOffset = 4, align = "start", trigger, active, ...props }: MenuPanelProps & { active: boolean; trigger: { current: HTMLElement | null } }) {
   const panel = useRef<HTMLDivElement>(null);
   useAnchoredLayer(panel, () => trigger.current, active, { side: "bottom", align, offset: sideOffset });
   return <MenuPanel {...props} inert={!active} panelRef={panel} />;
@@ -167,7 +164,7 @@ export function MenuPanel({
   sideOffset: _sideOffset,
   align: _align,
   ...props
-}: DropdownMenuContentProps & { panelRef?: Ref<HTMLDivElement> }) {
+}: MenuPanelProps & { panelRef?: Ref<HTMLDivElement> }) {
   return (
     <div
       ref={panelRef ?? null}

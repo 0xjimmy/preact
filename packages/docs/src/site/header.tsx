@@ -1,9 +1,9 @@
 import { distribution } from "./config";
 import { mainLinks, sectionFor } from "./navigation";
 import icon from "../../.generated/icon.json";
-import { useSignal, type ReadonlySignal } from "@preact/signals";
-import type { ComponentChildren } from "preact";
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useSignal } from "@preact/signals";
+import { WhenOpen } from "./when-open";
+import { useLayoutEffect } from "preact/hooks";
 import { usePath } from "./location";
 import {
   Button,
@@ -46,16 +46,6 @@ export function ThemeToggle() {
   );
 }
 
-// Mount each dialog on demand. Keep the native dialog for focus return, but release its list on close.
-function WhenOpen({ open, keep, children }: { open: ReadonlySignal<boolean>; keep?: boolean; children: ComponentChildren }) {
-  const mounted = useRef(false);
-  if (mounted.current || open.value) {
-    mounted.current = !!keep;
-    return children;
-  }
-  return null;
-}
-
 export function Header() {
   const path = usePath();
   const active = sectionFor(path) ?? path;
@@ -85,7 +75,7 @@ export function Header() {
           <span>Preact</span>
         </a>
         <Sheet open={menuOpen}>
-          <SheetTrigger variant="ghost" class="h-9 gap-2 px-2 text-base lg:hidden" aria-label="Open navigation">
+          <SheetTrigger variant="ghost" class="h-9 gap-2 px-2 text-base lg:hidden" aria-label="Open navigation menu">
             <Menu aria-hidden="true" /> Menu
           </SheetTrigger>
           <WhenOpen open={menuOpen} keep>
@@ -129,7 +119,8 @@ export function Header() {
             type="button"
             variant="ghost"
             size="sm"
-            aria-label="Search documentation"
+            aria-label="Search docs"
+            aria-keyshortcuts="Control+k Meta+k"
             class="hidden size-8 shrink-0 justify-center sm:inline-flex rounded-lg border-none bg-muted p-0 font-medium text-foreground shadow-none hover:bg-muted/50 sm:w-48 sm:justify-start sm:ps-3 lg:w-40 xl:w-56 dark:bg-card"
             onClick={() => (searchOpen.value = true)}
           >
@@ -144,7 +135,7 @@ export function Header() {
               target="_blank"
               rel="noreferrer"
               class="inline-flex h-8 w-8 shrink-0 items-center justify-center gap-1 rounded-md px-2 text-xs font-medium hover:bg-accent sm:w-[71px]"
-              aria-label="Project repository"
+              aria-label="GitHub repository"
             >
               <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true">
                 <path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.5-1.4-1.3-1.8-1.3-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.7-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.8.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3Z" />

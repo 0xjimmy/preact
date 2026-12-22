@@ -44,7 +44,8 @@ import {
 } from "@0xjimmy/preact-ui-components";
 import { accents as ACCENTS, fonts as FONTS, menus as MENUS, parsePreset, presetAttributes, presetCss, presetTokens, type Preset } from "@0xjimmy/preact-ui-components/preset";
 
-import { DOCS } from "../docs/registry";
+import { components } from "../../.generated/navigation.json";
+import { WhenOpen } from "../site/when-open";
 import {
   PresetEditor,
   PresetEditorMenu,
@@ -74,13 +75,10 @@ const initial: Preset = {
 
 const radiusValues = [0, 4, 8, 10, 12, 16, 24];
 
-const componentExamples = DOCS.map((doc) => ({ name: `${doc.slug}-example`, title: doc.title, Preview: doc.preview }));
+const componentExamples = components.map(({ slug, title }) => ({ name: `${slug}-example`, title }));
 const previews = [{ name: "preview-02", title: "Portfolio" }, { name: "preview", title: "Preview" }, ...componentExamples];
-const componentPreviewByName = new Map(componentExamples.map((example) => [example.name, example]));
-export const createPreviewPaths = previews.map(({ name }) => `/preview/base/${name}`);
 
-function CreatePreview({ preset, name }: { preset: Preset; name: string }) {
-  const Preview = componentPreviewByName.get(name)?.Preview;
+function CreatePreview({ preset, name, children, defer = false }: { preset: Preset; name: string; children?: ComponentChildren; defer?: boolean }) {
   return (
     <div
       {...presetAttributes(preset)}
@@ -94,6 +92,7 @@ function CreatePreview({ preset, name }: { preset: Preset; name: string }) {
         <ComponentSamples preset={preset} />
       ) : name === "preview-02" ? (
         <PortfolioPreview
+          defer={defer}
           barColor={preset.chartColor === "neutral" ? "var(--chart-2)" : "var(--chart-1)"}
           compact={preset.style === "lyra" || preset.style === "mira"}
           pairing={<PairingCodeSample />}
@@ -101,24 +100,20 @@ function CreatePreview({ preset, name }: { preset: Preset; name: string }) {
           powerUsage={<PowerUsage plot={<ChartPlaceholder />} readings={homePowerReadings} current={3.4} solar={1.2} />}
         />
       ) : (
-        <div class="grid min-h-full place-items-center p-6">{Preview !== undefined ? <Preview /> : null}</div>
+        <div class="grid min-h-full place-items-center p-6">{children}</div>
       )}
     </div>
   );
 }
 
-export function CreatePreviewPage({ name }: { name: string }) {
+export function CreatePreviewPage({ name, children }: { name: string; children?: ComponentChildren }) {
   const { query } = useQuery();
   const preset = parsePreset(query["preset"] ?? "") ?? initial;
-  if (name !== "preview" && name !== "preview-02" && !componentPreviewByName.has(name))
-    return (
-      <main class="px-6 py-10">
-        <h1>Page not found</h1>
-      </main>
-    );
   return (
     <main aria-label="Theme preview" class="h-dvh min-w-0">
-      <CreatePreview preset={preset} name={name} />
+      <CreatePreview preset={preset} name={name}>
+        {children}
+      </CreatePreview>
     </main>
   );
 }
@@ -128,11 +123,12 @@ function random<T>(values: readonly T[], current: T): T {
   return options[Math.floor(Math.random() * options.length)] ?? current;
 }
 
-export function CreatePage() {
+export function CreatePage({ preview }: { preview: (slug: string) => ComponentChildren }) {
   const { query, route } = useQuery();
   const previewName = previews.find(({ name }) => name === query["item"])?.name ?? "preview-02";
   const history = useSignal<{ entries: readonly Preset[]; index: number }>({ entries: [initial], index: 0 });
   const importOpen = useSignal(false);
+  const codeOpen = useSignal(false);
   const navigateOpen = useSignal(false);
   function selectPreview(name: string) {
     route(name === "preview-02" ? "/create" : `/create?item=${name}`);
@@ -246,7 +242,9 @@ export function CreatePage() {
         title="Create"
         preview={
           <section aria-label="Theme preview" class={presetPreviewClass}>
-            <CreatePreview key={previewName} preset={{ ...current, ...override.value }} name={previewName} />
+            <CreatePreview defer key={previewName} preset={{ ...current, ...override.value }} name={previewName}>
+              {previewName.endsWith("-example") && preview(previewName.slice(0, -"-example".length))}
+            </CreatePreview>
             <div class={cn(presetToolbarClass, "justify-between px-3")}>
               <Button asChild variant="ghost" size="xs" class="h-8 rounded-xl bg-card/95 text-xs text-foreground shadow-sm">
                 <a href="/create/docs">Preset guide</a>
@@ -313,80 +311,84 @@ export function CreatePage() {
                     <span class="md:hidden">Open</span>
                     <span class="hidden md:inline">Open Preset</span>
                   </DialogTrigger>
-                  <DialogContent>
-                    <DialogTitle>Open preset</DialogTitle>
-                    <DialogDescription>Paste a preset exported from Create.</DialogDescription>
-                    <label class="grid gap-2">
-                      Preset JSON
-                      <Textarea
-                        class="min-h-32 font-mono text-xs"
-                        value={draft}
-                        onInput={(event) => {
-                          draft.value = event.currentTarget.value;
-                        }}
-                      />
-                    </label>
-                    {error.value && <p role="alert">{error.value}</p>}
-                    <div class="flex justify-end gap-2">
-                      <DialogClose variant="outline">Cancel</DialogClose>
-                      <Button onClick={importPreset}>Open</Button>
-                    </div>
-                  </DialogContent>
+                  <WhenOpen open={importOpen} keep>
+                    <DialogContent>
+                      <DialogTitle>Open preset</DialogTitle>
+                      <DialogDescription>Paste a preset exported from Create.</DialogDescription>
+                      <label class="grid gap-2">
+                        Preset JSON
+                        <Textarea
+                          class="min-h-32 font-mono text-xs"
+                          value={draft}
+                          onInput={(event) => {
+                            draft.value = event.currentTarget.value;
+                          }}
+                        />
+                      </label>
+                      {error.value && <p role="alert">{error.value}</p>}
+                      <div class="flex justify-end gap-2">
+                        <DialogClose variant="outline">Cancel</DialogClose>
+                        <Button onClick={importPreset}>Open</Button>
+                      </div>
+                    </DialogContent>
+                  </WhenOpen>
                 </Dialog>
                 <Button type="button" variant="outline" size="sm" onClick={shuffle}>
                   Shuffle
                 </Button>
-                <Dialog>
+                <Dialog open={codeOpen}>
                   <DialogTrigger size="sm" class="md:w-full">
                     Get Code
                   </DialogTrigger>
-                  <DialogContent>
-                    <DialogTitle>Get Code</DialogTitle>
-                    <DialogDescription>
-                      Complete the{" "}
-                      <a href="/components/installation" class="underline">
-                        UI setup
-                      </a>
-                      , then copy the attributes and CSS from Theme.{" "}
-                      <a href="/create/docs" class="underline">
-                        Read the preset guide
-                      </a>
-                      .
-                    </DialogDescription>
-                    <Button asChild variant="outline" class="w-fit">
-                      <a download="preset.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(current, null, 2))}`}>
-                        Download preset.json
-                      </a>
-                    </Button>
-                    <Tabs defaultValue="new">
-                      <TabsList>
-                        <TabsTrigger value="new">New Project</TabsTrigger>
-                        <TabsTrigger value="existing">Existing Project</TabsTrigger>
-                        <TabsTrigger value="theme">Theme</TabsTrigger>
-                      </TabsList>
-                      <TabsContent value="new">
-                        <CodeBlock wrap mode="terminal" code={createProject} />
-                      </TabsContent>
-                      <TabsContent value="existing">
-                        <Installation slug="styles" />
-                      </TabsContent>
-                      <TabsContent value="theme" class="grid gap-2">
-                        <p>Set the root option on your Hono page, or copy the attributes to your HTML document. Load the preset CSS after the base theme.</p>
-                        <CodeBlock
-                          wrap
-                          label="src/app.tsx"
-                          code={`import { page } from "@0xjimmy/preact/framework";\n\nconst root = ${JSON.stringify(presetAttributes(current), null, 2)};\n\napp.get("/", page({ root, styles: [assets.style] }, () => <Home />));`}
-                        />
-                        <CodeBlock
-                          code={`<html ${Object.entries(presetAttributes(current))
-                            .map(([name, value]) => `${name}="${value}"`)
-                            .join(" ")}>`}
-                        />
-                        <CodeBlock code={presetCss(current)} label="preset.css" />
-                        <CodeBlock code={JSON.stringify(current, null, 2)} label="preset.json" downloadable downloadFileName="preset.json" />
-                      </TabsContent>
-                    </Tabs>
-                  </DialogContent>
+                  <WhenOpen open={codeOpen} keep>
+                    <DialogContent>
+                      <DialogTitle>Get Code</DialogTitle>
+                      <DialogDescription>
+                        Complete the{" "}
+                        <a href="/components/installation" class="underline">
+                          UI setup
+                        </a>
+                        , then copy the attributes and CSS from Theme.{" "}
+                        <a href="/create/docs" class="underline">
+                          Read the preset guide
+                        </a>
+                        .
+                      </DialogDescription>
+                      <Button asChild variant="outline" class="w-fit">
+                        <a download="preset.json" href={`data:application/json;charset=utf-8,${encodeURIComponent(JSON.stringify(current, null, 2))}`}>
+                          Download preset.json
+                        </a>
+                      </Button>
+                      <Tabs defaultValue="new">
+                        <TabsList>
+                          <TabsTrigger value="new">New Project</TabsTrigger>
+                          <TabsTrigger value="existing">Existing Project</TabsTrigger>
+                          <TabsTrigger value="theme">Theme</TabsTrigger>
+                        </TabsList>
+                        <TabsContent value="new">
+                          <CodeBlock wrap mode="terminal" code={createProject} />
+                        </TabsContent>
+                        <TabsContent value="existing">
+                          <Installation slug="styles" />
+                        </TabsContent>
+                        <TabsContent value="theme" class="grid gap-2">
+                          <p>Set the root option on your Hono page, or copy the attributes to your HTML document. Load the preset CSS after the base theme.</p>
+                          <CodeBlock
+                            wrap
+                            label="src/app.tsx"
+                            code={`import { page } from "@0xjimmy/preact/framework";\n\nconst root = ${JSON.stringify(presetAttributes(current), null, 2)};\n\napp.get("/", page({ root, styles: [assets.style] }, () => <Home />));`}
+                          />
+                          <CodeBlock
+                            code={`<html ${Object.entries(presetAttributes(current))
+                              .map(([name, value]) => `${name}="${value}"`)
+                              .join(" ")}>`}
+                          />
+                          <CodeBlock code={presetCss(current)} label="preset.css" />
+                          <CodeBlock code={JSON.stringify(current, null, 2)} label="preset.json" downloadable downloadFileName="preset.json" />
+                        </TabsContent>
+                      </Tabs>
+                    </DialogContent>
+                  </WhenOpen>
                 </Dialog>
               </>
             }
@@ -411,20 +413,22 @@ export function CreatePage() {
           </PresetSettings>
         }
       />
-      <CommandDialog open={navigateOpen} title="Command Palette" description="Search for a component preview">
-        <CommandInput autoFocus aria-label="Search previews" placeholder="Search" />
-        <CommandList>
-          <CommandEmpty>No items found.</CommandEmpty>
-          <CommandGroup>
-            {previews.map(({ name, title }) => (
-              <CommandItem key={name} value={title} aria-selected={previewName === name} onSelect={() => selectPreview(name)}>
-                {title}
-                {previewName === name && <Check class="ms-auto" aria-hidden="true" />}
-              </CommandItem>
-            ))}
-          </CommandGroup>
-        </CommandList>
-      </CommandDialog>
+      <WhenOpen open={navigateOpen} keep>
+        <CommandDialog open={navigateOpen} title="Command Palette" description="Search for a component preview">
+          <CommandInput autoFocus aria-label="Search previews" placeholder="Search" />
+          <CommandList>
+            <CommandEmpty>No items found.</CommandEmpty>
+            <CommandGroup>
+              {previews.map(({ name, title }) => (
+                <CommandItem key={name} value={title} aria-selected={previewName === name} onSelect={() => selectPreview(name)}>
+                  {title}
+                  {previewName === name && <Check class="ms-auto" aria-hidden="true" />}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </CommandDialog>
+      </WhenOpen>
     </>
   );
 }
