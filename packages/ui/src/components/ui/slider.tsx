@@ -10,15 +10,7 @@ export type SliderProps = Omit<JSX.IntrinsicElements["input"], "type" | "value" 
   onValueChange?: (value: number) => void;
 };
 
-export function Slider({
-  class: classProp,
-  className,
-  value,
-  defaultValue = 0,
-  onValueChange,
-  onInput,
-  ...props
-}: SliderProps) {
+export function Slider({ class: classProp, className, value, defaultValue = 0, onValueChange, onInput, ...props }: SliderProps) {
   return (
     <input
       type="range"
@@ -94,8 +86,7 @@ export function RangeSlider({
   function set(which: "lower" | "upper", number: number) {
     const low = lower.peek(),
       high = upper.peek();
-    const next: SliderRangeValue =
-      which === "lower" ? [Math.max(min, Math.min(high, number)), high] : [low, Math.max(low, Math.min(max, number))];
+    const next: SliderRangeValue = which === "lower" ? [Math.max(min, Math.min(high, number)), high] : [low, Math.max(low, Math.min(max, number))];
     if (isWritableSignal(range)) range.value = next;
     onValueChange?.(next);
   }
@@ -108,23 +99,14 @@ export function RangeSlider({
       role="group"
       aria-label={props["aria-label"] ?? "Range"}
       aria-disabled={disabled || undefined}
-      class={cn(
-        "relative flex h-7 w-full cursor-pointer items-center",
-        disabled && "cursor-not-allowed opacity-50",
-        classes,
-        className,
-      )}
+      class={cn("relative flex h-7 w-full cursor-pointer items-center", disabled && "cursor-not-allowed opacity-50", classes, className)}
       onPointerDown={(event) => {
         if (typeof onPointerDown === "function") onPointerDown(event);
-        if (disabled || event.defaultPrevented || event.button !== 0 || event.target instanceof HTMLInputElement)
-          return;
+        if (disabled || event.defaultPrevented || event.button !== 0 || event.target instanceof HTMLInputElement) return;
         const root = event.currentTarget;
         const rect = root.getBoundingClientRect();
         if (!rect.width) return;
-        const fraction =
-          getComputedStyle(root).direction === "rtl"
-            ? (rect.right - event.clientX) / rect.width
-            : (event.clientX - rect.left) / rect.width;
+        const fraction = getComputedStyle(root).direction === "rtl" ? (rect.right - event.clientX) / rect.width : (event.clientX - rect.left) / rect.width;
         const increment = step > 0 ? step : 1;
         const next = min + Math.round((fraction * (max - min)) / increment) * increment;
         const which = Math.abs(next - lower.peek()) < Math.abs(upper.peek() - next) ? "lower" : "upper";
@@ -132,10 +114,7 @@ export function RangeSlider({
         root.querySelector<HTMLInputElement>(`[data-thumb="${which}"]`)?.focus();
       }}
     >
-      <div
-        aria-hidden="true"
-        class="pointer-events-none relative mx-2 h-1.5 flex-1 overflow-hidden rounded-full bg-muted"
-      >
+      <div aria-hidden="true" class="pointer-events-none relative mx-2 h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
         <span class="absolute inset-y-0 rounded-full bg-primary" style={fill} />
       </div>
       <Slider

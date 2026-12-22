@@ -3,20 +3,10 @@ import { useLayoutEffect } from "preact/hooks";
 
 type Side = "top" | "right" | "bottom" | "left";
 type Align = "start" | "center" | "end";
-type Placement = {
-  side: Side | "inline-end";
-  align?: Align;
-  offset: number;
-  matchWidth?: boolean;
-  selectAlignment?: boolean;
-};
+type Placement = { side: Side | "inline-end"; align?: Align; offset: number; matchWidth?: boolean; selectAlignment?: boolean };
 const opposite: Record<Side, Side> = { top: "bottom", bottom: "top", left: "right", right: "left" };
 
-function place(
-  panel: HTMLElement,
-  anchor: HTMLElement,
-  { side: requested, align = "center", offset, matchWidth, selectAlignment }: Placement,
-) {
+function place(panel: HTMLElement, anchor: HTMLElement, { side: requested, align = "center", offset, matchWidth, selectAlignment }: Placement) {
   const { clientWidth, clientHeight } = document.documentElement;
   const edge = 8;
   const rect = anchor.getBoundingClientRect();

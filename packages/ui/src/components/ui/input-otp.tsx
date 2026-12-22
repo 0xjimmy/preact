@@ -5,18 +5,10 @@ import { Minus } from "../../lib/icons";
 import { cn } from "../../lib/utils";
 
 type Selection = { start: number; end: number };
-type OtpContext = {
-  value: string;
-  focused: ReadonlySignal<boolean>;
-  selection: ReadonlySignal<Selection>;
-  maxLength: number;
-};
+type OtpContext = { value: string; focused: ReadonlySignal<boolean>; selection: ReadonlySignal<Selection>; maxLength: number };
 const Context = createContext<OtpContext | null>(null);
 
-export type InputOTPProps = Omit<
-  JSX.IntrinsicElements["input"],
-  "value" | "defaultValue" | "onChange" | "type" | "children" | "maxLength" | "pattern" | "inputMode"
-> & {
+export type InputOTPProps = Omit<JSX.IntrinsicElements["input"], "value" | "defaultValue" | "onChange" | "type" | "children" | "maxLength" | "pattern" | "inputMode"> & {
   maxLength?: number;
   pattern?: string;
   inputMode?: "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search";
@@ -98,19 +90,9 @@ export function InputOTP({
       <div
         data-slot="input-otp"
         data-invalid={invalid === true || invalid === "true" ? "" : undefined}
-        class={cn(
-          "group/otp relative isolate inline-flex max-w-full items-center gap-2",
-          disabled && "cursor-not-allowed opacity-50",
-          containerClassName,
-        )}
+        class={cn("group/otp relative isolate inline-flex max-w-full items-center gap-2", disabled && "cursor-not-allowed opacity-50", containerClassName)}
         onClick={(event) => {
-          if (
-            disabled ||
-            native.current === null ||
-            !(event.target instanceof Element) ||
-            event.target === native.current
-          )
-            return;
+          if (disabled || native.current === null || !(event.target instanceof Element) || event.target === native.current) return;
           const slot = event.target.closest<HTMLElement>("[data-otp-index]");
           native.current.focus();
           if (slot === null) return;
@@ -175,35 +157,14 @@ export function InputOTP({
 }
 
 export function InputOTPGroup({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["div"]) {
-  return (
-    <div
-      {...props}
-      aria-hidden="true"
-      data-slot="input-otp-group"
-      class={cn("flex items-center", classAttribute, className)}
-    />
-  );
+  return <div {...props} aria-hidden="true" data-slot="input-otp-group" class={cn("flex items-center", classAttribute, className)} />;
 }
 
-export function InputOTPSlot({
-  index,
-  class: classAttribute,
-  className,
-  ...props
-}: JSX.IntrinsicElements["div"] & { index: number }) {
+export function InputOTPSlot({ index, class: classAttribute, className, ...props }: JSX.IntrinsicElements["div"] & { index: number }) {
   const otp = useContext(Context);
   const selection = otp?.selection.value;
-  const selected =
-    selection !== undefined &&
-    otp?.focused.value === true &&
-    selection.start !== selection.end &&
-    index >= selection.start &&
-    index < selection.end;
-  const caret =
-    otp?.focused.value === true &&
-    selection !== undefined &&
-    selection.start === selection.end &&
-    index === Math.min(selection.start, otp.maxLength - 1);
+  const selected = selection !== undefined && otp?.focused.value === true && selection.start !== selection.end && index >= selection.start && index < selection.end;
+  const caret = otp?.focused.value === true && selection !== undefined && selection.start === selection.end && index === Math.min(selection.start, otp.maxLength - 1);
   const char = otp?.value[index];
   return (
     <div
@@ -230,12 +191,7 @@ export function InputOTPSlot({
 
 export function InputOTPSeparator({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["div"]) {
   return (
-    <div
-      {...props}
-      aria-hidden="true"
-      data-slot="input-otp-separator"
-      class={cn("flex items-center text-muted-foreground", classAttribute, className)}
-    >
+    <div {...props} aria-hidden="true" data-slot="input-otp-separator" class={cn("flex items-center text-muted-foreground", classAttribute, className)}>
       <Minus class="size-4" />
     </div>
   );

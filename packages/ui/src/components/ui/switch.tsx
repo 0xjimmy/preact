@@ -9,15 +9,7 @@ export type SwitchProps = Omit<JSX.IntrinsicElements["input"], "type" | "checked
   size?: "default" | "sm";
 };
 
-export function Switch({
-  class: classProp,
-  className,
-  size = "default",
-  checked,
-  onCheckedChange,
-  onChange,
-  ...props
-}: SwitchProps) {
+export function Switch({ class: classProp, className, size = "default", checked, onCheckedChange, onChange, ...props }: SwitchProps) {
   return (
     <input
       type="checkbox"

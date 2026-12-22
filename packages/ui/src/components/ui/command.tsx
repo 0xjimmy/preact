@@ -18,24 +18,12 @@ export function Command({ className, ...props }: JSX.IntrinsicElements["div"]) {
   const query = useSignal("");
   return (
     <CommandContext.Provider value={query}>
-      <div
-        data-slot="command"
-        className={cn(
-          "group/command flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground",
-          className,
-        )}
-        {...props}
-      />
+      <div data-slot="command" className={cn("group/command flex h-full w-full flex-col overflow-hidden rounded-md bg-popover text-popover-foreground", className)} {...props} />
     </CommandContext.Provider>
   );
 }
 
-export function CommandInput({
-  className,
-  onInput,
-  onKeyDown,
-  ...props
-}: Omit<JSX.IntrinsicElements["input"], "value">) {
+export function CommandInput({ className, onInput, onKeyDown, ...props }: Omit<JSX.IntrinsicElements["input"], "value">) {
   const query = useCommand();
   return (
     <div data-slot="command-input-wrapper" className="flex h-9 items-center gap-2 border-b px-3">
@@ -80,10 +68,7 @@ export function CommandList({ className, onKeyDown, ...props }: JSX.IntrinsicEle
           event.preventDefault();
           const visible = Array.from(event.currentTarget.querySelectorAll<HTMLElement>(enabledItem));
           const index = visible.indexOf(document.activeElement as HTMLElement);
-          const next =
-            event.key === "ArrowDown"
-              ? (visible[index + 1] ?? visible[0])
-              : (visible[index - 1] ?? visible[visible.length - 1]);
+          const next = event.key === "ArrowDown" ? (visible[index + 1] ?? visible[0]) : (visible[index - 1] ?? visible[visible.length - 1]);
           next?.focus();
         }
       }}
@@ -94,40 +79,19 @@ export function CommandList({ className, onKeyDown, ...props }: JSX.IntrinsicEle
 
 export function CommandEmpty({ className, ...props }: JSX.IntrinsicElements["div"]) {
   if (!useCommand().value) return null;
-  return (
-    <div
-      data-slot="command-empty"
-      className={cn("py-6 text-center text-sm group-has-[[data-command-item]:not([hidden])]/command:hidden", className)}
-      {...props}
-    />
-  );
+  return <div data-slot="command-empty" className={cn("py-6 text-center text-sm group-has-[[data-command-item]:not([hidden])]/command:hidden", className)} {...props} />;
 }
 
-export function CommandGroup({
-  className,
-  heading,
-  children,
-  ...props
-}: JSX.IntrinsicElements["div"] & { heading?: string }) {
+export function CommandGroup({ className, heading, children, ...props }: JSX.IntrinsicElements["div"] & { heading?: string }) {
   return (
-    <div
-      data-slot="command-group"
-      className={cn(
-        "overflow-hidden p-1 text-foreground not-has-[[data-command-item]:not([hidden])]:hidden",
-        className,
-      )}
-      {...props}
-    >
+    <div data-slot="command-group" className={cn("overflow-hidden p-1 text-foreground not-has-[[data-command-item]:not([hidden])]:hidden", className)} {...props}>
       {heading !== undefined && <div class="px-2 py-1.5 text-xs font-medium text-muted-foreground">{heading}</div>}
       {children}
     </div>
   );
 }
 
-export type CommandItemProps = Omit<JSX.IntrinsicElements["button"], "onSelect"> & {
-  value?: string;
-  onSelect?: (value: string) => void;
-};
+export type CommandItemProps = Omit<JSX.IntrinsicElements["button"], "onSelect"> & { value?: string; onSelect?: (value: string) => void };
 
 export function CommandItem({ className, value, children, onClick, onSelect, ...props }: CommandItemProps) {
   const query = useCommand();
@@ -164,13 +128,7 @@ export function CommandSeparator({ className, ...props }: JSX.IntrinsicElements[
 }
 
 export function CommandShortcut({ className, ...props }: JSX.IntrinsicElements["span"]) {
-  return (
-    <span
-      data-slot="command-shortcut"
-      className={cn("ms-auto text-xs tracking-widest text-muted-foreground", className)}
-      {...props}
-    />
-  );
+  return <span data-slot="command-shortcut" className={cn("ms-auto text-xs tracking-widest text-muted-foreground", className)} {...props} />;
 }
 
 export type CommandDialogProps = {
@@ -193,17 +151,11 @@ export function CommandDialog({
   className,
 }: CommandDialogProps) {
   return (
-    <Dialog
-      defaultOpen={defaultOpen}
-      {...(open === undefined ? {} : { open })}
-      {...(onOpenChange === undefined ? {} : { onOpenChange })}
-    >
+    <Dialog defaultOpen={defaultOpen} {...(open === undefined ? {} : { open })} {...(onOpenChange === undefined ? {} : { onOpenChange })}>
       <DialogContent dialogClassName="max-w-lg" className={cn("overflow-hidden p-0", className)}>
         <DialogTitle className="sr-only">{title}</DialogTitle>
         <DialogDescription className="sr-only">{description}</DialogDescription>
-        <Command className="[&_[data-slot=command-input-wrapper]]:h-12 [&_[data-slot=command-input-wrapper]]:border-0">
-          {children}
-        </Command>
+        <Command className="[&_[data-slot=command-input-wrapper]]:h-12 [&_[data-slot=command-input-wrapper]]:border-0">{children}</Command>
       </DialogContent>
     </Dialog>
   );

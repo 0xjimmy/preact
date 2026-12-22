@@ -5,26 +5,14 @@ import { ChevronDown } from "../../lib/icons";
 import { isWritableSignal } from "../../lib/writable-signal";
 import { cn } from "../../lib/utils";
 import { buttonVariants } from "./button";
-import {
-  Calendar,
-  calendarAddDays,
-  calendarDate,
-  calendarDateKey,
-  type CalendarProps,
-  type DateRange,
-} from "./calendar";
+import { Calendar, calendarAddDays, calendarDate, calendarDateKey, type CalendarProps, type DateRange } from "./calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 type ReadValue<T> = T | ReadonlySignal<T | undefined>;
 
 type SelectionProps =
   | { mode?: "single"; value?: ReadValue<Date>; defaultValue?: Date; onValueChange?: (value: Date | undefined) => void }
-  | {
-      mode: "range";
-      value?: ReadValue<DateRange>;
-      defaultValue?: DateRange;
-      onValueChange?: (value: DateRange | undefined) => void;
-    };
+  | { mode: "range"; value?: ReadValue<DateRange>; defaultValue?: DateRange; onValueChange?: (value: DateRange | undefined) => void };
 
 type CalendarOptions = Pick<
   CalendarProps,
@@ -120,51 +108,28 @@ export function DatePicker(props: DatePickerProps) {
   const popoverId = useId();
   const popupLabel = mode === "range" ? "Choose a date range" : "Choose a date";
   const formatter = useMemo(
-    () =>
-      new Intl.DateTimeFormat(calendarOptions.locale, {
-        dateStyle: "medium",
-        calendar: calendarOptions.calendar ?? "gregory",
-      }),
+    () => new Intl.DateTimeFormat(calendarOptions.locale, { dateStyle: "medium", calendar: calendarOptions.calendar ?? "gregory" }),
     [calendarOptions.locale, calendarOptions.calendar],
   );
-  const label =
-    selected instanceof Date
-      ? formatter.format(selected)
-      : selected !== undefined
-        ? formatRange(selected, formatter)
-        : placeholder;
+  const label = selected instanceof Date ? formatter.format(selected) : selected !== undefined ? formatRange(selected, formatter) : placeholder;
 
   useSignalEffect(() => {
     if (!open.value) return;
     const frame = requestAnimationFrame(() => {
-      document
-        .getElementById(popoverId)
-        ?.querySelector<HTMLElement>("[data-slot=calendar-day-button][tabindex='0']")
-        ?.focus();
+      document.getElementById(popoverId)?.querySelector<HTMLElement>("[data-slot=calendar-day-button][tabindex='0']")?.focus();
     });
     return () => cancelAnimationFrame(frame);
   });
 
   const close = () => {
     open.value = false;
-    requestAnimationFrame(() =>
-      document.getElementById(popoverId)?.querySelector<HTMLElement>("[aria-haspopup=dialog]")?.focus(),
-    );
+    requestAnimationFrame(() => document.getElementById(popoverId)?.querySelector<HTMLElement>("[aria-haspopup=dialog]")?.focus());
   };
 
-  const calendarProps = {
-    ...calendarOptions,
-    ...(disabledDates === undefined ? {} : { disabled: disabledDates }),
-  };
+  const calendarProps = { ...calendarOptions, ...(disabledDates === undefined ? {} : { disabled: disabledDates }) };
 
   return (
-    <Popover
-      id={popoverId}
-      dir={calendarOptions.dir}
-      open={open}
-      data-slot="date-picker"
-      class="grid! min-w-0 max-w-full"
-    >
+    <Popover id={popoverId} dir={calendarOptions.dir} open={open} data-slot="date-picker" class="grid! min-w-0 max-w-full">
       <PopoverTrigger
         id={id}
         data-slot="date-picker-trigger"

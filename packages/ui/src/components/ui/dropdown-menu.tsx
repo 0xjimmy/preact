@@ -7,12 +7,7 @@ import { useControllable } from "../../lib/use-controllable";
 import type { Reactive } from "../../lib/reactive";
 import { Check } from "../../lib/icons";
 
-type MenuContextValue = {
-  open: boolean;
-  setOpen: (open: boolean) => void;
-  root: { current: HTMLElement | null };
-  trigger: { current: HTMLElement | null };
-};
+type MenuContextValue = { open: boolean; setOpen: (open: boolean) => void; root: { current: HTMLElement | null }; trigger: { current: HTMLElement | null } };
 type RadioContextValue = { value: string; setValue: (value: string) => void };
 
 const MenuContext = createContext<MenuContextValue | null>(null);
@@ -23,13 +18,8 @@ export function MenuPartsScope({ children, ...value }: MenuContextValue & { chil
 }
 
 function menuItems(menu: HTMLElement): HTMLElement[] {
-  return [
-    ...menu.querySelectorAll<HTMLElement>('[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]'),
-  ].filter(
-    (item) =>
-      item.closest('[role="menu"]') === menu &&
-      !item.matches(":disabled,[aria-disabled=true]") &&
-      item.getClientRects().length > 0,
+  return [...menu.querySelectorAll<HTMLElement>('[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"]')].filter(
+    (item) => item.closest('[role="menu"]') === menu && !item.matches(":disabled,[aria-disabled=true]") && item.getClientRects().length > 0,
   );
 }
 
@@ -51,8 +41,7 @@ function handleMenuKeys(event: JSX.TargetedKeyboardEvent<HTMLElement>) {
   if (event.key === "Home") next = items[0];
   else if (event.key === "End") next = items.at(-1);
   else if (event.key === "ArrowDown") next = items[(current + 1) % items.length];
-  else if (event.key === "ArrowUp")
-    next = items[(current < 0 ? items.length - 1 : current - 1 + items.length) % items.length];
+  else if (event.key === "ArrowUp") next = items[(current < 0 ? items.length - 1 : current - 1 + items.length) % items.length];
   else if (event.key.length === 1 && /\S/.test(event.key)) {
     const key = event.key.toLocaleLowerCase();
     for (let step = 1; step <= items.length; step += 1) {
@@ -81,16 +70,7 @@ export type DropdownMenuProps = Omit<JSX.IntrinsicElements["details"], "open" | 
   children?: ComponentChildren;
 };
 
-export function DropdownMenu({
-  class: classAttribute,
-  className,
-  open,
-  defaultOpen = false,
-  onOpenChange,
-  children,
-  onKeyDown,
-  ...props
-}: DropdownMenuProps) {
+export function DropdownMenu({ class: classAttribute, className, open, defaultOpen = false, onOpenChange, children, onKeyDown, ...props }: DropdownMenuProps) {
   const [isOpen, setOpen] = useControllable(open, defaultOpen);
   const ref = useRef<HTMLDetailsElement>(null);
   const trigger = useRef<HTMLElement>(null);
@@ -148,11 +128,7 @@ export function DropdownMenuTrigger({ class: classAttribute, className, ...props
       ref={trigger}
       data-slot="dropdown-menu-trigger"
       aria-haspopup="menu"
-      className={cn(
-        "inline-flex list-none cursor-pointer [&::-webkit-details-marker]:hidden",
-        classAttribute,
-        className,
-      )}
+      className={cn("inline-flex list-none cursor-pointer [&::-webkit-details-marker]:hidden", classAttribute, className)}
       {...props}
     />
   );
@@ -224,12 +200,7 @@ export type DropdownMenuRadioGroupProps = Omit<JSX.IntrinsicElements["div"], "on
   onValueChange?: (value: string) => void;
 };
 
-export function DropdownMenuRadioGroup({
-  value,
-  defaultValue = "",
-  onValueChange,
-  ...props
-}: DropdownMenuRadioGroupProps) {
+export function DropdownMenuRadioGroup({ value, defaultValue = "", onValueChange, ...props }: DropdownMenuRadioGroupProps) {
   const [current, setCurrent] = useControllable(value, defaultValue);
   return (
     <RadioContext.Provider
@@ -271,12 +242,7 @@ export function DropdownMenuRadioItem({ className, value, onClick, children, ...
   );
 }
 
-export function DropdownMenuSub({
-  class: classAttribute,
-  className,
-  onToggle,
-  ...props
-}: JSX.IntrinsicElements["details"]) {
+export function DropdownMenuSub({ class: classAttribute, className, onToggle, ...props }: JSX.IntrinsicElements["details"]) {
   return (
     <details
       {...props}
@@ -292,13 +258,7 @@ export function DropdownMenuSub({
   );
 }
 
-export function DropdownMenuSubTrigger({
-  class: classAttribute,
-  className,
-  children,
-  onKeyDown,
-  ...props
-}: JSX.IntrinsicElements["summary"]) {
+export function DropdownMenuSubTrigger({ class: classAttribute, className, children, onKeyDown, ...props }: JSX.IntrinsicElements["summary"]) {
   return (
     <summary
       role="menuitem"
@@ -333,12 +293,7 @@ export function DropdownMenuSubTrigger({
   );
 }
 
-export function DropdownMenuSubContent({
-  class: classAttribute,
-  className,
-  onKeyDown,
-  ...props
-}: JSX.IntrinsicElements["div"]) {
+export function DropdownMenuSubContent({ class: classAttribute, className, onKeyDown, ...props }: JSX.IntrinsicElements["div"]) {
   const panel = useRef<HTMLDivElement>(null);
   useDisclosureLayer(panel, "inline-end");
   return (
@@ -370,15 +325,7 @@ export type DropdownMenuItemProps = JSX.IntrinsicElements["button"] & {
   onSelect?: (event: JSX.TargetedMouseEvent<HTMLButtonElement>) => void;
 };
 
-export function DropdownMenuItem({
-  class: classAttribute,
-  className,
-  inset,
-  variant = "default",
-  onClick,
-  onSelect,
-  ...props
-}: DropdownMenuItemProps) {
+export function DropdownMenuItem({ class: classAttribute, className, inset, variant = "default", onClick, onSelect, ...props }: DropdownMenuItemProps) {
   const { setOpen, trigger } = useMenu();
   return (
     <button
@@ -413,10 +360,7 @@ export function DropdownMenuCheckboxItem({
   onChange,
   onClick,
   ...props
-}: Omit<JSX.IntrinsicElements["button"], "onChange" | "onSelect"> & {
-  checked?: boolean;
-  onChange?: (checked: boolean) => void;
-}) {
+}: Omit<JSX.IntrinsicElements["button"], "onChange" | "onSelect"> & { checked?: boolean; onChange?: (checked: boolean) => void }) {
   const { setOpen } = useMenu();
   return (
     <button
@@ -445,33 +389,13 @@ export function DropdownMenuCheckboxItem({
 }
 
 export function DropdownMenuLabel({ className, inset, ...props }: JSX.IntrinsicElements["div"] & { inset?: boolean }) {
-  return (
-    <div
-      data-slot="dropdown-menu-label"
-      className={cn("px-2 py-1.5 text-xs font-medium text-muted-foreground", inset && "ps-8", className)}
-      {...props}
-    />
-  );
+  return <div data-slot="dropdown-menu-label" className={cn("px-2 py-1.5 text-xs font-medium text-muted-foreground", inset && "ps-8", className)} {...props} />;
 }
 
 export function DropdownMenuSeparator({ className, ...props }: JSX.IntrinsicElements["div"]) {
-  return (
-    <div
-      role="separator"
-      aria-orientation="horizontal"
-      data-slot="dropdown-menu-separator"
-      className={cn("-mx-1 my-1 h-px bg-border", className)}
-      {...props}
-    />
-  );
+  return <div role="separator" aria-orientation="horizontal" data-slot="dropdown-menu-separator" className={cn("-mx-1 my-1 h-px bg-border", className)} {...props} />;
 }
 
 export function DropdownMenuShortcut({ className, ...props }: JSX.IntrinsicElements["span"]) {
-  return (
-    <span
-      data-slot="dropdown-menu-shortcut"
-      className={cn("ms-auto text-xs tracking-widest text-muted-foreground", className)}
-      {...props}
-    />
-  );
+  return <span data-slot="dropdown-menu-shortcut" className={cn("ms-auto text-xs tracking-widest text-muted-foreground", className)} {...props} />;
 }

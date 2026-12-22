@@ -2,4 +2,5 @@
 root = "./tests"
 
 [fmt]
-printWidth = 120
+printWidth = 180
+objectWrap = "collapse"

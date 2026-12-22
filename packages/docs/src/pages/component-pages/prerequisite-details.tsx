@@ -70,54 +70,20 @@ function ProfileFields({ rtl = false, labels }: { rtl?: boolean; labels?: readon
     <FieldGroup class={labels ? "gap-5" : undefined}>
       <Field class={labels ? "gap-2" : undefined}>
         <FieldLabel htmlFor={`${id}-name`}>{labels?.[0] ?? (rtl ? "الاسم" : "Name")}</FieldLabel>
-        <Input
-          class={labels ? "h-8" : undefined}
-          id={`${id}-name`}
-          name="name"
-          defaultValue={rtl ? "ليلى أحمد" : "Pedro Duarte"}
-        />
+        <Input class={labels ? "h-8" : undefined} id={`${id}-name`} name="name" defaultValue={rtl ? "ليلى أحمد" : "Pedro Duarte"} />
       </Field>
       <Field class={labels ? "gap-2" : undefined}>
         <FieldLabel htmlFor={`${id}-username`}>{labels?.[1] ?? (rtl ? "اسم المستخدم" : "Username")}</FieldLabel>
-        <Input
-          class={labels ? "h-8" : undefined}
-          id={`${id}-username`}
-          name="username"
-          defaultValue={rtl ? "@layla" : "@peduarte"}
-        />
+        <Input class={labels ? "h-8" : undefined} id={`${id}-username`} name="username" defaultValue={rtl ? "@layla" : "@peduarte"} />
       </Field>
     </FieldGroup>
   );
 }
 
 const dialogCopy = {
-  en: [
-    "Open Dialog",
-    "Edit profile",
-    "Make changes to your profile here. Click save when you're done.",
-    "Name",
-    "Username",
-    "Cancel",
-    "Save changes",
-  ],
-  ar: [
-    "فتح الحوار",
-    "تعديل الملف الشخصي",
-    "قم بإجراء تغييرات على ملفك الشخصي هنا. انقر فوق حفظ عند الانتهاء.",
-    "الاسم",
-    "اسم المستخدم",
-    "إلغاء",
-    "حفظ التغييرات",
-  ],
-  he: [
-    "פתח דיאלוג",
-    "ערוך פרופיל",
-    "בצע שינויים בפרופיל שלך כאן. לחץ על שמור כשתסיים.",
-    "שם",
-    "שם משתמש",
-    "בטל",
-    "שמור שינויים",
-  ],
+  en: ["Open Dialog", "Edit profile", "Make changes to your profile here. Click save when you're done.", "Name", "Username", "Cancel", "Save changes"],
+  ar: ["فتح الحوار", "تعديل الملف الشخصي", "قم بإجراء تغييرات على ملفك الشخصي هنا. انقر فوق حفظ عند الانتهاء.", "الاسم", "اسم المستخدم", "إلغاء", "حفظ التغييرات"],
+  he: ["פתח דיאלוג", "ערוך פרופיל", "בצע שינויים בפרופיל שלך כאן. לחץ על שמור כשתסיים.", "שם", "שם משתמש", "בטל", "שמור שינויים"],
 } as const;
 
 function ProfileDialog({ language = "en" }: { language?: keyof typeof dialogCopy } = {}) {
@@ -219,25 +185,12 @@ function ScrollDialog({ sticky = false }: { sticky?: boolean }) {
       <DialogTrigger variant="outline" size="sm">
         {title}
       </DialogTrigger>
-      <DialogContent
-        class={
-          sticky
-            ? "max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]"
-            : "max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)]"
-        }
-      >
+      <DialogContent class={sticky ? "max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)_auto]" : "max-h-[calc(100dvh-2rem)] grid-rows-[auto_minmax(0,1fr)]"}>
         <DialogHeader>
           <DialogTitle>{title}</DialogTitle>
-          <DialogDescription>
-            {sticky ? "The footer stays visible while the content scrolls." : "Scroll to read the rest of the content."}
-          </DialogDescription>
+          <DialogDescription>{sticky ? "The footer stays visible while the content scrolls." : "Scroll to read the rest of the content."}</DialogDescription>
         </DialogHeader>
-        <div
-          class="-mx-4 flex max-h-[50dvh] flex-col gap-4 overflow-y-auto px-4 scrollbar-none"
-          tabIndex={0}
-          role="region"
-          aria-label={title}
-        >
+        <div class="-mx-4 flex max-h-[50dvh] flex-col gap-4 overflow-y-auto px-4 scrollbar-none" tabIndex={0} role="region" aria-label={title}>
           {Array.from({ length: 10 }, (_, index) => (
             <p key={index}>{scrollSample}</p>
           ))}
@@ -256,9 +209,7 @@ function ProfileSheet({ hideIcon = false, rtl = false }: { hideIcon?: boolean; r
       <SheetContent showCloseButton={!hideIcon} dir={rtl ? "rtl" : "ltr"} side={rtl ? "left" : "right"}>
         <SheetHeader>
           <SheetTitle>{rtl ? "تعديل الملف الشخصي" : "Edit profile"}</SheetTitle>
-          <SheetDescription>
-            {rtl ? "غيّر بيانات ملفك الشخصي." : "Make changes to your profile here. Click save when you are done."}
-          </SheetDescription>
+          <SheetDescription>{rtl ? "غيّر بيانات ملفك الشخصي." : "Make changes to your profile here. Click save when you are done."}</SheetDescription>
         </SheetHeader>
         <form
           class="flex flex-1 flex-col gap-4"
@@ -307,20 +258,12 @@ function Confirmation({
   destructive = false,
   rtl = false,
   basic = false,
-}: {
-  small?: boolean;
-  media?: boolean;
-  destructive?: boolean;
-  rtl?: boolean;
-  basic?: boolean;
-} = {}) {
+}: { small?: boolean; media?: boolean; destructive?: boolean; rtl?: boolean; basic?: boolean } = {}) {
   const confirmed = useSignal(false);
   return (
     <div class="flex flex-col items-center gap-2">
       <AlertDialog>
-        <AlertDialogTrigger variant={destructive ? "destructive" : "outline"}>
-          {rtl ? "عرض مربع الحوار" : destructive ? "Delete Account" : "Show Dialog"}
-        </AlertDialogTrigger>
+        <AlertDialogTrigger variant={destructive ? "destructive" : "outline"}>{rtl ? "عرض مربع الحوار" : destructive ? "Delete Account" : "Show Dialog"}</AlertDialogTrigger>
         <AlertDialogContent size={small ? "sm" : "default"} dir={rtl ? "rtl" : "ltr"}>
           <AlertDialogHeader>
             {media && (
@@ -328,9 +271,7 @@ function Confirmation({
                 <Info class="size-4" aria-hidden="true" />
               </span>
             )}
-            <AlertDialogTitle>
-              {rtl ? "هل أنت متأكد؟" : basic ? "Allow access?" : "Are you absolutely sure?"}
-            </AlertDialogTitle>
+            <AlertDialogTitle>{rtl ? "هل أنت متأكد؟" : basic ? "Allow access?" : "Are you absolutely sure?"}</AlertDialogTitle>
             <AlertDialogDescription>
               {rtl
                 ? "لا يمكن التراجع عن هذا الإجراء."
@@ -352,25 +293,13 @@ function Confirmation({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      {confirmed.value && (
-        <output class="text-xs text-muted-foreground">{rtl ? "تم التأكيد" : "Demo action confirmed."}</output>
-      )}
+      {confirmed.value && <output class="text-xs text-muted-foreground">{rtl ? "تم التأكيد" : "Demo action confirmed."}</output>}
     </div>
   );
 }
 
 const commands = ["Calendar", "Search Emoji", "Calculator", "Profile", "Billing", "Settings"];
-const longCommands = [
-  ...commands,
-  "Projects",
-  "Notifications",
-  "Users",
-  "Create document",
-  "View activity",
-  "New note",
-  "Change view",
-  "Open settings",
-];
+const longCommands = [...commands, "Projects", "Notifications", "Users", "Create document", "View activity", "New note", "Change view", "Open settings"];
 
 function CommandMenu({
   shortcuts = false,
@@ -385,11 +314,7 @@ function CommandMenu({
   grouped?: boolean;
   choose?: (value: string) => void;
 }) {
-  const names = rtl
-    ? ["التقويم", "البحث", "الآلة الحاسبة", "الملف الشخصي", "الفواتير", "الإعدادات"]
-    : scroll
-      ? longCommands
-      : commands;
+  const names = rtl ? ["التقويم", "البحث", "الآلة الحاسبة", "الملف الشخصي", "الفواتير", "الإعدادات"] : scroll ? longCommands : commands;
   const items = (entries: readonly string[]) =>
     entries.map((text, index) => (
       <CommandItem key={text} value={text} onSelect={choose ?? (() => undefined)}>
@@ -404,10 +329,7 @@ function CommandMenu({
     ));
   return (
     <>
-      <CommandInput
-        aria-label={rtl ? "البحث عن أمر" : "Search commands"}
-        placeholder={rtl ? "اكتب أمرًا أو ابحث..." : "Type a command or search..."}
-      />
+      <CommandInput aria-label={rtl ? "البحث عن أمر" : "Search commands"} placeholder={rtl ? "اكتب أمرًا أو ابحث..." : "Type a command or search..."} />
       <CommandList aria-label={rtl ? "الأوامر" : "Commands"} className={scroll ? "max-h-40" : ""}>
         <CommandEmpty>{rtl ? "لا توجد نتائج." : "No results found."}</CommandEmpty>
         {grouped ? (
@@ -441,11 +363,7 @@ function InlineCommand({ rtl = false }: { rtl?: boolean } = {}) {
   );
 }
 
-function Palette({
-  shortcuts = false,
-  scroll = false,
-  grouped = false,
-}: { shortcuts?: boolean; scroll?: boolean; grouped?: boolean } = {}) {
+function Palette({ shortcuts = false, scroll = false, grouped = false }: { shortcuts?: boolean; scroll?: boolean; grouped?: boolean } = {}) {
   const open = useSignal(false);
   const choice = useSignal("");
   return (
@@ -475,11 +393,7 @@ function Palette({
   );
 }
 
-function Pager({
-  simple = false,
-  icons = false,
-  rtl = false,
-}: { simple?: boolean; icons?: boolean; rtl?: boolean } = {}) {
+function Pager({ simple = false, icons = false, rtl = false }: { simple?: boolean; icons?: boolean; rtl?: boolean } = {}) {
   const page = useSignal(2);
   const move = (value: number) => (event: JSX.TargetedMouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
@@ -497,11 +411,7 @@ function Pager({
       <PaginationContent>
         <PaginationItem>
           {icons ? (
-            <PaginationLink
-              href={`?page=${page.value - 1}`}
-              aria-label="Go to previous page"
-              onClick={move(page.value - 1)}
-            >
+            <PaginationLink href={`?page=${page.value - 1}`} aria-label="Go to previous page" onClick={move(page.value - 1)}>
               <ChevronLeft aria-hidden="true" class="rtl:rotate-180" />
             </PaginationLink>
           ) : (
@@ -517,11 +427,7 @@ function Pager({
         {!simple && page.value > 3 && item(page.value)}
         <PaginationItem>
           {icons ? (
-            <PaginationLink
-              href={`?page=${page.value + 1}`}
-              aria-label="Go to next page"
-              onClick={move(page.value + 1)}
-            >
+            <PaginationLink href={`?page=${page.value + 1}`} aria-label="Go to next page" onClick={move(page.value + 1)}>
               <ChevronRight aria-hidden="true" class="rtl:rotate-180" />
             </PaginationLink>
           ) : (
@@ -541,15 +447,7 @@ function FormatGroup({
   disabled = false,
   rtl = false,
   custom = false,
-}: {
-  outline?: boolean;
-  size?: "sm" | "lg";
-  spacing?: number;
-  vertical?: boolean;
-  disabled?: boolean;
-  rtl?: boolean;
-  custom?: boolean;
-} = {}) {
+}: { outline?: boolean; size?: "sm" | "lg"; spacing?: number; vertical?: boolean; disabled?: boolean; rtl?: boolean; custom?: boolean } = {}) {
   return (
     <ToggleGroup
       type={custom ? "single" : "multiple"}
@@ -597,8 +495,7 @@ const pages: readonly Entry[] = [
     title: "Dialog",
     description: "A modal window that makes the content behind it inactive.",
     preview: () => <ProfileDialog />,
-    names:
-      "Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose",
+    names: "Dialog, DialogTrigger, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter, DialogClose",
     code: `import { useSignal } from "@preact/signals";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -727,11 +624,7 @@ export function ProfileDialog() {
           ["dialogClassName", "string", "-"],
         ],
       },
-      {
-        title: "DialogFooter",
-        description: "Groups actions below the dialog content.",
-        rows: [["showCloseButton", "boolean", "false"]],
-      },
+      { title: "DialogFooter", description: "Groups actions below the dialog content.", rows: [["showCloseButton", "boolean", "false"]] },
     ],
   },
   {
@@ -751,21 +644,10 @@ export function ProfileDialog() {
   </SheetContent>
 </Sheet>`,
     sections: [
-      {
-        title: "Composition",
-        body: "Use SheetTrigger to open SheetContent. Include a SheetTitle so users can identify the panel.",
-      },
+      { title: "Composition", body: "Use SheetTrigger to open SheetContent. Include a SheetTitle so users can identify the panel." },
       { title: "Side", code: '<SheetContent side="left">...</SheetContent>', render: SideSheets },
-      {
-        title: "No Close Button",
-        code: "<SheetContent showCloseButton={false}>...</SheetContent>",
-        render: () => <ProfileSheet hideIcon />,
-      },
-      {
-        title: "RTL",
-        code: '<SheetContent dir="rtl" side="left">...</SheetContent>',
-        render: () => <ProfileSheet rtl />,
-      },
+      { title: "No Close Button", code: "<SheetContent showCloseButton={false}>...</SheetContent>", render: () => <ProfileSheet hideIcon /> },
+      { title: "RTL", code: '<SheetContent dir="rtl" side="left">...</SheetContent>', render: () => <ProfileSheet rtl /> },
     ],
     api: [
       {
@@ -804,38 +686,18 @@ export function ProfileDialog() {
         body: "Give the alert dialog a title and description. Put the cancel and confirm actions in the footer. The modal does not dismiss when the user clicks its backdrop.",
       },
       { title: "Basic", code: "<AlertDialogContent>...</AlertDialogContent>", render: () => <Confirmation basic /> },
-      {
-        title: "Small",
-        code: '<AlertDialogContent size="sm">...</AlertDialogContent>',
-        render: () => <Confirmation small />,
-      },
-      {
-        title: "Media",
-        code: "<AlertDialogHeader><Info /><AlertDialogTitle>Review changes</AlertDialogTitle></AlertDialogHeader>",
-        render: () => <Confirmation media />,
-      },
+      { title: "Small", code: '<AlertDialogContent size="sm">...</AlertDialogContent>', render: () => <Confirmation small /> },
+      { title: "Media", code: "<AlertDialogHeader><Info /><AlertDialogTitle>Review changes</AlertDialogTitle></AlertDialogHeader>", render: () => <Confirmation media /> },
       {
         title: "Small with Media",
         code: '<AlertDialogContent size="sm"><AlertDialogHeader><Info />...</AlertDialogHeader></AlertDialogContent>',
         render: () => <Confirmation small media />,
       },
-      {
-        title: "Destructive",
-        code: '<AlertDialogAction variant="destructive">Delete</AlertDialogAction>',
-        render: () => <Confirmation destructive />,
-      },
-      {
-        title: "RTL",
-        code: '<AlertDialogContent dir="rtl">...</AlertDialogContent>',
-        render: () => <Confirmation rtl />,
-      },
+      { title: "Destructive", code: '<AlertDialogAction variant="destructive">Delete</AlertDialogAction>', render: () => <Confirmation destructive /> },
+      { title: "RTL", code: '<AlertDialogContent dir="rtl">...</AlertDialogContent>', render: () => <Confirmation rtl /> },
     ],
     api: [
-      {
-        title: "AlertDialogContent",
-        description: "Shows a confirmation panel. Cancel receives initial focus when present.",
-        rows: [["size", '"default" | "sm"', '"default"']],
-      },
+      { title: "AlertDialogContent", description: "Shows a confirmation panel. Cancel receives initial focus when present.", rows: [["size", '"default" | "sm"', '"default"']] },
     ],
   },
   {
@@ -843,8 +705,7 @@ export function ProfileDialog() {
     title: "Command",
     description: "Filters commands and displays keyboard shortcuts.",
     preview: () => <InlineCommand />,
-    names:
-      "Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut",
+    names: "Command, CommandDialog, CommandInput, CommandList, CommandEmpty, CommandGroup, CommandItem, CommandShortcut",
     code: `<Command className="rounded-lg border">
   <CommandInput placeholder="Type a command or search..." />
   <CommandList aria-label="Commands">
@@ -856,30 +717,12 @@ export function ProfileDialog() {
   </CommandList>
 </Command>`,
     sections: [
-      {
-        title: "About",
-        body: "Command filters options in the browser. Supply onSelect for the action after a user selects an item.",
-      },
-      {
-        title: "Composition",
-        body: "Use Command for an inline list. Use CommandDialog for a modal palette. Put each item inside a CommandList.",
-      },
+      { title: "About", body: "Command filters options in the browser. Supply onSelect for the action after a user selects an item." },
+      { title: "Composition", body: "Use Command for an inline list. Use CommandDialog for a modal palette. Put each item inside a CommandList." },
       { title: "Basic", code: "<CommandDialog open={open}>...</CommandDialog>", render: () => <Palette /> },
-      {
-        title: "Shortcuts",
-        code: "<CommandItem>Settings<CommandShortcut>⌘S</CommandShortcut></CommandItem>",
-        render: () => <Palette shortcuts />,
-      },
-      {
-        title: "Groups",
-        code: '<CommandGroup heading="Settings"><CommandItem>Profile</CommandItem></CommandGroup>',
-        render: () => <Palette grouped />,
-      },
-      {
-        title: "Scrollable",
-        code: '<CommandList className="max-h-40">...</CommandList>',
-        render: () => <Palette scroll />,
-      },
+      { title: "Shortcuts", code: "<CommandItem>Settings<CommandShortcut>⌘S</CommandShortcut></CommandItem>", render: () => <Palette shortcuts /> },
+      { title: "Groups", code: '<CommandGroup heading="Settings"><CommandItem>Profile</CommandItem></CommandGroup>', render: () => <Palette grouped /> },
+      { title: "Scrollable", code: '<CommandList className="max-h-40">...</CommandList>', render: () => <Palette scroll /> },
       { title: "RTL", code: '<div dir="rtl"><Command>...</Command></div>', render: () => <InlineCommand rtl /> },
     ],
     api: [
@@ -906,8 +749,7 @@ export function ProfileDialog() {
     title: "Pagination",
     description: "Navigates between pages of results.",
     preview: () => <Pager />,
-    names:
-      "Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationPrevious, PaginationNext, PaginationEllipsis",
+    names: "Pagination, PaginationContent, PaginationItem, PaginationLink, PaginationPrevious, PaginationNext, PaginationEllipsis",
     code: `<Pagination aria-label="Pagination">
   <PaginationContent>
     <PaginationItem><PaginationPrevious href="?page=1" /></PaginationItem>
@@ -916,29 +758,11 @@ export function ProfileDialog() {
   </PaginationContent>
 </Pagination>`,
     sections: [
-      {
-        title: "Composition",
-        body: "Put each link in a PaginationItem. Set isActive on the link for the current page.",
-      },
-      {
-        title: "Simple",
-        code: '<PaginationItem><PaginationLink href="?page=2" isActive>2</PaginationLink></PaginationItem>',
-        render: () => <Pager simple />,
-      },
-      {
-        title: "Icons Only",
-        code: '<PaginationLink href="?page=2" aria-label="Go to next page"><ChevronRight /></PaginationLink>',
-        render: () => <Pager icons />,
-      },
-      {
-        title: "Preact routing",
-        body: "Pass your page path or a query string to href. The site router resolves internal links. The component does not depend on a router.",
-      },
-      {
-        title: "RTL",
-        code: '<Pagination dir="rtl" aria-label="ترقيم الصفحات">...</Pagination>',
-        render: () => <Pager rtl />,
-      },
+      { title: "Composition", body: "Put each link in a PaginationItem. Set isActive on the link for the current page." },
+      { title: "Simple", code: '<PaginationItem><PaginationLink href="?page=2" isActive>2</PaginationLink></PaginationItem>', render: () => <Pager simple /> },
+      { title: "Icons Only", code: '<PaginationLink href="?page=2" aria-label="Go to next page"><ChevronRight /></PaginationLink>', render: () => <Pager icons /> },
+      { title: "Preact routing", body: "Pass your page path or a query string to href. The site router resolves internal links. The component does not depend on a router." },
+      { title: "RTL", code: '<Pagination dir="rtl" aria-label="ترقيم الصفحات">...</Pagination>', render: () => <Pager rtl /> },
     ],
     api: [
       {
@@ -964,15 +788,8 @@ export function ProfileDialog() {
   <ToggleGroupItem value="strikethrough" aria-label="Toggle strikethrough"><s aria-hidden="true">S</s></ToggleGroupItem>
 </ToggleGroup>`,
     sections: [
-      {
-        title: "Composition",
-        body: "Set type to single or multiple. Each item must have a distinct value. Arrow keys move focus between enabled items.",
-      },
-      {
-        title: "Outline",
-        code: '<ToggleGroup variant="outline" type="multiple">...</ToggleGroup>',
-        render: () => <FormatGroup outline />,
-      },
+      { title: "Composition", body: "Set type to single or multiple. Each item must have a distinct value. Arrow keys move focus between enabled items." },
+      { title: "Outline", code: '<ToggleGroup variant="outline" type="multiple">...</ToggleGroup>', render: () => <FormatGroup outline /> },
       {
         title: "Size",
         code: '<ToggleGroup size="sm" type="multiple">...</ToggleGroup>',
@@ -984,31 +801,15 @@ export function ProfileDialog() {
           </div>
         ),
       },
-      {
-        title: "Spacing",
-        code: '<ToggleGroup spacing={2} type="multiple">...</ToggleGroup>',
-        render: () => <FormatGroup spacing={2} outline />,
-      },
-      {
-        title: "Vertical",
-        code: '<ToggleGroup orientation="vertical" type="multiple">...</ToggleGroup>',
-        render: () => <FormatGroup vertical outline />,
-      },
-      {
-        title: "Disabled",
-        code: '<ToggleGroup disabled type="multiple">...</ToggleGroup>',
-        render: () => <FormatGroup disabled outline />,
-      },
+      { title: "Spacing", code: '<ToggleGroup spacing={2} type="multiple">...</ToggleGroup>', render: () => <FormatGroup spacing={2} outline /> },
+      { title: "Vertical", code: '<ToggleGroup orientation="vertical" type="multiple">...</ToggleGroup>', render: () => <FormatGroup vertical outline /> },
+      { title: "Disabled", code: '<ToggleGroup disabled type="multiple">...</ToggleGroup>', render: () => <FormatGroup disabled outline /> },
       {
         title: "Custom",
         code: '<ToggleGroup type="single">\n  <ToggleGroupItem value="bold"><Bold />Bold</ToggleGroupItem>\n</ToggleGroup>',
         render: () => <FormatGroup custom spacing={1} />,
       },
-      {
-        title: "RTL",
-        code: '<ToggleGroup dir="rtl" type="multiple" aria-label="تنسيق النص">...</ToggleGroup>',
-        render: () => <FormatGroup rtl outline />,
-      },
+      { title: "RTL", code: '<ToggleGroup dir="rtl" type="multiple" aria-label="تنسيق النص">...</ToggleGroup>', render: () => <FormatGroup rtl outline /> },
     ],
     api: [
       {
@@ -1045,13 +846,7 @@ function Detail({ entry }: { entry: Entry }) {
       slug={slug}
       title={title}
       description={description}
-      sections={[
-        "Installation",
-        "Usage",
-        ...sections.map(({ title }) => title),
-        "API Reference",
-        ...api.map(({ title }) => title),
-      ]}
+      sections={["Installation", "Usage", ...sections.map(({ title }) => title), "API Reference", ...api.map(({ title }) => title)]}
       previewCode={code}
       preview={entry.preview()}
     >
@@ -1091,9 +886,7 @@ function Detail({ entry }: { entry: Entry }) {
           ) : (
             <>
               <p class="text-[15px] leading-6 text-foreground">{section.body}</p>
-              {section.code && (
-                <CodeBlock class="mt-4" code={section.code} variant="muted" copyable syntaxHighlighting={false} />
-              )}
+              {section.code && <CodeBlock class="mt-4" code={section.code} variant="muted" copyable syntaxHighlighting={false} />}
             </>
           )}
         </section>
@@ -1106,6 +899,4 @@ function Detail({ entry }: { entry: Entry }) {
   );
 }
 
-export const expandedPrerequisitePages: Record<string, () => JSX.Element> = Object.fromEntries(
-  pages.map((entry) => [entry.slug, () => <Detail entry={entry} />]),
-);
+export const expandedPrerequisitePages: Record<string, () => JSX.Element> = Object.fromEntries(pages.map((entry) => [entry.slug, () => <Detail entry={entry} />]));

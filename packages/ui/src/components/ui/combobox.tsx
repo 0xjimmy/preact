@@ -11,12 +11,7 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "
 type ReadValue<T> = T | ReadonlySignal<T | undefined>;
 type Selection<T> =
   | { multiple?: false; value?: ReadValue<T>; defaultValue?: T; onValueChange?: (value: T | undefined) => void }
-  | {
-      multiple: true;
-      value?: ReadValue<readonly T[]>;
-      defaultValue?: readonly T[];
-      onValueChange?: (value: readonly T[]) => void;
-    };
+  | { multiple: true; value?: ReadValue<readonly T[]>; defaultValue?: readonly T[]; onValueChange?: (value: readonly T[]) => void };
 
 export type ComboboxProps<T> = Selection<T> & {
   items: readonly T[];
@@ -93,9 +88,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
   const ids = new Map(options.map((item, index) => [itemToKey(item), `${listId}-${index}`]));
   const idFor = (item: T) => ids.get(itemToKey(item));
   const picked = (item: T) =>
-    props.multiple
-      ? multiple.some((existing) => itemToKey(existing) === itemToKey(item))
-      : single !== undefined && itemToKey(single) === itemToKey(item);
+    props.multiple ? multiple.some((existing) => itemToKey(existing) === itemToKey(item)) : single !== undefined && itemToKey(single) === itemToKey(item);
 
   const close = (returnFocus = false) => {
     open.value = false;
@@ -128,9 +121,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
   const select = (item: T) => {
     if (disabled || itemDisabled?.(item)) return;
     if (props.multiple) {
-      updateMultiple(
-        picked(item) ? multiple.filter((existing) => itemToKey(existing) !== itemToKey(item)) : [...multiple, item],
-      );
+      updateMultiple(picked(item) ? multiple.filter((existing) => itemToKey(existing) !== itemToKey(item)) : [...multiple, item]);
       query.value = "";
       activeKey.value = undefined;
       findInput()?.focus();
@@ -140,12 +131,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
     }
   };
 
-  useAnchoredLayer(layer, () => root.current, open.value, {
-    side: "bottom",
-    align: "start",
-    offset: 6,
-    matchWidth: true,
-  });
+  useAnchoredLayer(layer, () => root.current, open.value, { side: "bottom", align: "start", offset: 6, matchWidth: true });
   useSignalEffect(() => {
     if (!open.value) return;
     if (focusOnOpen.current) {
@@ -203,11 +189,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
     <InputGroup class="h-auto! min-h-9 flex-wrap py-0.5">
       {props.multiple &&
         multiple.map((item) => (
-          <span
-            key={itemToKey(item)}
-            data-slot="combobox-chip"
-            class="ms-1 inline-flex items-center rounded-sm bg-muted ps-1.5 text-xs"
-          >
+          <span key={itemToKey(item)} data-slot="combobox-chip" class="ms-1 inline-flex items-center rounded-sm bg-muted ps-1.5 text-xs">
             {itemToString(item)}
             <InputGroupButton
               size="icon-xs"
@@ -223,9 +205,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
         {...inputProps}
         role="combobox"
         disabled={disabled}
-        aria-label={
-          inputProps?.["aria-label"] ?? (inputProps?.["aria-labelledby"] === undefined ? placeholder : undefined)
-        }
+        aria-label={inputProps?.["aria-label"] ?? (inputProps?.["aria-labelledby"] === undefined ? placeholder : undefined)}
         aria-autocomplete="list"
         aria-expanded={open.value}
         aria-controls={listId}
@@ -359,11 +339,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
               choices
             ) : (
               <div key={label} role="group" aria-label={label} data-slot="combobox-group">
-                <div
-                  aria-hidden="true"
-                  data-slot="combobox-label"
-                  class="px-2 py-1 text-xs font-medium text-muted-foreground"
-                >
+                <div aria-hidden="true" data-slot="combobox-label" class="px-2 py-1 text-xs font-medium text-muted-foreground">
                   {label}
                 </div>
                 {choices}
@@ -372,10 +348,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
           })}
         </div>
       </div>
-      {name !== undefined &&
-        pickedItems.map((item) => (
-          <input key={itemToKey(item)} type="hidden" name={name} disabled={disabled} value={itemToKey(item)} />
-        ))}
+      {name !== undefined && pickedItems.map((item) => <input key={itemToKey(item)} type="hidden" name={name} disabled={disabled} value={itemToKey(item)} />)}
     </div>
   );
 }

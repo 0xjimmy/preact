@@ -5,13 +5,7 @@ import { cn } from "../../lib/utils";
 import { X } from "../../lib/icons";
 import { Button, type ButtonProps } from "./button";
 
-type DialogContextValue = {
-  open: boolean | Signal<boolean>;
-  setOpen: (open: boolean) => void;
-  triggerRef: RefObject<HTMLButtonElement>;
-  titleId: string;
-  descriptionId: string;
-};
+type DialogContextValue = { open: boolean | Signal<boolean>; setOpen: (open: boolean) => void; triggerRef: RefObject<HTMLButtonElement>; titleId: string; descriptionId: string };
 
 const DialogContext = createContext<DialogContextValue | null>(null);
 
@@ -21,12 +15,7 @@ function useDialogContext(): DialogContextValue {
   return context;
 }
 
-export type DialogProps = {
-  open?: boolean | Signal<boolean>;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children?: ComponentChildren;
-};
+export type DialogProps = { open?: boolean | Signal<boolean>; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; children?: ComponentChildren };
 
 export function Dialog({ open, defaultOpen = false, onOpenChange, children }: DialogProps) {
   const internal = useSignal(defaultOpen);
@@ -39,11 +28,7 @@ export function Dialog({ open, defaultOpen = false, onOpenChange, children }: Di
     if (typeof state !== "boolean") state.value = next;
     onOpenChange?.(next);
   };
-  return (
-    <DialogContext.Provider value={{ open: state, setOpen: update, triggerRef, titleId, descriptionId }}>
-      {children}
-    </DialogContext.Provider>
-  );
+  return <DialogContext.Provider value={{ open: state, setOpen: update, triggerRef, titleId, descriptionId }}>{children}</DialogContext.Provider>;
 }
 
 export function DialogTrigger({ onClick, ...props }: ButtonProps) {
@@ -129,20 +114,10 @@ export function DialogContent({
       onClick={(event) => {
         if (!dismissOnBackdrop || event.defaultPrevented || event.target !== event.currentTarget) return;
         const bounds = event.currentTarget.getBoundingClientRect();
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        )
-          setOpen(false);
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) setOpen(false);
       }}
     >
-      <div
-        {...props}
-        data-slot="dialog-content"
-        class={cn("relative grid min-w-0 gap-4 p-4", classAttribute, className)}
-      >
+      <div {...props} data-slot="dialog-content" class={cn("relative grid min-w-0 gap-4 p-4", classAttribute, className)}>
         {children}
         {showCloseButton && (
           <DialogClose variant="ghost" size="icon-sm" class="absolute end-2 top-2 size-7">
@@ -159,22 +134,12 @@ export function DialogHeader({ class: classAttribute, className, ...props }: JSX
   return <div {...props} data-slot="dialog-header" class={cn("flex flex-col gap-2", classAttribute, className)} />;
 }
 
-export function DialogFooter({
-  class: classAttribute,
-  className,
-  children,
-  showCloseButton = false,
-  ...props
-}: JSX.IntrinsicElements["div"] & { showCloseButton?: boolean }) {
+export function DialogFooter({ class: classAttribute, className, children, showCloseButton = false, ...props }: JSX.IntrinsicElements["div"] & { showCloseButton?: boolean }) {
   return (
     <div
       {...props}
       data-slot="dialog-footer"
-      class={cn(
-        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
-        classAttribute,
-        className,
-      )}
+      class={cn("-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end", classAttribute, className)}
     >
       {children}
       {showCloseButton && <DialogClose>Close</DialogClose>}
@@ -184,26 +149,12 @@ export function DialogFooter({
 
 export function DialogTitle({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["h2"]) {
   const context = useDialogContext();
-  return (
-    <h2
-      {...props}
-      id={context.titleId}
-      data-slot="dialog-title"
-      class={cn("font-heading text-base leading-none font-medium", classAttribute, className)}
-    />
-  );
+  return <h2 {...props} id={context.titleId} data-slot="dialog-title" class={cn("font-heading text-base leading-none font-medium", classAttribute, className)} />;
 }
 
 export function DialogDescription({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["p"]) {
   const context = useDialogContext();
-  return (
-    <p
-      {...props}
-      id={context.descriptionId}
-      data-slot="dialog-description"
-      class={cn("text-sm text-muted-foreground", classAttribute, className)}
-    />
-  );
+  return <p {...props} id={context.descriptionId} data-slot="dialog-description" class={cn("text-sm text-muted-foreground", classAttribute, className)} />;
 }
 
 export function DialogClose({ onClick, ...props }: ButtonProps) {

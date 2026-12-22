@@ -11,22 +11,9 @@ export type RadioGroupProps = Omit<JSX.IntrinsicElements["div"], "onChange"> & {
   name?: string;
 };
 
-const RadioGroupContext = createContext<{
-  name: string;
-  defaultValue: string;
-  selected: RadioGroupProps["value"];
-  onValueChange: RadioGroupProps["onValueChange"];
-} | null>(null);
+const RadioGroupContext = createContext<{ name: string; defaultValue: string; selected: RadioGroupProps["value"]; onValueChange: RadioGroupProps["onValueChange"] } | null>(null);
 
-export function RadioGroup({
-  class: classProp,
-  className,
-  value,
-  defaultValue = "",
-  onValueChange,
-  name,
-  ...props
-}: RadioGroupProps) {
+export function RadioGroup({ class: classProp, className, value, defaultValue = "", onValueChange, name, ...props }: RadioGroupProps) {
   const groupId = useId();
   return (
     <RadioGroupContext.Provider value={{ name: name ?? groupId, defaultValue, selected: value, onValueChange }}>
@@ -35,13 +22,7 @@ export function RadioGroup({
   );
 }
 
-export type RadioGroupItemProps = Omit<
-  JSX.IntrinsicElements["input"],
-  "type" | "checked" | "onChange" | "name" | "value"
-> & {
-  value: string;
-  id?: string;
-};
+export type RadioGroupItemProps = Omit<JSX.IntrinsicElements["input"], "type" | "checked" | "onChange" | "name" | "value"> & { value: string; id?: string };
 
 export function RadioGroupItem({ value, id, ...props }: RadioGroupItemProps) {
   const group = useContext(RadioGroupContext);

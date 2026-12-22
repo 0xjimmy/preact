@@ -81,16 +81,7 @@ export const typesetControls = [
   ["flow", "Flow"],
 ] as const satisfies readonly (readonly [TypesetControl, string])[];
 
-export const defaultTypeset: TypesetSettings = {
-  measure: "80",
-  heading: "inherit",
-  body: "geist",
-  mono: "geist-mono",
-  scale: "15",
-  leading: "1.75",
-  flow: "1.25em",
-  item: "docs",
-};
+export const defaultTypeset: TypesetSettings = { measure: "80", heading: "inherit", body: "geist", mono: "geist-mono", scale: "15", leading: "1.75", flow: "1.25em", item: "docs" };
 
 export function optionValue<Value extends string>(options: readonly { value: Value }[], raw: string | null) {
   return options.find(({ value }) => value === raw)?.value;
@@ -142,14 +133,8 @@ function fontChoice(value: TypesetSettings["body"]) {
 }
 
 export function typesetFonts(settings: TypesetSettings) {
-  const values = new Set([
-    settings.body,
-    settings.heading === "inherit" ? settings.body : settings.heading,
-    settings.mono,
-  ]);
-  const families = [...values]
-    .map((value) => `family=${encodeURIComponent(fontChoice(value).label).replaceAll("%20", "+")}:wght@400;600`)
-    .sort();
+  const values = new Set([settings.body, settings.heading === "inherit" ? settings.body : settings.heading, settings.mono]);
+  const families = [...values].map((value) => `family=${encodeURIComponent(fontChoice(value).label).replaceAll("%20", "+")}:wght@400;600`).sort();
   return `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap`;
 }
 

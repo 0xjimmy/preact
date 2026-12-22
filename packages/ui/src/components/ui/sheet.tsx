@@ -7,13 +7,7 @@ import type { Reactive } from "../../lib/reactive";
 import { X } from "../../lib/icons";
 import { Button, type ButtonProps } from "./button";
 
-type SheetContextValue = {
-  open: boolean;
-  setOpen: (open: boolean) => void;
-  dialogRef: RefObject<HTMLDialogElement>;
-  titleId: string;
-  descriptionId: string;
-};
+type SheetContextValue = { open: boolean; setOpen: (open: boolean) => void; dialogRef: RefObject<HTMLDialogElement>; titleId: string; descriptionId: string };
 
 const SheetContext = createContext<SheetContextValue | null>(null);
 
@@ -23,12 +17,7 @@ function useSheetContext(): SheetContextValue {
   return context;
 }
 
-export type SheetProps = {
-  open?: Reactive<boolean>;
-  defaultOpen?: boolean;
-  onOpenChange?: (open: boolean) => void;
-  children?: ComponentChildren;
-};
+export type SheetProps = { open?: Reactive<boolean>; defaultOpen?: boolean; onOpenChange?: (open: boolean) => void; children?: ComponentChildren };
 
 export function Sheet({ open, defaultOpen = false, onOpenChange, children }: SheetProps) {
   const [isOpen, setOpen] = useControllable(open, defaultOpen);
@@ -46,11 +35,7 @@ export function Sheet({ open, defaultOpen = false, onOpenChange, children }: She
     setOpen(next);
     onOpenChange?.(next);
   };
-  return (
-    <SheetContext.Provider value={{ open: isOpen, setOpen: update, dialogRef, titleId, descriptionId }}>
-      {children}
-    </SheetContext.Provider>
-  );
+  return <SheetContext.Provider value={{ open: isOpen, setOpen: update, dialogRef, titleId, descriptionId }}>{children}</SheetContext.Provider>;
 }
 
 export function SheetTrigger({ onClick, ...props }: ButtonProps) {
@@ -70,10 +55,7 @@ export function SheetTrigger({ onClick, ...props }: ButtonProps) {
   );
 }
 
-export type SheetContentProps = JSX.IntrinsicElements["div"] & {
-  side?: "top" | "right" | "bottom" | "left";
-  showCloseButton?: boolean;
-};
+export type SheetContentProps = JSX.IntrinsicElements["div"] & { side?: "top" | "right" | "bottom" | "left"; showCloseButton?: boolean };
 
 const SIDES = {
   top: "inset-x-0 top-0 bottom-auto h-auto max-h-[80dvh] w-full max-w-none border-b",
@@ -82,14 +64,7 @@ const SIDES = {
   left: "inset-y-0 left-0 right-auto h-dvh max-h-none w-3/4 max-w-sm border-r",
 } as const;
 
-export function SheetContent({
-  class: classes,
-  className,
-  children,
-  side = "right",
-  showCloseButton = true,
-  ...props
-}: SheetContentProps) {
+export function SheetContent({ class: classes, className, children, side = "right", showCloseButton = true, ...props }: SheetContentProps) {
   const context = useSheetContext();
   return (
     <dialog
@@ -109,20 +84,10 @@ export function SheetContent({
       onClick={(event) => {
         if (event.defaultPrevented || event.target !== event.currentTarget) return;
         const bounds = event.currentTarget.getBoundingClientRect();
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        )
-          context.setOpen(false);
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) context.setOpen(false);
       }}
     >
-      <div
-        data-slot="sheet-content"
-        className={cn("flex h-full max-w-full flex-col gap-4 p-6", classes, className)}
-        {...props}
-      >
+      <div data-slot="sheet-content" className={cn("flex h-full max-w-full flex-col gap-4 p-6", classes, className)} {...props}>
         {children}
         {showCloseButton && (
           <button
@@ -149,26 +114,12 @@ export function SheetFooter({ class: classes, className, ...props }: JSX.Intrins
 
 export function SheetTitle({ class: classes, className, ...props }: JSX.IntrinsicElements["h2"]) {
   const context = useSheetContext();
-  return (
-    <h2
-      id={context.titleId}
-      data-slot="sheet-title"
-      className={cn("text-lg font-semibold text-foreground", classes, className)}
-      {...props}
-    />
-  );
+  return <h2 id={context.titleId} data-slot="sheet-title" className={cn("text-lg font-semibold text-foreground", classes, className)} {...props} />;
 }
 
 export function SheetDescription({ class: classes, className, ...props }: JSX.IntrinsicElements["p"]) {
   const context = useSheetContext();
-  return (
-    <p
-      id={context.descriptionId}
-      data-slot="sheet-description"
-      className={cn("text-sm text-muted-foreground", classes, className)}
-      {...props}
-    />
-  );
+  return <p id={context.descriptionId} data-slot="sheet-description" className={cn("text-sm text-muted-foreground", classes, className)} {...props} />;
 }
 
 export function SheetClose(props: ButtonProps) {

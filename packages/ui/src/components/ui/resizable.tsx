@@ -15,18 +15,9 @@ function useResizeGroup() {
 }
 
 type DivProps = JSX.IntrinsicElements["div"];
-export type ResizablePanelGroupProps = DivProps & {
-  orientation?: Orientation;
-  sizes?: Signal<Readonly<Record<string, number>>>;
-};
+export type ResizablePanelGroupProps = DivProps & { orientation?: Orientation; sizes?: Signal<Readonly<Record<string, number>>> };
 
-export function ResizablePanelGroup({
-  class: classAttribute,
-  className,
-  orientation = "horizontal",
-  sizes,
-  ...props
-}: ResizablePanelGroupProps) {
+export function ResizablePanelGroup({ class: classAttribute, className, orientation = "horizontal", sizes, ...props }: ResizablePanelGroupProps) {
   const internalSizes = useSignal<Readonly<Record<string, number>>>({});
   return (
     <Context.Provider value={{ orientation, sizes: sizes ?? internalSizes }}>
@@ -34,11 +25,7 @@ export function ResizablePanelGroup({
         {...props}
         data-slot="resizable-panel-group"
         data-orientation={orientation}
-        class={cn(
-          "flex size-full min-w-0 overflow-hidden data-[orientation=vertical]:flex-col",
-          classAttribute,
-          className,
-        )}
+        class={cn("flex size-full min-w-0 overflow-hidden data-[orientation=vertical]:flex-col", classAttribute, className)}
       />
     </Context.Provider>
   );
@@ -49,32 +36,16 @@ function percent(size: Size | undefined, fallback: number) {
   return Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : fallback;
 }
 
-export type ResizablePanelProps = Omit<DivProps, "style" | "id"> & {
-  id?: string;
-  defaultSize?: Size;
-  minSize?: Size;
-  maxSize?: Size;
-  style?: JSX.CSSProperties;
-};
+export type ResizablePanelProps = Omit<DivProps, "style" | "id"> & { id?: string; defaultSize?: Size; minSize?: Size; maxSize?: Size; style?: JSX.CSSProperties };
 
-export function ResizablePanel({
-  class: classAttribute,
-  className,
-  id: suppliedId,
-  defaultSize,
-  minSize,
-  maxSize,
-  style,
-  ...props
-}: ResizablePanelProps) {
+export function ResizablePanel({ class: classAttribute, className, id: suppliedId, defaultSize, minSize, maxSize, style, ...props }: ResizablePanelProps) {
   const group = useResizeGroup();
   const generatedId = useId();
   const id = suppliedId ?? generatedId;
   const size = group.sizes.value[id];
   const minimum = percent(minSize, 0);
   const maximum = Math.max(minimum, percent(maxSize, 100));
-  const initial =
-    defaultSize === undefined ? undefined : Math.max(minimum, Math.min(maximum, percent(defaultSize, minimum)));
+  const initial = defaultSize === undefined ? undefined : Math.max(minimum, Math.min(maximum, percent(defaultSize, minimum)));
   const axis = group.orientation === "horizontal" ? "Width" : "Height";
 
   return (
@@ -97,16 +68,7 @@ export function ResizablePanel({
   );
 }
 
-type Pair = {
-  before: HTMLElement;
-  after: HTMLElement;
-  start: number;
-  total: number;
-  minimum: number;
-  maximum: number;
-  pixels: number;
-  reverse: boolean;
-};
+type Pair = { before: HTMLElement; after: HTMLElement; start: number; total: number; minimum: number; maximum: number; pixels: number; reverse: boolean };
 
 type Drag = { id: number; coordinate: number; pair: Pair };
 
@@ -117,25 +79,12 @@ function measurePair(handle: HTMLElement, orientation: Orientation): Pair | unde
   const horizontal = orientation === "horizontal";
   const pixels = horizontal ? parentElement.clientWidth : parentElement.clientHeight;
   if (pixels === 0) return;
-  const extent = (panel: HTMLElement) =>
-    ((horizontal ? panel.getBoundingClientRect().width : panel.getBoundingClientRect().height) / pixels) * 100;
+  const extent = (panel: HTMLElement) => ((horizontal ? panel.getBoundingClientRect().width : panel.getBoundingClientRect().height) / pixels) * 100;
   const start = extent(before);
   const total = start + extent(after);
   const minimum = Math.max(Number(before.dataset["min"] ?? 0), total - Number(after.dataset["max"] ?? 100));
-  const maximum = Math.max(
-    minimum,
-    Math.min(Number(before.dataset["max"] ?? 100), total - Number(after.dataset["min"] ?? 0)),
-  );
-  return {
-    before,
-    after,
-    start,
-    total,
-    minimum,
-    maximum,
-    pixels,
-    reverse: horizontal && getComputedStyle(parentElement).direction === "rtl",
-  };
+  const maximum = Math.max(minimum, Math.min(Number(before.dataset["max"] ?? 100), total - Number(after.dataset["min"] ?? 0)));
+  return { before, after, start, total, minimum, maximum, pixels, reverse: horizontal && getComputedStyle(parentElement).direction === "rtl" };
 }
 
 export type ResizableHandleProps = DivProps & { withHandle?: boolean; disabled?: boolean; step?: number };
@@ -195,9 +144,7 @@ export function ResizableHandle({
       ref={element}
       class={cn(
         "relative flex shrink-0 touch-none items-center justify-center bg-border select-none outline-none after:absolute focus-visible:z-10 focus-visible:ring-2 focus-visible:ring-ring",
-        horizontal
-          ? "w-px cursor-col-resize after:inset-y-0 after:-inset-x-1"
-          : "h-px w-full cursor-row-resize after:-inset-y-1 after:inset-x-0",
+        horizontal ? "w-px cursor-col-resize after:inset-y-0 after:-inset-x-1" : "h-px w-full cursor-row-resize after:-inset-y-1 after:inset-x-0",
         disabled && "cursor-default",
         classAttribute,
         className,
@@ -222,8 +169,7 @@ export function ResizableHandle({
         onPointerMove?.(event);
         const active = drag.current;
         if (disabled || event.defaultPrevented || active?.id !== event.pointerId) return;
-        const delta =
-          ((coordinate(event) - active.coordinate) / active.pair.pixels) * 100 * (active.pair.reverse ? -1 : 1);
+        const delta = ((coordinate(event) - active.coordinate) / active.pair.pixels) * 100 * (active.pair.reverse ? -1 : 1);
         resize(active.pair, active.pair.start + delta);
       }}
       onPointerUp={(event) => {
@@ -256,15 +202,7 @@ export function ResizableHandle({
         resize(pair, next);
       }}
     >
-      {withHandle && (
-        <span
-          aria-hidden="true"
-          class={cn(
-            "pointer-events-none relative z-10 rounded-sm border bg-border",
-            horizontal ? "h-4 w-3" : "h-3 w-4",
-          )}
-        />
-      )}
+      {withHandle && <span aria-hidden="true" class={cn("pointer-events-none relative z-10 rounded-sm border bg-border", horizontal ? "h-4 w-3" : "h-3 w-4")} />}
       {children}
     </div>
   );

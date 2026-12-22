@@ -64,14 +64,9 @@ export function Drawer({
   const offset = useSignal(0);
   const swiping = useSignal(false);
   const state = open ?? internal;
-  const points = Array.from(new Set(snapPoints.filter((point) => point > 0 && point <= 1))).sort(
-    (left, right) => left - right,
-  );
+  const points = Array.from(new Set(snapPoints.filter((point) => point > 0 && point <= 1))).sort((left, right) => left - right);
   const externalPoint = typeof activeSnapPoint === "number" ? activeSnapPoint : activeSnapPoint?.value;
-  const activeIndex = Math.max(
-    0,
-    Math.min(points.length - 1, externalPoint === undefined ? snapIndex.value : points.indexOf(externalPoint)),
-  );
+  const activeIndex = Math.max(0, Math.min(points.length - 1, externalPoint === undefined ? snapIndex.value : points.indexOf(externalPoint)));
 
   const setOpen = (next: boolean) => {
     if (state.valueOf() === next) return;
@@ -152,21 +147,9 @@ const edge = {
   right: "inset-y-2 right-2 left-auto h-[calc(100dvh-1rem)] max-h-none w-[min(24rem,calc(100%-1rem))] flex-row",
 };
 
-export type DrawerContentProps = Omit<JSX.IntrinsicElements["dialog"], "open" | "style"> & {
-  style?: JSX.CSSProperties;
-};
+export type DrawerContentProps = Omit<JSX.IntrinsicElements["dialog"], "open" | "style"> & { style?: JSX.CSSProperties };
 
-export function DrawerContent({
-  class: classAttribute,
-  className,
-  style,
-  children,
-  onClose,
-  onCancel,
-  onClick,
-  onKeyDown,
-  ...props
-}: DrawerContentProps) {
+export function DrawerContent({ class: classAttribute, className, style, children, onClose, onCancel, onClick, onKeyDown, ...props }: DrawerContentProps) {
   const drawer = useDrawer();
   const horizontal = drawer.direction === "left" || drawer.direction === "right";
   const sign = drawer.direction === "left" || drawer.direction === "up" ? -1 : 1;
@@ -215,8 +198,7 @@ export function DrawerContent({
       style={{
         ...style,
         ...(point === undefined ? {} : horizontal ? { width: `${point * 100}dvw` } : { height: `${point * 100}dvh` }),
-        transform:
-          movement === 0 ? style?.transform : horizontal ? `translateX(${movement}px)` : `translateY(${movement}px)`,
+        transform: movement === 0 ? style?.transform : horizontal ? `translateX(${movement}px)` : `translateY(${movement}px)`,
       }}
       onClose={(event) => {
         if (!event.currentTarget.open) {
@@ -235,13 +217,7 @@ export function DrawerContent({
         onClick?.(event);
         if (!modal || !drawer.dismissible || event.defaultPrevented || event.currentTarget !== event.target) return;
         const bounds = event.currentTarget.getBoundingClientRect();
-        if (
-          event.clientX < bounds.left ||
-          event.clientX > bounds.right ||
-          event.clientY < bounds.top ||
-          event.clientY > bounds.bottom
-        )
-          drawer.setOpen(false);
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) drawer.setOpen(false);
       }}
       onKeyDown={(event) => {
         onKeyDown?.(event);
@@ -333,58 +309,25 @@ export function DrawerSwipeHandle({ class: classAttribute, className, ...props }
         }
       }}
     >
-      <span
-        aria-hidden="true"
-        class={cn("rounded-full bg-muted-foreground/35", horizontal ? "h-20 w-1" : "h-1 w-20")}
-      />
+      <span aria-hidden="true" class={cn("rounded-full bg-muted-foreground/35", horizontal ? "h-20 w-1" : "h-1 w-20")} />
     </button>
   );
 }
 
 export function DrawerHeader({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["div"]) {
-  return (
-    <div
-      {...props}
-      data-slot="drawer-header"
-      class={cn("flex shrink-0 flex-col gap-1 p-4 pb-0 text-center sm:text-start", classAttribute, className)}
-    />
-  );
+  return <div {...props} data-slot="drawer-header" class={cn("flex shrink-0 flex-col gap-1 p-4 pb-0 text-center sm:text-start", classAttribute, className)} />;
 }
 
 export function DrawerFooter({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["div"]) {
-  return (
-    <div
-      {...props}
-      data-slot="drawer-footer"
-      class={cn(
-        "mt-auto flex shrink-0 flex-col gap-2 p-4 pt-0 [[data-slot=drawer-header]+&]:pt-4",
-        classAttribute,
-        className,
-      )}
-    />
-  );
+  return <div {...props} data-slot="drawer-footer" class={cn("mt-auto flex shrink-0 flex-col gap-2 p-4 pt-0 [[data-slot=drawer-header]+&]:pt-4", classAttribute, className)} />;
 }
 
 export function DrawerTitle({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["h2"]) {
   const drawer = useDrawer();
-  return (
-    <h2
-      {...props}
-      id={props.id ?? drawer.titleId}
-      data-slot="drawer-title"
-      class={cn("text-base font-medium", classAttribute, className)}
-    />
-  );
+  return <h2 {...props} id={props.id ?? drawer.titleId} data-slot="drawer-title" class={cn("text-base font-medium", classAttribute, className)} />;
 }
 
 export function DrawerDescription({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["p"]) {
   const drawer = useDrawer();
-  return (
-    <p
-      {...props}
-      id={props.id ?? drawer.descriptionId}
-      data-slot="drawer-description"
-      class={cn("text-sm text-balance text-muted-foreground", classAttribute, className)}
-    />
-  );
+  return <p {...props} id={props.id ?? drawer.descriptionId} data-slot="drawer-description" class={cn("text-sm text-balance text-muted-foreground", classAttribute, className)} />;
 }

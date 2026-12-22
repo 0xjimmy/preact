@@ -35,18 +35,10 @@ const articles = new Map([["first", "First article"]]);
 const app = new Hono()
   .get(
     "/articles/:slug",
-    page(
-      {
-        prerender: {
-          params: () => Array.from(articles.keys(), (slug) => ({ slug })),
-          fallback: "server",
-        },
-      },
-      (c) => {
-        const title = articles.get(c.req.param("slug"));
-        return title ? <h1>{title}</h1> : c.notFound();
-      },
-    ),
+    page({ prerender: { params: () => Array.from(articles.keys(), (slug) => ({ slug })), fallback: "server" } }, (c) => {
+      const title = articles.get(c.req.param("slug"));
+      return title ? <h1>{title}</h1> : c.notFound();
+    }),
   )
   .get("/api/articles/:slug", (c) => {
     const title = articles.get(c.req.param("slug"));
@@ -134,9 +126,7 @@ The browser uses a closed list of imports. No URL from serialized data selects e
 ```ts
 import { hydrateIslands } from "@0xjimmy/preact/client";
 
-hydrateIslands({
-  counter: () => import("./counter"),
-});
+hydrateIslands({ counter: () => import("./counter") });
 ```
 
 | Activation                            | Trigger                          |
@@ -221,13 +211,7 @@ A server-only entry can export the application directly.
 ```ts
 import { build } from "@0xjimmy/preact/build";
 
-await build({
-  entry: "./src/app.tsx",
-  entries: { client: "./src/client.ts", style: "./src/style.css" },
-  publicDir: "./public",
-  outDir: "./dist",
-  site: "https://example.com",
-});
+await build({ entry: "./src/app.tsx", entries: { client: "./src/client.ts", style: "./src/style.css" }, publicDir: "./public", outDir: "./dist", site: "https://example.com" });
 ```
 
 The browser build runs first. The server receives the same URLs for prerendering and live requests.

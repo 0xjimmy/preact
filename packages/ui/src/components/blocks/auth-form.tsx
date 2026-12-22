@@ -13,9 +13,7 @@ export type AuthMode = "login" | "signup";
 export type AuthLayout = "card" | "split-page" | "brand-card" | "split-card" | "email";
 export type AuthProvider = keyof typeof authMarks;
 export type AuthSubmission =
-  | { kind: "login"; email: string; password: string }
-  | { kind: "signup"; email: string; password: string; name?: string }
-  | { kind: "email"; email: string; mode: AuthMode };
+  { kind: "login"; email: string; password: string } | { kind: "signup"; email: string; password: string; name?: string } | { kind: "email"; email: string; mode: AuthMode };
 
 export type AuthBlockProps = {
   brand?: string;
@@ -95,11 +93,7 @@ function FormTerms({ termsHref, privacyHref }: AuthLinks) {
 function AuthImage({ image }: { image?: AuthBlockProps["image"] }) {
   return (
     <div class="relative hidden overflow-hidden bg-muted @lg:block">
-      <img
-        class="absolute inset-0 size-full object-cover dark:brightness-[0.2] dark:grayscale"
-        src={image?.src ?? authPlaceholder}
-        alt={image?.alt ?? ""}
-      />
+      <img class="absolute inset-0 size-full object-cover dark:brightness-[0.2] dark:grayscale" src={image?.src ?? authPlaceholder} alt={image?.alt ?? ""} />
     </div>
   );
 }
@@ -152,13 +146,7 @@ export function AuthForm({
   const splitPage = layout === "split-page";
   const basic = layout === "card";
   const requiresName = signup && !splitCard && !emailOnly;
-  const title = emailOnly
-    ? `Welcome to ${brand}`
-    : signup
-      ? "Create an account"
-      : brandCard || splitCard
-        ? "Welcome back"
-        : "Login to your account";
+  const title = emailOnly ? `Welcome to ${brand}` : signup ? "Create an account" : brandCard || splitCard ? "Welcome back" : "Login to your account";
   const subtitle = emailOnly
     ? `${signup ? "Create an account" : "Sign in"} with your email or a provider.`
     : signup
@@ -168,13 +156,7 @@ export function AuthForm({
         : splitCard
           ? `Login to your ${brand} account`
           : "Enter your email below to login to your account.";
-  const providers: readonly AuthProvider[] = splitCard
-    ? ["apple", "google", "meta"]
-    : emailOnly || (brandCard && !signup)
-      ? ["apple", "google"]
-      : brandCard
-        ? []
-        : ["google"];
+  const providers: readonly AuthProvider[] = splitCard ? ["apple", "google", "meta"] : emailOnly || (brandCard && !signup) ? ["apple", "google"] : brandCard ? [] : ["google"];
   const actionLabel = emailOnly ? "Continue" : signup ? "Create Account" : "Login";
   const heading = (
     <div class="flex flex-col gap-2 text-center">
@@ -185,24 +167,13 @@ export function AuthForm({
     </div>
   );
   const wordmark = <Wordmark brand={brand} {...(brandHref === undefined ? {} : { href: brandHref })} />;
-  const terms = (
-    <FormTerms
-      {...(termsHref === undefined ? {} : { termsHref })}
-      {...(privacyHref === undefined ? {} : { privacyHref })}
-    />
-  );
+  const terms = <FormTerms {...(termsHref === undefined ? {} : { termsHref })} {...(privacyHref === undefined ? {} : { privacyHref })} />;
   const providerButtons = (
     <div class={cn("grid gap-3", splitCard && "grid-cols-3", emailOnly && "@sm:grid-cols-2")}>
       {providers.map((provider) => {
         const label = `${emailOnly ? "Continue" : signup ? "Sign up" : "Login"} with ${labels[provider]}`;
         return (
-          <Button
-            key={provider}
-            type="button"
-            variant="outline"
-            disabled={onProvider === undefined}
-            onClick={() => onProvider?.(provider)}
-          >
+          <Button key={provider} type="button" variant="outline" disabled={onProvider === undefined} onClick={() => onProvider?.(provider)}>
             <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d={authMarks[provider]} />
             </svg>
@@ -251,14 +222,7 @@ export function AuthForm({
         )}
         <Field>
           <FieldLabel htmlFor={`${id}-email`}>Email</FieldLabel>
-          <Input
-            id={`${id}-email`}
-            name="email"
-            type="email"
-            autoComplete="email"
-            placeholder="m@example.com"
-            required
-          />
+          <Input id={`${id}-email`} name="email" type="email" autoComplete="email" placeholder="m@example.com" required />
         </Field>
         {!emailOnly && (
           <div class={cn("grid gap-4", signup && (brandCard || splitCard) && "@sm:grid-cols-2")}>
@@ -292,13 +256,7 @@ export function AuthForm({
             {signup && (
               <Field>
                 <FieldLabel htmlFor={`${id}-confirm-password`}>Confirm Password</FieldLabel>
-                <Input
-                  id={`${id}-confirm-password`}
-                  name="confirm-password"
-                  type="password"
-                  autoComplete="new-password"
-                  required
-                />
+                <Input id={`${id}-confirm-password`} name="confirm-password" type="password" autoComplete="new-password" required />
               </Field>
             )}
           </div>
@@ -329,12 +287,7 @@ export function AuthForm({
 
   return (
     <section
-      class={cn(
-        "@container grid min-h-dvh w-full items-center",
-        (brandCard || splitCard || emailOnly) && "bg-muted",
-        classAttribute,
-        className,
-      )}
+      class={cn("@container grid min-h-dvh w-full items-center", (brandCard || splitCard || emailOnly) && "bg-muted", classAttribute, className)}
       aria-labelledby={`${id}-title`}
     >
       {splitPage ? (

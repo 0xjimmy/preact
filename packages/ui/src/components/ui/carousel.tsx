@@ -26,13 +26,7 @@ function cancelScrollAnimation(viewport: HTMLElement) {
 }
 
 // Retarget from the current position. The last click always settles within one short animation.
-function animateScroll(
-  viewport: HTMLElement,
-  orientation: Orientation,
-  loop: boolean,
-  target: HTMLElement,
-  delta: number,
-) {
+function animateScroll(viewport: HTMLElement, orientation: Orientation, loop: boolean, target: HTMLElement, delta: number) {
   const previous = animations.get(viewport);
   if (previous) cancelAnimationFrame(previous.frame);
   viewport.setAttribute("data-animating", "");
@@ -70,11 +64,7 @@ function useCarousel() {
   return state;
 }
 
-type CarouselProps = JSX.IntrinsicElements["section"] & {
-  orientation?: Orientation;
-  loop?: boolean;
-  onIndexChange?: (index: number) => void;
-};
+type CarouselProps = JSX.IntrinsicElements["section"] & { orientation?: Orientation; loop?: boolean; onIndexChange?: (index: number) => void };
 
 function slides(viewport: HTMLElement) {
   return Array.from(viewport.querySelectorAll<HTMLElement>(":scope > [data-slot=carousel-item]"));
@@ -88,14 +78,11 @@ function offset(viewport: HTMLElement, item: HTMLElement, orientation: Orientati
 }
 
 function nearestSlide(viewport: HTMLElement, orientation: Orientation) {
-  return slides(viewport).reduce<{ item: HTMLElement; delta: number; distance: number } | undefined>(
-    (nearest, item) => {
-      const delta = offset(viewport, item, orientation);
-      const distance = Math.abs(delta);
-      return nearest === undefined || distance < nearest.distance ? { item, delta, distance } : nearest;
-    },
-    undefined,
-  );
+  return slides(viewport).reduce<{ item: HTMLElement; delta: number; distance: number } | undefined>((nearest, item) => {
+    const delta = offset(viewport, item, orientation);
+    const distance = Math.abs(delta);
+    return nearest === undefined || distance < nearest.distance ? { item, delta, distance } : nearest;
+  }, undefined);
 }
 
 // Move only the offscreen slide. CSS order keeps focus, DOM identity and logical indices intact.
@@ -130,16 +117,7 @@ function moveBy(viewport: HTMLElement, orientation: Orientation, delta: number, 
   }
 }
 
-export function Carousel({
-  orientation = "horizontal",
-  loop = false,
-  onIndexChange,
-  onKeyDown,
-  class: classes,
-  className,
-  children,
-  ...props
-}: CarouselProps) {
+export function Carousel({ orientation = "horizontal", loop = false, onIndexChange, onKeyDown, class: classes, className, children, ...props }: CarouselProps) {
   const viewport = useRef<HTMLDivElement>(null);
   const active = useSignal(0);
   const count = useSignal(0);
@@ -182,23 +160,12 @@ export function Carousel({
       const vertical = orientation === "vertical";
       const rtl = !vertical && getComputedStyle(element).direction === "rtl";
       const delta = vertical ? event.deltaY : event.deltaX || (event.shiftKey ? event.deltaY * (rtl ? -1 : 1) : 0);
-      if (
-        !delta ||
-        (vertical ? element.scrollHeight <= element.clientHeight : element.scrollWidth <= element.clientWidth)
-      )
-        return;
+      if (!delta || (vertical ? element.scrollHeight <= element.clientHeight : element.scrollWidth <= element.clientWidth)) return;
       event.preventDefault();
       if (animations.has(element)) interrupt();
       element.setAttribute("data-animating", "");
       window.clearTimeout(scrollTimer.current);
-      const unit =
-        event.deltaMode === 1
-          ? 16
-          : event.deltaMode === 2
-            ? vertical
-              ? element.clientHeight
-              : element.clientWidth
-            : 1;
+      const unit = event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? (vertical ? element.clientHeight : element.clientWidth) : 1;
       moveBy(element, orientation, delta * unit, true);
       scrollTimer.current = window.setTimeout(() => {
         settle(element, orientation, true);
@@ -250,15 +217,7 @@ export function Carousel({
     animateScroll(element, orientation, loop, target, delta);
   }
 
-  const state: CarouselState = {
-    viewport,
-    orientation,
-    active,
-    count,
-    hasNext,
-    loop,
-    go,
-  };
+  const state: CarouselState = { viewport, orientation, active, count, hasNext, loop, go };
 
   return (
     <CarouselContext.Provider value={state}>
@@ -271,10 +230,7 @@ export function Carousel({
           if (typeof onKeyDown === "function") onKeyDown(event);
           if (event.defaultPrevented || event.target !== viewport.current) return;
           const rtl = getComputedStyle(event.currentTarget).direction === "rtl";
-          const steps =
-            orientation === "vertical"
-              ? { ArrowUp: -1, ArrowDown: 1 }
-              : { ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1 };
+          const steps = orientation === "vertical" ? { ArrowUp: -1, ArrowDown: 1 } : { ArrowLeft: rtl ? 1 : -1, ArrowRight: rtl ? -1 : 1 };
           const step = Object.entries(steps).find(([key]) => key === event.key)?.[1];
           if (step !== undefined) {
             event.preventDefault();
@@ -332,14 +288,11 @@ export function CarouselContent({
       )}
       onPointerDown={(event) => {
         onPointerDown?.(event);
-        if (event.defaultPrevented || drag.current || event.button !== 0 || (!loop && event.pointerType !== "mouse"))
-          return;
+        if (event.defaultPrevented || drag.current || event.button !== 0 || (!loop && event.pointerType !== "mouse")) return;
         suppressClick.current = false;
         const element = event.currentTarget;
-        if (vertical ? element.scrollHeight <= element.clientHeight : element.scrollWidth <= element.clientWidth)
-          return;
-        if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable=true]"))
-          return;
+        if (vertical ? element.scrollHeight <= element.clientHeight : element.scrollWidth <= element.clientWidth) return;
+        if (event.target instanceof Element && event.target.closest("input, textarea, select, [contenteditable=true]")) return;
         drag.current = { id: event.pointerId, origin: coordinate(event), moved: false };
       }}
       onPointerMove={(event) => {
@@ -393,42 +346,15 @@ export function CarouselContent({
 }
 
 export function CarouselItem({ class: classes, className, ...props }: JSX.IntrinsicElements["div"]) {
-  return (
-    <div
-      data-slot="carousel-item"
-      role="group"
-      aria-roledescription="slide"
-      class={cn("min-w-0 shrink-0 basis-full snap-start", classes, className)}
-      {...props}
-    />
-  );
+  return <div data-slot="carousel-item" role="group" aria-roledescription="slide" class={cn("min-w-0 shrink-0 basis-full snap-start", classes, className)} {...props} />;
 }
 
-function CarouselControl({
-  step,
-  disabled,
-  onClick,
-  children,
-  class: classes,
-  className,
-  ...props
-}: ButtonProps & { step: -1 | 1 }) {
+function CarouselControl({ step, disabled, onClick, children, class: classes, className, ...props }: ButtonProps & { step: -1 | 1 }) {
   const { active, count, hasNext, orientation, loop, go } = useCarousel();
   const previous = step < 0;
   const icon =
-    orientation === "vertical" ? (
-      previous ? (
-        <ChevronUp />
-      ) : (
-        <ChevronDown />
-      )
-    ) : previous ? (
-      <ChevronLeft class="rtl:rotate-180" />
-    ) : (
-      <ChevronRight class="rtl:rotate-180" />
-    );
-  const position =
-    orientation === "vertical" ? (previous ? "-top-12" : "-bottom-12") : previous ? "-start-12" : "-end-12";
+    orientation === "vertical" ? previous ? <ChevronUp /> : <ChevronDown /> : previous ? <ChevronLeft class="rtl:rotate-180" /> : <ChevronRight class="rtl:rotate-180" />;
+  const position = orientation === "vertical" ? (previous ? "-top-12" : "-bottom-12") : previous ? "-start-12" : "-end-12";
   return (
     <Button
       type="button"
