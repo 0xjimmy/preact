@@ -32,7 +32,7 @@ function safePath(url: string) {
   return;
 }
 
-async function asset(request: Request, root: string | false, files?: Map<string, Bun.BuildArtifact>) {
+async function asset(request: Request, root: string | false, cacheControl: string, files?: Map<string, Bun.BuildArtifact>) {
   if (request.method !== "GET" && request.method !== "HEAD") return;
   const path = safePath(request.url);
   if (!path || path.endsWith(".map")) return;
@@ -54,7 +54,7 @@ async function asset(request: Request, root: string | false, files?: Map<string,
     headers: {
       "Content-Type": file.type || "application/octet-stream",
       "Content-Length": String(file.size),
-      "Cache-Control": files ? "no-store" : immutable ? "public, max-age=31536000, immutable" : "no-cache",
+      "Cache-Control": immutable ? "public, max-age=31536000, immutable" : cacheControl,
     },
   });
 }
@@ -62,21 +62,27 @@ async function asset(request: Request, root: string | false, files?: Map<string,
 export async function preview({ outDir = "dist", hostname = "127.0.0.1", port = 4173 }: PreviewOptions = {}) {
   const root = resolve(outDir);
   const manifest = await Bun.file(join(root, "manifest.json")).json();
+  const cacheControl = manifest.staticMaxAge === undefined ? "no-cache" : "public, max-age=" + manifest.staticMaxAge;
   const app = manifest.server ? (await import(pathToFileURL(join(root, "server/index.js")).href + "?v=" + crypto.randomUUID())).default : undefined;
   return Bun.serve({
     hostname,
     port,
     development: false,
     async fetch(request) {
-      const file = await asset(request, join(root, "public"));
+      const file = await asset(request, join(root, "public"), cacheControl);
       return file ?? app?.fetch(request) ?? new Response("Not found", { status: 404 });
     },
   });
 }
 
-// Only a development document with an existing script gets the small restart check.
+// One socket per top-level page. Reconnect after a Bun restart and compare the first version too.
 const reload = `const id=document.querySelector('script[data-reload]').dataset.reload;
-setInterval(async()=>{try{const r=await fetch('/_dev/version',{cache:'no-store'});if(r.ok&&await r.text()!==id)location.reload()}catch{}},1000)`;
+function connect(){
+  const socket=new WebSocket('/_dev/reload');
+  socket.onmessage=event=>{if(event.data!==id)location.reload()};
+  socket.onclose=()=>setTimeout(connect,1000);
+}
+connect();`;
 
 export async function dev(options: DevOptions) {
   const { hostname = "127.0.0.1", port = 5173, publicDir = "public" } = options;
@@ -90,16 +96,35 @@ export async function dev(options: DevOptions) {
     hostname,
     port,
     development: false,
-    async fetch(request) {
+    websocket: {
+      idleTimeout: 0,
+      open(socket) {
+        socket.subscribe("reload");
+        socket.send(current.id);
+      },
+      message() {},
+    },
+    async fetch(request, host) {
       const path = new URL(request.url).pathname;
-      if (path === "/_dev/version") return new Response(current.id);
-      if (path === "/_dev/reload.js") return new Response(reload, { headers: { "Content-Type": "text/javascript" } });
+      if (options.reload !== false && path === "/_dev/reload") {
+        const origin = request.headers.get("Origin");
+        if (origin && URL.parse(origin)?.host !== request.headers.get("Host")) return new Response(null, { status: 403 });
+        if (host.upgrade(request)) return;
+        return new Response(null, { status: 426 });
+      }
+      if (options.reload !== false && path === "/_dev/reload.js") return new Response(reload, { headers: { "Content-Type": "text/javascript" } });
       const custom = await options.intercept?.(request);
       if (custom) return custom;
-      const file = await asset(request, publicDir, current.files);
+      const file = await asset(request, publicDir, "no-store", current.files);
       if (file) return file;
       const response = await current.app.fetch(request);
-      if (options.reload === false || !response.headers.get("content-type")?.includes("text/html") || response.headers.has("content-security-policy")) return response;
+      if (
+        options.reload === false ||
+        request.headers.get("Sec-Fetch-Dest") === "iframe" ||
+        !response.headers.get("content-type")?.includes("text/html") ||
+        response.headers.has("content-security-policy")
+      )
+        return response;
       let inserted = false;
       return new HTMLRewriter()
         .on('head script[type="module"]', {
@@ -121,6 +146,7 @@ export async function dev(options: DevOptions) {
         pending = pending
           .then(async () => {
             current = await prepare();
+            server.publish("reload", current.id);
           })
           .catch((error) => console.error(error));
       }, 75);

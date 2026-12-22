@@ -4,6 +4,8 @@ import { resolve } from "node:path";
 export interface BundleOptions {
   entry: string;
   entries?: Readonly<Record<string, string>>;
+  /** Split all entries (default), none, or only the named entries that need shared or lazy chunks. */
+  splitting?: boolean | readonly string[];
   publicPaths?: readonly string[];
   minify?: boolean;
   sourcemap?: boolean;
@@ -48,24 +50,32 @@ export async function browserBundle(options: BundleOptions, features: string[] =
   const files = new Map<string, Bun.BuildArtifact>();
   const report: Asset[] = [];
   if (options.publicPaths?.some((path) => !/^\/[a-zA-Z0-9_-]+\//.test(path))) throw new Error("Use root-relative public directories");
-  if (entries.length) {
+  const split = options.splitting ?? true;
+  if (typeof split !== "boolean") {
+    for (const key of split) if (!Object.hasOwn(options.entries ?? {}, key)) throw new Error("Unknown split entry " + key);
+  }
+  // A standalone page can ship one script without forcing unrelated islands to load their lazy imports.
+  for (const splitting of [true, false]) {
+    const group = entries.filter(([key]) => (typeof split === "boolean" ? split : split.includes(key)) === splitting);
+    if (!group.length) continue;
     const result = await Bun.build({
       target: "browser",
       features,
       external: [...(options.publicPaths ?? [])],
       format: "esm",
-      splitting: true,
+      splitting,
       env: "disable",
       metafile: true,
       minify: options.minify ?? true,
       sourcemap: options.sourcemap ? "external" : "none",
       naming: "[name]-[hash].[ext]",
-      entrypoints: [...new Set(entries.map(([, path]) => resolve(path)))],
+      entrypoints: [...new Set(group.map(([, path]) => resolve(path)))],
     });
     const meta = result.metafile!;
     checkInputs(meta, "browser");
     for (const file of result.outputs) {
       const path = assetPath(file.path);
+      if (files.has(path)) throw new Error("Duplicate browser asset " + path);
       files.set(path, file);
       if (file.kind === "sourcemap") continue;
       const output = meta.outputs[file.path]!;
@@ -73,14 +83,14 @@ export async function browserBundle(options: BundleOptions, features: string[] =
       if (output.cssBundle) imports.push(assetPath(output.cssBundle));
       report.push({ path, imports, bytes: file.size, gzip: Bun.gzipSync(new Uint8Array(await file.arrayBuffer())).length });
       if (!output.entryPoint) continue;
-      for (const [key, source] of entries) {
+      for (const [key, source] of group) {
         if (resolve(source) !== resolve(output.entryPoint) || source.endsWith(".css") !== path.endsWith(".css")) continue;
         if (!/^[A-Za-z][\w-]*$/.test(key)) throw new Error("Invalid asset name " + key);
         assets[key] = path;
         if (output.cssBundle) assets[key + ".css"] = assetPath(output.cssBundle);
       }
     }
-    for (const [key, source] of entries) if (!assets[key]) throw new Error("Missing entry " + source);
+    for (const [key, source] of group) if (!assets[key]) throw new Error("Missing entry " + source);
   }
   return { assets, files, report };
 }

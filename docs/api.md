@@ -123,14 +123,14 @@ export default function Counter({ initial }: { initial: number }) {
 The server associates a public name with the component. Only `props` crosses into the client entry.
 
 ```tsx
-import { island, page } from "@0xjimmy/preact/server";
+import { island, IslandClicks, page } from "@0xjimmy/preact/server";
 import Counter from "./counter";
 
 const Count = island("counter", Counter);
 
 app.get(
   "/counters",
-  page({ prerender: true, script: assets.client }, () => (
+  page({ prerender: true, head: <IslandClicks />, script: assets.client }, () => (
     <main>
       <h1>Independent counters</h1>
       <Count props={{ initial: 0 }} />
@@ -140,6 +140,9 @@ app.get(
 );
 ```
 
+The optional `IslandClicks` script holds early clicks on plain `type="button"` controls until the module runs.
+Put it in the head once on pages that need it. Supply the same nonce as the document if your CSP requires one.
+Links, submit buttons, native popover controls and manual islands keep their usual behavior.
 The browser uses a closed list of imports. No URL from serialized data selects executable code.
 
 ```ts
@@ -219,7 +222,17 @@ const dispose = prefetchLinks();
 
 Use `intent` for pointer hover, keyboard focus, or touch intent.
 Other choices are `hover`, `focus`, `tap`, `visible`, `idle`, and `load`.
-Links without the attribute follow normal browser behavior. Keep private links outside this list.
+By default only marked links prefetch. To cover an entire public section, give the client a URL check.
+
+```ts
+const dispose = prefetchLinks({ intent: (url) => !url.search && url.pathname.startsWith("/docs/"), hoverDelay: 80 });
+```
+
+The delay is in milliseconds and defaults to zero. Focus and touch still work immediately.
+An explicit `data-prefetch` mode takes priority. Mark private anchors with `data-private`.
+The client skips external, download and modified links. It honors reduced data settings.
+The browser's HTTP cache determines whether a subsequent navigation can reuse the response.
+Keep navigation native unless a link also has `data-navigate` and the client specifies a replacement target.
 
 ## Build and run
 

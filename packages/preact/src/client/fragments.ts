@@ -34,8 +34,11 @@ export function activateFragments({ islands }: Options = {}) {
     if (!url || url.origin !== location.origin || !/^https?:$/.test(url.protocol) || url.username || url.password) return;
     try {
       const response = await fetch(url, { signal, mode: "same-origin", redirect: "error", cache: "no-store", headers: { Accept: "text/html" } });
-      if (response.status !== 200 || response.redirected || response.headers.has("content-disposition") || response.headers.get("content-type")?.split(";")[0] !== "text/html")
+      if (response.status !== 200 || response.redirected || response.headers.has("content-disposition") || response.headers.get("content-type")?.split(";")[0] !== "text/html") {
+        // Finish the fetch without reading an error body or waiting for garbage collection.
+        await response.body?.cancel();
         return;
+      }
       const body = await response.text();
       if (signal.aborted || !slot.isConnected || slot.dataset["deferred"] !== src) return;
       const template = document.createElement("template");

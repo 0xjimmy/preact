@@ -3,6 +3,25 @@ import type { Activation } from "../island-types";
 
 export type { Activation };
 
+// A module in the head can finish after the first paint. Hold only plain island buttons until the entry has run.
+// This fixed script never accepts props or request data. Forms, popovers and links keep their native actions.
+const clicks = `{
+const q=[],hold=e=>{
+const b=e.target.closest?.('button[type=button]:not([popovertarget],[commandfor])');
+if(!e.defaultPrevented&&b?.closest('[data-island]:not([data-active],[data-client-only],[data-when=manual])')){
+e.stopImmediatePropagation();q.push(b)
+}};
+document.addEventListener("click",hold,true);
+document.addEventListener("DOMContentLoaded",()=>{
+document.removeEventListener("click",hold,true);
+for(const b of q)if(b.isConnected)b.click()
+},{once:true})
+}`;
+
+export function IslandClicks({ nonce }: { nonce?: string }) {
+  return <script nonce={nonce} dangerouslySetInnerHTML={{ __html: clicks }} />;
+}
+
 type PublicProps<T> = T extends string | number | boolean | null
   ? T
   : T extends (...args: never[]) => unknown

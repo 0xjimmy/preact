@@ -1,7 +1,7 @@
 import { expect, test } from "bun:test";
 import { signal } from "@preact/signals";
 import { render } from "preact-render-to-string";
-import { island } from "@0xjimmy/preact/server";
+import { island, IslandClicks } from "@0xjimmy/preact/server";
 import { hydrateIslands, prefetchLinks } from "@0xjimmy/preact/client";
 
 function Field({ id, text }: { id: string; text: string }) {
@@ -13,6 +13,13 @@ function Field({ id, text }: { id: string; text: string }) {
   );
 }
 const Entry = island("field", Field);
+
+test("early click handling is opt-in and accepts the document nonce", () => {
+  const script = render(<IslandClicks nonce="example" />);
+  expect(script).toStartWith('<script nonce="example">');
+  expect(script).toContain("DOMContentLoaded");
+  expect(script).not.toContain("src=");
+});
 
 test("island snapshots escape attributes, retain stable IDs, and keep props typed", () => {
   const text = '"></div><script>alert("x")</script>&';

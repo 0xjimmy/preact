@@ -48,6 +48,7 @@ test("Bun uses the same hashed assets at build time and request time", async () 
   const server = await preview({ outDir: options.outDir, port: 0 });
   try {
     const request = (path: string, method = "GET") => fetch(new URL(path, server.url), { method });
+    expect((await request("/")).headers.get("Cache-Control")).toBe("no-cache");
     expect(await (await request("/")).text()).toContain(assets["client"]!);
     expect(await (await request("/about/")).text()).not.toContain("<script");
     expect(await (await request("/item/live")).text()).toContain(assets["client"]!);
@@ -72,6 +73,39 @@ test("Bun uses the same hashed assets at build time and request time", async () 
     expect((await fetch(new URL("/item/123", host.url))).status).toBe(404);
   } finally {
     await host.stop(true);
+  }
+});
+
+test("browser entries can bundle alone while selected islands keep their lazy imports", async () => {
+  const options = await fixture();
+  const single = await build({ ...options, splitting: false });
+  expect(single.files.filter((file) => file.path.endsWith(".js"))).toHaveLength(1);
+  expect(single.assets["client.css"]).toMatch(/\.css$/);
+  const guide = join(dir, "guide.ts");
+  await Bun.write(guide, 'document.body.onkeydown = () => import("./guide-view");');
+  await Bun.write(join(dir, "guide-view.ts"), 'console.log("keyboard")');
+  const entries = { ...options.entries, guide };
+  const mixed = await build({ ...options, entries, splitting: ["client"] });
+  const scripts = mixed.files.filter((file) => file.path.endsWith(".js"));
+  expect(scripts).toHaveLength(3);
+  expect(scripts.find((file) => file.path === mixed.assets["guide"])!.imports).toEqual([]);
+  expect(scripts.find((file) => file.path === mixed.assets["client"])!.imports.some((path) => path.endsWith(".js"))).toBeTrue();
+  await assert.rejects(build({ ...options, splitting: ["missing"] }), /Unknown split entry missing/);
+});
+
+test("staticMaxAge lets a browser reuse public documents and leaves live response headers alone", async () => {
+  const options = await fixture();
+  await assert.rejects(build({ ...options, staticMaxAge: -1 }), /Invalid staticMaxAge/);
+  const result = await build({ ...options, staticMaxAge: 30 });
+  const server = await preview({ outDir: options.outDir, port: 0 });
+  try {
+    const cache = async (path: string) => (await fetch(new URL(path, server.url))).headers.get("Cache-Control");
+    expect(await cache("/")).toBe("public, max-age=30");
+    expect(await cache("/about")).toBe("public, max-age=30");
+    expect(await cache(result.assets["client"]!)).toContain("immutable");
+    expect(await cache("/item/live")).toBe("private, no-store");
+  } finally {
+    await server.stop(true);
   }
 });
 
@@ -106,12 +140,39 @@ test("dev serves the original Hono app and only enhances pages that use modules"
     const get = async (path: string) => (await fetch(new URL(path, host.server.url))).text();
     const html = await get("/");
     expect(html).toContain("/_dev/reload.js");
+    expect(await get("/_dev/reload.js")).not.toContain("setInterval");
+    const frame = await fetch(host.server.url, { headers: { "Sec-Fetch-Dest": "iframe" } });
+    expect(await frame.text()).not.toContain("/_dev/reload.js");
     expect(await get("/about")).not.toContain("<script");
     expect(await get("/item/direct")).toContain("<p>direct</p>");
     const asset = html.match(/src="(\/assets\/[^"]+)"/)?.[1];
     assert.ok(asset);
     expect(await get(asset)).toContain("onclick");
   } finally {
+    await host.close();
+  }
+});
+
+test("development pushes new versions to the open page after a successful rebuild", async () => {
+  const options = await fixture();
+  const host = await dev({ ...options, port: 0, watch: [dir] });
+  const socket = new WebSocket(new URL("/_dev/reload", host.server.url).href.replace("http:", "ws:"));
+  try {
+    const version = () =>
+      new Promise<string>((resolve, reject) => {
+        socket.onmessage = (event) => resolve(event.data);
+        socket.onerror = () => reject(new Error("Dev socket failed"));
+      });
+    const id = await version();
+    const html = await (await fetch(host.server.url)).text();
+    expect(html).toContain('data-reload="' + id + '"');
+    const next = version();
+    await Bun.write(options.entries.client, 'console.log("rebuild")');
+    const changed = await next;
+    expect(changed).not.toEqual(id);
+    expect(await (await fetch(host.server.url)).text()).toContain('data-reload="' + changed + '"');
+  } finally {
+    socket.close();
     await host.close();
   }
 });

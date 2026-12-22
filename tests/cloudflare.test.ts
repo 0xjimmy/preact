@@ -30,12 +30,24 @@ test("Cloudflare packages only the Worker and public files and cleans up failed 
     assert.equal(config.manifest.mainModule, "index.js");
     assert(!("entrypoint" in config));
     assert(existsSync(join(output, "config.json")));
+    const headers = join(worker, "assets/_headers");
+    assert(!existsSync(headers));
+    mkdirSync(join(root, "dist/public/assets"));
+    writeFileSync(join(root, "dist/public/assets/app-abcd1234.js"), "export{}");
+    writeFileSync(join(root, "dist/manifest.json"), JSON.stringify({ staticMaxAge: 30, files: [{ path: "/assets/app-abcd1234.js" }] }));
+    assert.equal(build().status, 0);
+    assert.equal(readFileSync(headers, "utf8"), "/*\n  Cache-Control: public, max-age=30\n/assets/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n");
+    writeFileSync(join(root, "dist/public/assets/fixed.js"), "export{}");
+    assert.equal(build().status, 0);
+    assert.equal(readFileSync(headers, "utf8"), "/*\n  Cache-Control: public, max-age=30\n");
+    writeFileSync(join(root, "dist/public/_headers"), "/app\n  Cache-Control: no-cache\n");
 
     const settings = { complianceRegion: "public" };
     const configPath = join(root, "cloudflare.config.ts");
     writeFileSync(configPath, "export default " + JSON.stringify({ ...settings, worker: { name: "demo", compatibilityDate: "2026-12-01", entrypoint: "./dist/server/index.js" } }));
     const configured = build();
     assert.equal(configured.status, 0, configured.stderr);
+    assert.equal(readFileSync(headers, "utf8"), "/app\n  Cache-Control: no-cache\n");
     assert.deepEqual(JSON.parse(readFileSync(join(output, "config.json"), "utf8")).settings, settings);
 
     rmSync(join(root, "dist/public"), { recursive: true });

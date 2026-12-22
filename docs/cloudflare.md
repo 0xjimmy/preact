@@ -16,6 +16,10 @@ The helper checks the Worker entry point, replaces `.cloudflare/output` and writ
 Keep secrets and source maps outside `dist/public`. The helper copies the entire public directory and follows symbolic links.
 The dry run checks this output without an upload.
 
+Set `staticMaxAge` in the build to let browsers reuse public files. The packager writes [static asset headers](https://developers.cloudflare.com/workers/static-assets/headers/) in the Cloudflare output.
+If the app supplies `public/_headers`, that file controls all static headers instead. The generated rules give `/assets/*` a one-year immutable lifetime only when the build owns every file there.
+The docs use 30 seconds for other public files. Keep the previous build's hashed assets available until cached HTML expires. A live Hono route still controls its own cache policy.
+
 With the workspace version of `workerd`, start the local runtime from the same directory.
 
 ```sh

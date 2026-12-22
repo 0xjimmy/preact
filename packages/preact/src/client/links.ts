@@ -2,6 +2,9 @@ import { schedule } from "./schedule";
 
 interface Options {
   concurrency?: number;
+  /** Opt unmarked public links into intent prefetch. Explicit data-prefetch modes take priority. */
+  intent?: (url: URL) => boolean;
+  hoverDelay?: number;
   target?: string;
   islands?: { scan(scope: ParentNode): void; release(scope: ParentNode): void };
 }
@@ -31,8 +34,9 @@ function reducedData() {
   return (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData || matchMedia("(prefers-reduced-data: reduce)").matches;
 }
 
-export function prefetchLinks({ concurrency = 2, target, islands }: Options = {}) {
+export function prefetchLinks({ concurrency = 2, intent, hoverDelay = 0, target, islands }: Options = {}) {
   if (!Number.isSafeInteger(concurrency) || concurrency < 1) throw new RangeError("Use a positive concurrency");
+  if (!Number.isFinite(hoverDelay) || hoverDelay < 0) throw new RangeError("Use a non-negative hover delay");
   const lifetime = new AbortController();
   const { signal } = lifetime;
   const queue = new Map<string, HTMLAnchorElement>();
@@ -62,21 +66,29 @@ export function prefetchLinks({ concurrency = 2, target, islands }: Options = {}
   function enqueue(link: HTMLAnchorElement, event?: MouseEvent) {
     const url = destination(link, event);
     if (!url || reducedData()) return;
+    if (link.dataset["prefetch"] === undefined && !intent?.(url)) return;
     url.hash = "";
     if (!seen.has(url.href)) {
       queue.set(url.href, link);
       pump();
     }
   }
-  function intent(event: Event) {
+  let hover: ReturnType<typeof setTimeout> | undefined;
+  function onIntent(event: Event) {
     if (!(event.target instanceof Element)) return;
-    const link = event.target.closest<HTMLAnchorElement>("a[href][data-prefetch]");
+    const link = event.target.closest<HTMLAnchorElement>(intent ? "a[href]" : "a[href][data-prefetch]");
     if (!(link instanceof HTMLAnchorElement)) return;
-    const mode = link.dataset["prefetch"];
-    if (mode === "intent" || mode === (event.type === "focusin" ? "focus" : event.type === "pointerdown" ? "tap" : "hover"))
-      enqueue(link, event instanceof MouseEvent ? event : undefined);
+    const mode = link.dataset["prefetch"] ?? "intent";
+    const trigger = event.type === "focusin" ? "focus" : event.type === "pointerdown" ? "tap" : "hover";
+    if (mode !== "intent" && mode !== trigger) return;
+    const pointer = event instanceof MouseEvent ? event : undefined;
+    clearTimeout(hover);
+    if (trigger !== "hover" || !hoverDelay) return enqueue(link, pointer);
+    hover = setTimeout(() => {
+      if (link.matches(":hover")) enqueue(link, pointer);
+    }, hoverDelay);
   }
-  for (const type of ["pointerdown", "pointerover", "focusin"]) document.addEventListener(type, intent, { signal });
+  for (const type of ["pointerdown", "pointerover", "focusin"]) document.addEventListener(type, onIntent, { signal });
 
   let scheduled: AbortController | undefined;
   function scan() {
@@ -146,6 +158,8 @@ export function prefetchLinks({ concurrency = 2, target, islands }: Options = {}
         }
       } catch {
         if (!pending.aborted) {
+          // Release any unread response before falling back to browser navigation.
+          request?.abort();
           if (back) location.reload();
           else location.assign(url);
         }
@@ -182,6 +196,7 @@ export function prefetchLinks({ concurrency = 2, target, islands }: Options = {}
     );
   }
   return () => {
+    clearTimeout(hover);
     request?.abort();
     lifetime.abort();
     scheduled?.abort();

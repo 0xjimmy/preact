@@ -13,6 +13,8 @@ export interface BuildOptions extends BundleOptions, Omit<PrerenderOptions, "out
   outDir?: string;
   publicDir?: string | false;
   output?: "hybrid" | "static";
+  /** Browser freshness in seconds for public files. Live routes control their own response headers. */
+  staticMaxAge?: number;
 }
 
 const format = "@0xjimmy/preact/1";
@@ -22,6 +24,8 @@ function contains(base: string, path: string) {
 }
 
 async function prepare(options: BuildOptions) {
+  const age = options.staticMaxAge;
+  if (age !== undefined && (!Number.isSafeInteger(age) || age < 0 || age > 2147483647)) throw new RangeError("Invalid staticMaxAge");
   const out = resolve(options.outDir ?? "dist");
   const source = options.publicDir === false ? undefined : resolve(options.publicDir ?? "public");
   if (
@@ -93,6 +97,7 @@ export async function build(options: BuildOptions) {
     if (options.output === "static") await rm(dirname(entry), { recursive: true });
     const manifest = {
       format,
+      staticMaxAge: options.staticMaxAge,
       assets,
       files: report,
       pages,
