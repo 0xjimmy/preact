@@ -206,6 +206,9 @@ Use the starter and the docs application as the source of the examples. Keep the
 Place the tools on the right when the card is at least 42 rem wide and below the preview on smaller cards. Let readers resize with a pointer or the arrow keys.
 Animate the toggle unless the reader prefers reduced motion. The closed panel is inert. Preserve the divider size on reopening.
 Render the first example in the guide. Keep a direct link for later previews until the reader approaches the card. Each example controls its own hydration.
+Reserve each later card's height. Mount the divider, tools and frame together when the card comes within 128 pixels of the viewport.
+Keep a focused fallback link until the reader leaves it. On static hosts, show Source and Config for a missing live endpoint.
+Create the header dialogs on first use. Keep each native dialog after it closes so the browser can restore focus. Release the list while the dialog is closed.
 
 | Tab     | Evidence                                                                                                                                                                                    |
 | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |

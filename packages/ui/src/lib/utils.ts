@@ -7,15 +7,7 @@
  */
 
 export type ClassValue =
-  | string
-  | number
-  | bigint
-  | null
-  | undefined
-  | false
-  | ClassValue[]
-  | Record<string, boolean | null | undefined>
-  | { readonly value: string | null | undefined };
+  string | number | bigint | null | undefined | false | ClassValue[] | Record<string, boolean | null | undefined> | { readonly value: string | null | undefined };
 
 function flatten(value: ClassValue, out: string[]): void {
   if (value === null || value === undefined || value === false || value === 0) return;
@@ -229,10 +221,22 @@ function mergeClasses(classes: readonly string[]): string[] {
   return result.filter((className) => className !== "");
 }
 
+// Reuse repeated class lists in the browser. Do not retain application input across server requests.
+const merged = typeof document === "undefined" ? undefined : new Map<string, string>();
+
 /** Join class values and resolve common Tailwind conflicts. */
 export function cn(...inputs: ClassValue[]): string {
   const classes: string[] = [];
   for (const input of inputs) flatten(input, classes);
-  const expanded = classes.flatMap((entry) => entry.split(/\s+/).filter(Boolean));
-  return mergeClasses(expanded).join(" ");
+  // Read reactive inputs before lookup so a hit still subscribes the caller.
+  const key = classes.join(" ");
+  if (!/\s/.test(key)) return key;
+  const hit = merged?.get(key);
+  if (hit !== undefined) return hit;
+  const result = mergeClasses(key.split(/\s+/)).join(" ");
+  if (merged && key.length <= 4096) {
+    if (merged.size >= 256) merged.clear();
+    merged.set(key, result);
+  }
+  return result;
 }

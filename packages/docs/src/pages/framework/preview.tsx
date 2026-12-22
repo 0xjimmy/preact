@@ -1,15 +1,29 @@
 import { Badge, Button, Card, CardAction, CardHeader, CardTitle, Empty, EmptyDescription, ExternalLink, PanelRight } from "@0xjimmy/preact-ui-components";
 import { Sidebar, SidebarProvider, SidebarTrigger, useSidebar } from "@0xjimmy/preact-ui-components";
 import { ResizableHandle, ResizablePanel, ResizablePanelGroup, Tabs, TabsContent, TabsList, TabsTrigger } from "@0xjimmy/preact-ui-components";
-import { useComputed, useSignal, type Signal } from "@preact/signals";
+import { useComputed, useSignal, type ReadonlySignal } from "@preact/signals";
 import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
 import { staticOnly } from "../../site/config";
 import { Files, hasSignals, samples, type SamplePath } from "./files";
 import { Network, Signals } from "./inspect";
 
-function Tools({ title, path, preview, unavailable }: { title: string; path: Signal<SamplePath>; preview: Signal<Document | null>; unavailable: boolean }) {
-  const current = path.value;
+type Preview = ReadonlySignal<Document | null>;
+
+// Only the active inspector needs to subscribe when the iframe finishes loading or the panel opens.
+function Inspector({ preview, panel: Panel }: { preview: Preview; panel: typeof Network | typeof Signals }) {
+  const { open } = useSidebar();
   const doc = preview.value;
+  return doc ? (
+    <Panel doc={doc} open={open} />
+  ) : (
+    <p class="p-4 text-muted-foreground" role="status">
+      Waiting for the preview…
+    </p>
+  );
+}
+
+function Tools({ title, path, preview, unavailable }: { title: string; path: ReadonlySignal<SamplePath>; preview: Preview; unavailable: boolean }) {
+  const current = path.value;
   const choice = useSignal<string>();
   const signals = !unavailable && hasSignals(current);
   const tabs = unavailable ? ["Source", "Config"] : signals ? ["Network", "Signals", "Source", "Config"] : ["Network", "Source", "Config"];
@@ -18,13 +32,7 @@ function Tools({ title, path, preview, unavailable }: { title: string; path: Sig
     if (selected && (selected !== "Signals" || hasSignals(path.value))) return selected;
     return unavailable ? "Source" : samples[path.value].tab;
   });
-  const { open } = useSidebar();
   const active = tab.value;
-  const waiting = (
-    <p class="p-4 text-muted-foreground" role="status">
-      Waiting for the preview…
-    </p>
-  );
   return (
     <Tabs value={tab} onValueChange={(name) => (choice.value = name)} class="h-full min-w-0 gap-0">
       <TabsList variant="line" aria-label={title} class="h-11 w-full shrink-0 justify-start gap-3 overflow-x-auto border-b px-2">
@@ -36,12 +44,12 @@ function Tools({ title, path, preview, unavailable }: { title: string; path: Sig
       </TabsList>
       {!unavailable && (
         <TabsContent value="Network" class="min-h-0 overflow-auto">
-          {active === "Network" && (doc ? <Network doc={doc} open={open} /> : waiting)}
+          {active === "Network" && <Inspector preview={preview} panel={Network} />}
         </TabsContent>
       )}
       {signals && (
         <TabsContent value="Signals" class="min-h-0 overflow-auto">
-          {active === "Signals" && (doc ? <Signals doc={doc} open={open} /> : waiting)}
+          {active === "Signals" && <Inspector preview={preview} panel={Signals} />}
         </TabsContent>
       )}
       {(["Source", "Config"] as const).map((name) => (
@@ -66,14 +74,14 @@ export function Example({ path, title, live = false, defer = false, compact }: E
   const url = useComputed(() => "/examples" + current.value);
   const mode = useComputed(() => samples[current.value].mode);
   const unavailable = staticOnly && live;
-  const ready = useSignal(!defer);
+  const ready = useSignal(!defer || unavailable);
   const mounted = ready.value;
   const initial = "/examples" + path;
 
   // CSS chooses the layout before hydration. Use the same axis for pointer and keyboard resizing.
   useLayoutEffect(() => {
     const group = panes.current;
-    if (!group) return;
+    if (!mounted || !group) return;
     const sync = () => {
       stacked.value = getComputedStyle(group).flexDirection === "column";
     };
@@ -81,19 +89,19 @@ export function Example({ path, title, live = false, defer = false, compact }: E
     observer.observe(group);
     sync();
     return () => observer.disconnect();
-  }, []);
+  }, [mounted]);
 
-  // The browser may load a lazy frame several screens early. Keep a real link until this card is close.
+  // Reserve the panel height, but do not mount its frame, tabs or resizer until the reader is close.
   useEffect(() => {
     const group = panes.current;
-    if (unavailable || mounted || !group) return;
+    if (mounted || !group) return;
     if (!("IntersectionObserver" in window)) {
       ready.value = true;
       return;
     }
     const observer = new IntersectionObserver(
       (entries) => {
-        if (entries.some((entry) => entry.isIntersecting)) ready.value = true;
+        if (entries.some((entry) => entry.isIntersecting) && !group.contains(document.activeElement)) ready.value = true;
       },
       { rootMargin: "128px" },
     );
@@ -135,7 +143,6 @@ export function Example({ path, title, live = false, defer = false, compact }: E
     preview.value = null;
     current.value = path;
     if (frame.current) frame.current.src = initial;
-    else ready.value = true;
   }
 
   return (
@@ -154,9 +161,11 @@ export function Example({ path, title, live = false, defer = false, compact }: E
           <CardAction class="flex shrink-0 items-center gap-1 self-center">
             {!unavailable && (
               <>
-                <Button type="button" size="sm" variant="ghost" class="px-2 text-xs" onClick={reset}>
-                  Reset
-                </Button>
+                {mounted && (
+                  <Button type="button" size="sm" variant="ghost" class="px-2 text-xs" onClick={reset}>
+                    Reset
+                  </Button>
+                )}
                 <Button asChild size="icon-sm" variant="ghost">
                   <a href={url} target="_blank" rel="noopener" title="Open example" aria-label={"Open " + title + " in a new tab"}>
                     <ExternalLink />
@@ -164,34 +173,40 @@ export function Example({ path, title, live = false, defer = false, compact }: E
                 </Button>
               </>
             )}
-            <SidebarTrigger type="button" size="icon-sm" aria-label={"Toggle " + title + " tools"} title="Toggle tools" class="aria-expanded:bg-muted">
-              <PanelRight class="endpoint-toggle rtl:-scale-x-100" aria-hidden="true" />
-            </SidebarTrigger>
+            {mounted && (
+              <SidebarTrigger type="button" size="icon-sm" aria-label={"Toggle " + title + " tools"} title="Toggle tools" class="aria-expanded:bg-muted">
+                <PanelRight class="endpoint-toggle rtl:-scale-x-100" aria-hidden="true" />
+              </SidebarTrigger>
+            )}
           </CardAction>
         </CardHeader>
-        <ResizablePanelGroup ref={panes} orientation={stacked.value ? "vertical" : "horizontal"} class="endpoint-panes" data-compact={compact || undefined}>
-          <ResizablePanel minSize={34} class="min-w-0">
-            {unavailable ? (
-              <Empty class="h-full">
-                <EmptyDescription>
-                  Run <code>bun dev</code> and open <code>{initial}</code> for this live example. Source and Config are available here.
-                </EmptyDescription>
-              </Empty>
-            ) : !mounted ? (
-              <a href={initial} class="grid size-full place-content-center underline underline-offset-4">
-                Open {title}
-              </a>
-            ) : (
-              <iframe ref={frame} title={title} loading="lazy" src={initial} class="block size-full bg-background [color-scheme:light] dark:[color-scheme:dark]" />
-            )}
-          </ResizablePanel>
-          <ResizableHandle hidden={hidden} withHandle aria-label={"Resize " + title + " preview"} />
-          <ResizablePanel minSize={35} defaultSize={stacked.value ? 44 : 54} class="min-w-0">
-            <Sidebar aria-label={title + " tools"} class="h-full w-full border-0 bg-card text-card-foreground sm:w-full">
-              <Tools title={title} path={current} preview={preview} unavailable={unavailable} />
-            </Sidebar>
-          </ResizablePanel>
-        </ResizablePanelGroup>
+        {!mounted ? (
+          <div ref={panes} class="endpoint-panes grid place-content-center" data-compact={compact || undefined}>
+            <a href={initial} class="underline underline-offset-4" onBlur={() => (ready.value = true)}>
+              Open {title}
+            </a>
+          </div>
+        ) : (
+          <ResizablePanelGroup ref={panes} orientation={stacked.value ? "vertical" : "horizontal"} class="endpoint-panes" data-compact={compact || undefined}>
+            <ResizablePanel minSize={34} class="min-w-0">
+              {unavailable ? (
+                <Empty class="h-full">
+                  <EmptyDescription>
+                    Run <code>bun dev</code> and open <code>{initial}</code> for this live example. Source and Config are available here.
+                  </EmptyDescription>
+                </Empty>
+              ) : (
+                <iframe ref={frame} title={title} loading="lazy" src={initial} class="block size-full bg-background [color-scheme:light] dark:[color-scheme:dark]" />
+              )}
+            </ResizablePanel>
+            <ResizableHandle hidden={hidden} withHandle aria-label={"Resize " + title + " preview"} />
+            <ResizablePanel minSize={35} defaultSize={stacked.value ? 44 : 54} class="min-w-0">
+              <Sidebar aria-label={title + " tools"} class="h-full w-full border-0 bg-card text-card-foreground sm:w-full">
+                <Tools title={title} path={current} preview={preview} unavailable={unavailable} />
+              </Sidebar>
+            </ResizablePanel>
+          </ResizablePanelGroup>
+        )}
       </SidebarProvider>
     </Card>
   );

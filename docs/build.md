@@ -56,6 +56,8 @@ Use one entry for related pages so the browser can reuse it. Keep the full examp
 The [docs build](../packages/docs/build.ts) reads [section files](../packages/docs/src/sections).
 Each section lists its public paths, titles and Preact views. The [preparation step](../packages/docs/prepare.ts) generates a browser entry for each section and a list for the Hono server.
 The server prerenders each route and links its section script. Keep the section list and client entry points in sync by editing the source files only.
+The [docs entry](../packages/docs/src/main.tsx) attaches handlers after the first paint opportunity. An early click, key, focus or pointer press starts the same work immediately.
+Each document records one `docs:hydrate` measurement. The [page test](testing.md) reports it separately from transfer size and browser script time.
 
 ## Output
 

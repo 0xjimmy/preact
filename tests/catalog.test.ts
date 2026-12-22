@@ -2,6 +2,7 @@ import { test } from "bun:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
+import { computed, signal } from "@preact/signals";
 
 import { cn } from "../packages/ui/src/lib/utils";
 import registry from "../packages/ui/registry.json" with { type: "json" };
@@ -10,6 +11,21 @@ test("spacing overrides preserve responsive classes", () => {
   assert.equal(cn("px-6 py-6 md:px-4", "p-0"), "md:px-4 p-0");
   assert.equal(cn("px-6 py-6", "px-2 py-4"), "px-2 py-4");
   assert.equal(cn("mt-4 sm:mt-6", "-mt-2"), "sm:mt-6 -mt-2");
+});
+
+test("class lists normalize whitespace and track each reactive input", () => {
+  assert.equal(cn("   ", ["", " p-3  \t px-2"], { "m-1": true }), "p-3 px-2 m-1");
+  assert.equal(cn(""), "");
+  assert.equal(cn("container"), "container");
+  const first = signal("px-2");
+  const second = signal("px-2");
+  const a = computed(() => cn("px-4 py-3", first));
+  const b = computed(() => cn("px-4 py-3", second));
+  assert.equal(a.value, "py-3 px-2");
+  assert.equal(b.value, a.value);
+  second.value = "p-0";
+  assert.equal(b.value, "p-0");
+  assert.equal(a.value, "py-3 px-2");
 });
 
 const raw = readFileSync("docs/components.md", "utf8");

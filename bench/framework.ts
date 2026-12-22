@@ -37,7 +37,7 @@ async function noScript() {
     await open("/docs/framework/rendering");
     const later = await view.cdp<{ nodeId: number }>("DOM.querySelector", {
       nodeId: await documentNode(),
-      selector: '[data-endpoint="/examples/stream"] [data-slot="resizable-panel"] a[href="/examples/stream"]',
+      selector: '[data-endpoint="/examples/stream"] .endpoint-panes a[href="/examples/stream"]',
     });
     assert.ok(later.nodeId, "A deferred preview needs a native link when scripts are off");
     await open("/examples/about");
@@ -357,15 +357,17 @@ async function coldLoads() {
     for (const [path, limit, scriptLimit] of budgets) {
       requests = [];
       await open(path);
-      await evaluate(view, async () => {
+      const hydration = await evaluate(view, async () => {
         await document.fonts.ready;
         await new Promise((done) => setTimeout(done, 1000));
+        return performance.getEntriesByName("docs:hydrate", "measure").map((entry) => entry.duration);
       });
+      assert.equal(hydration.length, 1, path + " must hydrate the document once");
       const scripts = requests.filter(({ type }) => type === "Script").length;
       const documents = requests.filter(({ type }) => type === "Document").length;
       assert.equal(documents, path.startsWith("/docs/framework") ? 2 : 1, path);
       assert.ok(requests.length <= limit && scripts <= scriptLimit, path + " exceeded its request budget " + JSON.stringify(requests));
-      reports.push({ path, scripts, requests });
+      reports.push({ path, scripts, requests, hydrationMs: hydration[0] });
     }
   } finally {
     watch.abort();
@@ -382,7 +384,25 @@ async function docsShell() {
   await viewport(view);
   await open("/docs/components/tabs");
   await settle(view);
+  assert.equal(await evaluate(view, () => document.querySelectorAll('[data-slot="site-header"] dialog').length), 0);
   assert.equal(await evaluate(view, () => document.querySelectorAll('[data-slot="site-header"] :is([data-command-item],[data-slot="sheet"] a)').length), 0);
+  const firstClick = await evaluate(view, async () => {
+    const sidebar = document.querySelector('[data-slot="site-docs-sidebar"]');
+    const button = document.querySelectorAll<HTMLButtonElement>('main [role="tab"]')[1]!;
+    const list = button.closest('[role="tablist"]');
+    button.focus();
+    button.click();
+    await new Promise(requestAnimationFrame);
+    return {
+      selected: button.getAttribute("aria-selected"),
+      panel: !document.getElementById(button.getAttribute("aria-controls")!)!.hidden,
+      focus: button === document.activeElement,
+      list: list === document.querySelector('main [role="tablist"]'),
+      sidebar: sidebar === document.querySelector('[data-slot="site-docs-sidebar"]'),
+      hydrations: performance.getEntriesByName("docs:hydrate", "measure").length,
+    };
+  });
+  assert.deepEqual(firstClick, { selected: "true", panel: true, focus: true, list: true, sidebar: true, hydrations: 1 });
   const links = await evaluate(view, () =>
     ["/docs/framework", "/docs/framework/routing"].map((href) => {
       const rect = document.querySelector('.site-nav-link[href="' + href + '"]')!.getBoundingClientRect();
@@ -398,7 +418,7 @@ async function docsShell() {
     button.focus();
     button.click();
   });
-  await until("open search", () => !!document.querySelector('[data-slot="site-header"] [data-command-item]'));
+  await until("open search", () => !!document.querySelector('[data-slot="site-header"] dialog[open] [data-command-item]'));
   assert.deepEqual(
     await evaluate(view, () =>
       performance
@@ -417,19 +437,37 @@ async function docsShell() {
   await view.press("ArrowDown");
   assert.equal(await evaluate(view, () => document.activeElement?.textContent), "Caching and ISR");
   await view.press("Escape");
-  await until("closed search", () => !document.querySelector('[data-slot="site-header"] [data-command-item]'));
+  await until(
+    "closed search",
+    () => !document.querySelector('[data-slot="site-header"] [data-command-item]') && document.activeElement?.getAttribute("aria-label") === "Search documentation",
+  );
   await viewport(view, 390);
   await evaluate(view, () => {
     const button = document.querySelector<HTMLButtonElement>('button[aria-label="Open navigation"]')!;
     button.focus();
     button.click();
   });
-  await until("mobile menu", () => !!document.querySelector('[data-slot="sheet"] a[href="/docs/framework"]'));
+  await until("mobile menu", () => !!document.querySelector('[data-slot="sheet"][open] a[href="/docs/framework"]'));
   await view.press("Escape");
   await until("closed mobile menu", () => !document.querySelector('[data-slot="sheet"] a') && document.activeElement?.getAttribute("aria-label") === "Open navigation");
   assert.equal(await evaluate(view, () => document.querySelector('[data-slot="site-docs-sidebar"] [aria-current="page"]')?.textContent), "Tabs");
   await viewport(view);
-  console.log("Hover dwell, keyboard search and mobile navigation passed");
+  // Start search during document capture, before the scheduled hydration task gets a turn.
+  const { identifier } = await view.cdp<{ identifier: string }>("Page.addScriptToEvaluateOnNewDocument", {
+    source: `document.addEventListener("DOMContentLoaded", () => {
+      document.dispatchEvent(new KeyboardEvent("keydown", { key: "k", ctrlKey: true, bubbles: true, cancelable: true }));
+    }, { once: true })`,
+  });
+  try {
+    await open("/docs/components/tabs");
+    await until("early Ctrl+K", () => document.activeElement?.getAttribute("data-slot") === "command-input");
+    assert.equal(await evaluate(view, () => performance.getEntriesByName("docs:hydrate", "measure").length), 1);
+  } finally {
+    await view.cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+  }
+  await view.press("Escape");
+  await until("early search closed", () => !document.querySelector("dialog[open]"));
+  console.log("One hydration, first tab click, hover dwell, early keyboard search and mobile navigation passed");
 }
 
 async function toolsMotion() {
@@ -605,8 +643,16 @@ async function network() {
   await open("/docs/framework/rendering");
   await until("static preview", () => !!document.querySelector("iframe")?.contentDocument?.querySelector("main"));
   assert.deepEqual(await evaluate(view, () => [...document.querySelectorAll("iframe")].map((item) => item.getAttribute("src"))), ["/examples/about"]);
-  await evaluate(view, () => document.querySelector('[data-endpoint="/examples/deferred"]')!.scrollIntoView({ block: "center", behavior: "instant" }));
+  const reserved = await evaluate(view, () => {
+    const card = document.querySelector<HTMLElement>('[data-endpoint="/examples/deferred"]')!;
+    const height = card.offsetHeight;
+    const controls = card.querySelectorAll("iframe, [role=tab], [role=separator]").length;
+    card.scrollIntoView({ block: "center", behavior: "instant" });
+    return { height, controls };
+  });
+  assert.equal(reserved.controls, 0);
   await until("deferred preview", () => document.querySelectorAll('[data-endpoint="/examples/deferred"] summary').length === 3);
+  assert.equal(await evaluate(view, () => document.querySelector<HTMLElement>('[data-endpoint="/examples/deferred"]')!.offsetHeight), reserved.height);
   assert.deepEqual(await evaluate(view, () => [...document.querySelectorAll('[data-endpoint="/examples/deferred"] summary code')].map((item) => item.textContent).sort()), [
     "/examples/deferred",
     "/examples/fragment/private",

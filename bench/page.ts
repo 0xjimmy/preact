@@ -48,6 +48,7 @@ try {
       observedMs: performance.now(),
       ttfbMs: nav.responseStart,
       loadMs: nav.loadEventEnd,
+      hydrationMs: performance.getEntriesByName("docs:hydrate", "measure")[0]?.duration ?? null,
       fcpMs: performance.getEntriesByName("first-contentful-paint")[0]?.startTime ?? null,
       lcpMs: buffered("largest-contentful-paint").at(-1)?.startTime ?? null,
       cls,

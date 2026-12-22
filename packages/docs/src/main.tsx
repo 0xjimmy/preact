@@ -17,7 +17,9 @@ export function start(pages: readonly Page[]) {
   const activate = () => {
     if (pending.signal.aborted) return;
     pending.abort();
+    const start = performance.now();
     hydrate(view(page), root);
+    performance.measure("docs:hydrate", { start });
   };
   for (const event of ["pointerdown", "keydown", "focusin", "click"]) document.addEventListener(event, activate, { capture: true, signal: pending.signal });
   requestAnimationFrame(() => setTimeout(activate, 0));

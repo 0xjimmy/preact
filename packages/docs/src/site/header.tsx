@@ -2,7 +2,7 @@ import { distribution } from "./config";
 import { navigation } from "./navigation";
 import { useSignal, type ReadonlySignal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
-import { useEffect } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
 import { usePath } from "./location";
 import {
   Button,
@@ -46,16 +46,22 @@ export function ThemeToggle() {
   );
 }
 
-// Keep the dialog and its trigger mounted. Only the open list needs a second copy of the navigation.
-function OpenList({ open, children }: { open: ReadonlySignal<boolean>; children: ComponentChildren }) {
-  return open.value ? children : null;
+// Mount each dialog on demand. Keep the native dialog for focus return, but release its list on close.
+function WhenOpen({ open, keep, children }: { open: ReadonlySignal<boolean>; keep?: boolean; children: ComponentChildren }) {
+  const mounted = useRef(false);
+  if (mounted.current || open.value) {
+    mounted.current = !!keep;
+    return children;
+  }
+  return null;
 }
 
 export function Header() {
   const path = usePath();
   const searchOpen = useSignal(false);
   const menuOpen = useSignal(false);
-  useEffect(() => {
+  // An early shortcut can start hydration in the capture phase. Subscribe before the key reaches window.
+  useLayoutEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
         event.preventDefault();
@@ -72,25 +78,27 @@ export function Header() {
           <SheetTrigger variant="ghost" class="h-9 gap-2 px-2 text-base lg:hidden" aria-label="Open navigation">
             <Menu aria-hidden="true" /> Menu
           </SheetTrigger>
-          <SheetContent side="left" class="w-72 p-4">
-            <SheetHeader class="px-2 pb-2">
-              <SheetTitle>Navigation</SheetTitle>
-            </SheetHeader>
-            <Button
-              type="button"
-              variant="outline"
-              class="mx-2 mb-3 justify-start sm:hidden"
-              onClick={() => {
-                menuOpen.value = false;
-                searchOpen.value = true;
-              }}
-            >
-              <Search aria-hidden="true" /> Search documentation
-            </Button>
-            <OpenList open={menuOpen}>
-              <SidebarNav onNavigate={() => (menuOpen.value = false)} />
-            </OpenList>
-          </SheetContent>
+          <WhenOpen open={menuOpen} keep>
+            <SheetContent side="left" class="w-72 p-4">
+              <SheetHeader class="px-2 pb-2">
+                <SheetTitle>Navigation</SheetTitle>
+              </SheetHeader>
+              <Button
+                type="button"
+                variant="outline"
+                class="mx-2 mb-3 justify-start sm:hidden"
+                onClick={() => {
+                  menuOpen.value = false;
+                  searchOpen.value = true;
+                }}
+              >
+                <Search aria-hidden="true" /> Search documentation
+              </Button>
+              <WhenOpen open={menuOpen}>
+                <SidebarNav onNavigate={() => (menuOpen.value = false)} />
+              </WhenOpen>
+            </SheetContent>
+          </WhenOpen>
         </Sheet>
 
         <NavigationBar aria-label="Main" class="hidden lg:flex">
@@ -143,20 +151,22 @@ export function Header() {
         </div>
       </div>
 
-      <CommandDialog open={searchOpen} title="Search documentation" description="Find a component or page">
-        <CommandInput aria-label="Search documentation" placeholder="Search documentation..." />
-        <CommandList>
-          <CommandEmpty>No results found.</CommandEmpty>
-          <OpenList open={searchOpen}>
-            <SearchResults
-              onSelect={(href) => {
-                searchOpen.value = false;
-                location.assign(href);
-              }}
-            />
-          </OpenList>
-        </CommandList>
-      </CommandDialog>
+      <WhenOpen open={searchOpen} keep>
+        <CommandDialog open={searchOpen} title="Search documentation" description="Find a component or page">
+          <CommandInput aria-label="Search documentation" placeholder="Search documentation..." />
+          <CommandList>
+            <CommandEmpty>No results found.</CommandEmpty>
+            <WhenOpen open={searchOpen}>
+              <SearchResults
+                onSelect={(href) => {
+                  searchOpen.value = false;
+                  location.assign(href);
+                }}
+              />
+            </WhenOpen>
+          </CommandList>
+        </CommandDialog>
+      </WhenOpen>
     </header>
   );
 }

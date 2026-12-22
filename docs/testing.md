@@ -9,11 +9,14 @@ activation modes, DOM identity, text changes, resource prefetch, history, typed 
 The counter test clicks twice after parsing and before the module runs. A third click after activation must produce 3 and keep focus.
 It checks hover duration, touch prefetch, download links, mobile navigation, search, the request log, live signals, source files, route options and panel controls.
 The cold load checks count HTTP requests in all frames with the browser cache disabled. They cover six pages at 1024 × 720.
-The runner records paths, types and script counts in `bench/results/framework/requests.json` after fonts load and one more second passes.
+The runner records paths, types, script counts and hydration time in `bench/results/framework/requests.json` after fonts load and one more second passes.
+Each docs page must hydrate its root once. Test the first tab click, an early Ctrl+K and focus return after closing a dialog.
 Tabs and Installation each have a budget of five requests for HTML, CSS, one section script and two fonts.
 Each guide adds one initial preview. Count its documents, scripts and styles too. See the [request limits](implementation.md#transfer-and-caching).
 Check that opening a request row sends no traffic. The log must omit query values and unrelated assets.
-Check that scrolling to a later preview loads it once. Verify the public and protected fragment requests and the embedded search form.
+Check that scrolling to a later preview mounts its controls and frame once without changing the reserved height. Verify the public and protected fragment requests and the embedded search form.
+Check a new cache key and a second read. The local page must keep its timestamp on a hit. With a cookie or disabled browser cache, check the bypass message.
+The data example must keep its public clock while the HTML clock advances. The [cache tests](../tests/cache.test.ts) use a controlled clock to check the 10 and 25 second boundaries.
 It saves the counter results and light and dark captures under `bench/results/framework`. Check the guides and a component page at 390, 1024, 1280 and 2000 pixels.
 Verify that dragging or hiding the panel keeps the current document, counter and form input. Check the divider and file controls with the keyboard.
 Check both axes of the panel transition. With reduced motion enabled the change must take effect immediately.
@@ -87,6 +90,8 @@ The default route is `/docs/components/accordion`. The runner builds the showcas
 
 - Paint times, CLS and long tasks cover the observation window. Missing paint entries return null. Resource timings include the document. Transfer bytes reflect the local server. The script totals cover requests for `.js` and `.mjs` files in the top document. They exclude inline code and resources inside frames.
 - CDP reports task, script, layout and style time, JS heap bytes, DOM nodes and event listeners. Unnamed controls fail the run. Use the interaction bench for keyboard and input latency checks.
+- `hydrationMs` measures elapsed time from the call to build the docs view until Preact returns from `hydrate`. It excludes module loading, later effects and child frames. Pages without this measurement report `null`.
+  Read it with `performance.getEntriesByName("docs:hydrate", "measure")` in the page. Compare it with total task time when the way the page starts changes. The metrics overlap.
 - Use `--save` on an accepted page and `--compare` on the same route and browser mode. Deltas are current minus saved values. Times and memory vary, so review them over several runs.
 
 ## Accessibility
