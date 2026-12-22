@@ -3,15 +3,25 @@ import { useLayoutEffect } from "preact/hooks";
 
 type Side = "top" | "right" | "bottom" | "left";
 type Align = "start" | "center" | "end";
-type Placement = { side: Side | "inline-end"; align?: Align; offset: number; matchWidth?: boolean; selectAlignment?: boolean };
+type Placement = {
+  side: Side | "inline-end";
+  align?: Align;
+  offset: number;
+  matchWidth?: boolean;
+  selectAlignment?: boolean;
+};
 const opposite: Record<Side, Side> = { top: "bottom", bottom: "top", left: "right", right: "left" };
 
-function place(panel: HTMLElement, anchor: HTMLElement, { side: requested, align = "center", offset, matchWidth, selectAlignment }: Placement) {
+function place(
+  panel: HTMLElement,
+  anchor: HTMLElement,
+  { side: requested, align = "center", offset, matchWidth, selectAlignment }: Placement,
+) {
   const { clientWidth, clientHeight } = document.documentElement;
   const edge = 8;
   const rect = anchor.getBoundingClientRect();
   const rtl = getComputedStyle(anchor).direction === "rtl";
-  const preferred = requested === "inline-end" ? rtl ? "left" : "right" : requested;
+  const preferred = requested === "inline-end" ? (rtl ? "left" : "right") : requested;
   if (matchWidth) panel.style.width = `${rect.width}px`;
   const width = panel.offsetWidth;
   const height = panel.offsetHeight;
@@ -21,11 +31,23 @@ function place(panel: HTMLElement, anchor: HTMLElement, { side: requested, align
   const side = room[preferred] < fits + offset + edge && room[other] > room[preferred] ? other : preferred;
   const vertical = side === "top" || side === "bottom";
   const x = vertical
-    ? align === "center" ? rect.left + (rect.width - width) / 2 : (align === "start") !== rtl ? rect.left : rect.right - width
-    : side === "left" ? rect.left - width - offset : rect.right + offset;
+    ? align === "center"
+      ? rect.left + (rect.width - width) / 2
+      : (align === "start") !== rtl
+        ? rect.left
+        : rect.right - width
+    : side === "left"
+      ? rect.left - width - offset
+      : rect.right + offset;
   let y = !vertical
-    ? align === "center" ? rect.top + (rect.height - height) / 2 : align === "start" ? rect.top : rect.bottom - height
-    : side === "top" ? rect.top - height - offset : rect.bottom + offset;
+    ? align === "center"
+      ? rect.top + (rect.height - height) / 2
+      : align === "start"
+        ? rect.top
+        : rect.bottom - height
+    : side === "top"
+      ? rect.top - height - offset
+      : rect.bottom + offset;
 
   const selected = selectAlignment ? panel.querySelector('[role="option"][aria-selected="true"]') : null;
   if (selected) {
@@ -43,7 +65,9 @@ function place(panel: HTMLElement, anchor: HTMLElement, { side: requested, align
 function observeLayer(panel: HTMLElement, anchor: HTMLElement, placement: Placement) {
   if (!panel.matches(":popover-open")) panel.showPopover();
   const update = () => place(panel, anchor, placement);
-  const onScroll = (event: Event) => { if (!(event.target instanceof Node && panel.contains(event.target))) update(); };
+  const onScroll = (event: Event) => {
+    if (!(event.target instanceof Node && panel.contains(event.target))) update();
+  };
   update();
   const observer = new ResizeObserver(update);
   observer.observe(panel);

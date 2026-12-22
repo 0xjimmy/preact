@@ -30,8 +30,7 @@ const fontOptions = [
 
 const fontPickerOptions = fontOptions.map((option) => ({
   ...option,
-  group: option.family.includes("ui-monospace") ? "Mono"
-    : option.family.endsWith(", serif") ? "Serif" : "Sans",
+  group: option.family.includes("ui-monospace") ? "Mono" : option.family.endsWith(", serif") ? "Serif" : "Sans",
 }));
 
 export const typesetOptions = {
@@ -69,7 +68,7 @@ export const typesetOptions = {
   ],
 } as const satisfies Record<string, readonly (Option & { width?: string })[]>;
 
-export type TypesetSettings = { [Key in keyof typeof typesetOptions]: typeof typesetOptions[Key][number]["value"] };
+export type TypesetSettings = { [Key in keyof typeof typesetOptions]: (typeof typesetOptions)[Key][number]["value"] };
 export type TypesetControl = Exclude<keyof TypesetSettings, "item">;
 
 export const typesetControls = [
@@ -143,8 +142,14 @@ function fontChoice(value: TypesetSettings["body"]) {
 }
 
 export function typesetFonts(settings: TypesetSettings) {
-  const values = new Set([settings.body, settings.heading === "inherit" ? settings.body : settings.heading, settings.mono]);
-  const families = [...values].map((value) => `family=${encodeURIComponent(fontChoice(value).label).replaceAll("%20", "+")}:wght@400;600`).sort();
+  const values = new Set([
+    settings.body,
+    settings.heading === "inherit" ? settings.body : settings.heading,
+    settings.mono,
+  ]);
+  const families = [...values]
+    .map((value) => `family=${encodeURIComponent(fontChoice(value).label).replaceAll("%20", "+")}:wght@400;600`)
+    .sort();
   return `https://fonts.googleapis.com/css2?${families.join("&")}&display=swap`;
 }
 

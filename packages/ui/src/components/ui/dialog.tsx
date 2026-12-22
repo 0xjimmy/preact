@@ -49,7 +49,12 @@ export function Dialog({ open, defaultOpen = false, onOpenChange, children }: Di
 export function DialogTrigger({ onClick, ...props }: ButtonProps) {
   const context = useDialogContext();
   return (
-    <Button {...props} type="button" data-slot="dialog-trigger" aria-haspopup="dialog" aria-expanded={context.open}
+    <Button
+      {...props}
+      type="button"
+      data-slot="dialog-trigger"
+      aria-haspopup="dialog"
+      aria-expanded={context.open}
       onClick={(event) => {
         onClick?.(event);
         if (event.defaultPrevented) return;
@@ -68,7 +73,14 @@ export type DialogContentProps = Omit<JSX.IntrinsicElements["div"], "role"> & {
 };
 
 export function DialogContent({
-  class: classAttribute, className, children, role, showCloseButton = true, dismissOnBackdrop = role !== "alertdialog", dialogClassName, ...props
+  class: classAttribute,
+  className,
+  children,
+  role,
+  showCloseButton = true,
+  dismissOnBackdrop = role !== "alertdialog",
+  dialogClassName,
+  ...props
 }: DialogContentProps) {
   const { open, setOpen, triggerRef, titleId, descriptionId } = useDialogContext();
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -86,11 +98,14 @@ export function DialogContent({
     if (typeof open === "boolean") return sync(open);
     // Let pending DOM bindings settle before showModal forces a layout.
     let frame = 0;
-    const stop = open.subscribe(next => {
+    const stop = open.subscribe((next) => {
       cancelAnimationFrame(frame);
       if (next !== dialog.open) frame = requestAnimationFrame(() => sync(next));
     });
-    return () => { stop(); cancelAnimationFrame(frame); };
+    return () => {
+      stop();
+      cancelAnimationFrame(frame);
+    };
   }, [open, triggerRef]);
 
   return (
@@ -100,18 +115,34 @@ export function DialogContent({
       role={role}
       aria-labelledby={titleId}
       aria-describedby={descriptionId}
-      class={cn("m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-xl bg-popover p-0 text-sm text-popover-foreground ring-1 ring-foreground/10 open:grid", dialogClassName)}
-      onCancel={(event) => { event.preventDefault(); setOpen(false); }}
+      class={cn(
+        "m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-xl bg-popover p-0 text-sm text-popover-foreground ring-1 ring-foreground/10 open:grid",
+        dialogClassName,
+      )}
+      onCancel={(event) => {
+        event.preventDefault();
+        setOpen(false);
+      }}
       onClose={() => {
         if (dialogRef.current?.open === false) setOpen(false);
       }}
       onClick={(event) => {
         if (!dismissOnBackdrop || event.defaultPrevented || event.target !== event.currentTarget) return;
         const bounds = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) setOpen(false);
+        if (
+          event.clientX < bounds.left ||
+          event.clientX > bounds.right ||
+          event.clientY < bounds.top ||
+          event.clientY > bounds.bottom
+        )
+          setOpen(false);
       }}
     >
-      <div {...props} data-slot="dialog-content" class={cn("relative grid min-w-0 gap-4 p-4", classAttribute, className)}>
+      <div
+        {...props}
+        data-slot="dialog-content"
+        class={cn("relative grid min-w-0 gap-4 p-4", classAttribute, className)}
+      >
         {children}
         {showCloseButton && (
           <DialogClose variant="ghost" size="icon-sm" class="absolute end-2 top-2 size-7">
@@ -128,27 +159,66 @@ export function DialogHeader({ class: classAttribute, className, ...props }: JSX
   return <div {...props} data-slot="dialog-header" class={cn("flex flex-col gap-2", classAttribute, className)} />;
 }
 
-export function DialogFooter({ class: classAttribute, className, children, showCloseButton = false, ...props }: JSX.IntrinsicElements["div"] & { showCloseButton?: boolean }) {
-  return <div {...props} data-slot="dialog-footer" class={cn("-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end", classAttribute, className)}>
-    {children}
-    {showCloseButton && <DialogClose>Close</DialogClose>}
-  </div>;
+export function DialogFooter({
+  class: classAttribute,
+  className,
+  children,
+  showCloseButton = false,
+  ...props
+}: JSX.IntrinsicElements["div"] & { showCloseButton?: boolean }) {
+  return (
+    <div
+      {...props}
+      data-slot="dialog-footer"
+      class={cn(
+        "-mx-4 -mb-4 flex flex-col-reverse gap-2 rounded-b-xl border-t bg-muted/50 p-4 sm:flex-row sm:justify-end",
+        classAttribute,
+        className,
+      )}
+    >
+      {children}
+      {showCloseButton && <DialogClose>Close</DialogClose>}
+    </div>
+  );
 }
 
 export function DialogTitle({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["h2"]) {
   const context = useDialogContext();
-  return <h2 {...props} id={context.titleId} data-slot="dialog-title" class={cn("font-heading text-base leading-none font-medium", classAttribute, className)} />;
+  return (
+    <h2
+      {...props}
+      id={context.titleId}
+      data-slot="dialog-title"
+      class={cn("font-heading text-base leading-none font-medium", classAttribute, className)}
+    />
+  );
 }
 
 export function DialogDescription({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["p"]) {
   const context = useDialogContext();
-  return <p {...props} id={context.descriptionId} data-slot="dialog-description" class={cn("text-sm text-muted-foreground", classAttribute, className)} />;
+  return (
+    <p
+      {...props}
+      id={context.descriptionId}
+      data-slot="dialog-description"
+      class={cn("text-sm text-muted-foreground", classAttribute, className)}
+    />
+  );
 }
 
 export function DialogClose({ onClick, ...props }: ButtonProps) {
   const context = useDialogContext();
-  return <Button type="button" variant="outline" size="sm" {...props} data-slot="dialog-close" onClick={(event) => {
-    onClick?.(event);
-    if (!event.defaultPrevented) context.setOpen(false);
-  }} />;
+  return (
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      {...props}
+      data-slot="dialog-close"
+      onClick={(event) => {
+        onClick?.(event);
+        if (!event.defaultPrevented) context.setOpen(false);
+      }}
+    />
+  );
 }

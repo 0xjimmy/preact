@@ -18,7 +18,15 @@ const RadioGroupContext = createContext<{
   onValueChange: RadioGroupProps["onValueChange"];
 } | null>(null);
 
-export function RadioGroup({ class: classProp, className, value, defaultValue = "", onValueChange, name, ...props }: RadioGroupProps) {
+export function RadioGroup({
+  class: classProp,
+  className,
+  value,
+  defaultValue = "",
+  onValueChange,
+  name,
+  ...props
+}: RadioGroupProps) {
   const groupId = useId();
   return (
     <RadioGroupContext.Provider value={{ name: name ?? groupId, defaultValue, selected: value, onValueChange }}>
@@ -27,7 +35,10 @@ export function RadioGroup({ class: classProp, className, value, defaultValue = 
   );
 }
 
-export type RadioGroupItemProps = Omit<JSX.IntrinsicElements["input"], "type" | "checked" | "onChange" | "name" | "value"> & {
+export type RadioGroupItemProps = Omit<
+  JSX.IntrinsicElements["input"],
+  "type" | "checked" | "onChange" | "name" | "value"
+> & {
   value: string;
   id?: string;
 };
@@ -42,17 +53,31 @@ export function RadioGroupItem({ value, id, ...props }: RadioGroupItemProps) {
     return computed(() => selected.value === value);
   }, [selected, value]);
 
-  return <input {...props} type="radio" data-slot="radio" id={id ?? `${name}-${value}`} name={name} value={value}
-    defaultChecked={selected === undefined && defaultValue === value} checked={checked}
-    onChange={selected === undefined && !onValueChange ? undefined : ({ currentTarget }) => {
-      if (isWritableSignal(selected)) selected.value = value;
-      onValueChange?.(value);
-      if (selected === undefined || selected.valueOf() === value) return;
-      // A rejected selection must restore the radio the browser just unchecked.
-      const root = currentTarget.closest('[data-slot="radio-group"]');
-      if (!root) return;
-      for (const radio of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
-        if (radio.name === name) radio.checked = radio.value === selected.valueOf();
+  return (
+    <input
+      {...props}
+      type="radio"
+      data-slot="radio"
+      id={id ?? `${name}-${value}`}
+      name={name}
+      value={value}
+      defaultChecked={selected === undefined && defaultValue === value}
+      checked={checked}
+      onChange={
+        selected === undefined && !onValueChange
+          ? undefined
+          : ({ currentTarget }) => {
+              if (isWritableSignal(selected)) selected.value = value;
+              onValueChange?.(value);
+              if (selected === undefined || selected.valueOf() === value) return;
+              // A rejected selection must restore the radio the browser just unchecked.
+              const root = currentTarget.closest('[data-slot="radio-group"]');
+              if (!root) return;
+              for (const radio of root.querySelectorAll<HTMLInputElement>('input[type="radio"]')) {
+                if (radio.name === name) radio.checked = radio.value === selected.valueOf();
+              }
+            }
       }
-    }} />;
+    />
+  );
 }

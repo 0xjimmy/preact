@@ -5,31 +5,58 @@ import { ChevronDown } from "../../lib/icons";
 import { isWritableSignal } from "../../lib/writable-signal";
 import { cn } from "../../lib/utils";
 import { buttonVariants } from "./button";
-import { Calendar, calendarAddDays, calendarDate, calendarDateKey, type CalendarProps, type DateRange } from "./calendar";
+import {
+  Calendar,
+  calendarAddDays,
+  calendarDate,
+  calendarDateKey,
+  type CalendarProps,
+  type DateRange,
+} from "./calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "./popover";
 
 type ReadValue<T> = T | ReadonlySignal<T | undefined>;
 
 type SelectionProps =
   | { mode?: "single"; value?: ReadValue<Date>; defaultValue?: Date; onValueChange?: (value: Date | undefined) => void }
-  | { mode: "range"; value?: ReadValue<DateRange>; defaultValue?: DateRange; onValueChange?: (value: DateRange | undefined) => void };
+  | {
+      mode: "range";
+      value?: ReadValue<DateRange>;
+      defaultValue?: DateRange;
+      onValueChange?: (value: DateRange | undefined) => void;
+    };
 
-type CalendarOptions = Pick<CalendarProps,
-  "calendar" | "captionLayout" | "defaultMonth" | "dir" | "fixedWeeks" | "locale" | "maxDate" | "minDate" | "numberOfMonths" | "required" | "showOutsideDays" | "showWeekNumber" | "timeZone" | "weekStartsOn"
+type CalendarOptions = Pick<
+  CalendarProps,
+  | "calendar"
+  | "captionLayout"
+  | "defaultMonth"
+  | "dir"
+  | "fixedWeeks"
+  | "locale"
+  | "maxDate"
+  | "minDate"
+  | "numberOfMonths"
+  | "required"
+  | "showOutsideDays"
+  | "showWeekNumber"
+  | "timeZone"
+  | "weekStartsOn"
 > & { disabledDates?: CalendarProps["disabled"] };
 
-export type DatePickerProps = SelectionProps & CalendarOptions & {
-  id?: string;
-  name?: string;
-  class?: string;
-  className?: string;
-  placeholder?: string;
-  disabled?: boolean;
-  "aria-label"?: string;
-  "aria-describedby"?: string;
-  "aria-labelledby"?: string;
-  "aria-invalid"?: JSX.HTMLAttributes<HTMLElement>["aria-invalid"];
-};
+export type DatePickerProps = SelectionProps &
+  CalendarOptions & {
+    id?: string;
+    name?: string;
+    class?: string;
+    className?: string;
+    placeholder?: string;
+    disabled?: boolean;
+    "aria-label"?: string;
+    "aria-describedby"?: string;
+    "aria-labelledby"?: string;
+    "aria-invalid"?: JSX.HTMLAttributes<HTMLElement>["aria-invalid"];
+  };
 
 function readValue(value: ReadValue<Date | DateRange> | undefined) {
   return value !== undefined && "value" in value ? value.value : value;
@@ -70,31 +97,59 @@ export function parseDatePickerText(text: string, relativeTo = new Date()): Date
 
 export function DatePicker(props: DatePickerProps) {
   const {
-    id, name, class: classAttribute, className, mode, value, defaultValue, onValueChange: _onValueChange,
-    placeholder = mode === "range" ? "Pick a date range" : "Pick a date", disabled = false, disabledDates,
-    "aria-label": ariaLabel, "aria-describedby": describedBy, "aria-labelledby": labelledBy, "aria-invalid": invalid, ...calendarOptions
+    id,
+    name,
+    class: classAttribute,
+    className,
+    mode,
+    value,
+    defaultValue,
+    onValueChange: _onValueChange,
+    placeholder = mode === "range" ? "Pick a date range" : "Pick a date",
+    disabled = false,
+    disabledDates,
+    "aria-label": ariaLabel,
+    "aria-describedby": describedBy,
+    "aria-labelledby": labelledBy,
+    "aria-invalid": invalid,
+    ...calendarOptions
   } = props;
   const open = useSignal(false);
   const ownValue = useSignal<Date | DateRange | undefined>(defaultValue);
   const selected = "value" in props ? readValue(value) : ownValue.value;
   const popoverId = useId();
   const popupLabel = mode === "range" ? "Choose a date range" : "Choose a date";
-  const formatter = useMemo(() => new Intl.DateTimeFormat(calendarOptions.locale, {
-    dateStyle: "medium", calendar: calendarOptions.calendar ?? "gregory",
-  }), [calendarOptions.locale, calendarOptions.calendar]);
-  const label = selected instanceof Date ? formatter.format(selected) : selected !== undefined ? formatRange(selected, formatter) : placeholder;
+  const formatter = useMemo(
+    () =>
+      new Intl.DateTimeFormat(calendarOptions.locale, {
+        dateStyle: "medium",
+        calendar: calendarOptions.calendar ?? "gregory",
+      }),
+    [calendarOptions.locale, calendarOptions.calendar],
+  );
+  const label =
+    selected instanceof Date
+      ? formatter.format(selected)
+      : selected !== undefined
+        ? formatRange(selected, formatter)
+        : placeholder;
 
   useSignalEffect(() => {
     if (!open.value) return;
     const frame = requestAnimationFrame(() => {
-      document.getElementById(popoverId)?.querySelector<HTMLElement>("[data-slot=calendar-day-button][tabindex='0']")?.focus();
+      document
+        .getElementById(popoverId)
+        ?.querySelector<HTMLElement>("[data-slot=calendar-day-button][tabindex='0']")
+        ?.focus();
     });
     return () => cancelAnimationFrame(frame);
   });
 
   const close = () => {
     open.value = false;
-    requestAnimationFrame(() => document.getElementById(popoverId)?.querySelector<HTMLElement>("[aria-haspopup=dialog]")?.focus());
+    requestAnimationFrame(() =>
+      document.getElementById(popoverId)?.querySelector<HTMLElement>("[aria-haspopup=dialog]")?.focus(),
+    );
   };
 
   const calendarProps = {
@@ -103,34 +158,75 @@ export function DatePicker(props: DatePickerProps) {
   };
 
   return (
-    <Popover id={popoverId} dir={calendarOptions.dir} open={open} data-slot="date-picker" class="grid! min-w-0 max-w-full">
-      <PopoverTrigger id={id} data-slot="date-picker-trigger" aria-label={ariaLabel} aria-describedby={describedBy} aria-labelledby={labelledBy} aria-invalid={invalid}
+    <Popover
+      id={popoverId}
+      dir={calendarOptions.dir}
+      open={open}
+      data-slot="date-picker"
+      class="grid! min-w-0 max-w-full"
+    >
+      <PopoverTrigger
+        id={id}
+        data-slot="date-picker-trigger"
+        aria-label={ariaLabel}
+        aria-describedby={describedBy}
+        aria-labelledby={labelledBy}
+        aria-invalid={invalid}
         disabled={disabled}
-        className={cn(buttonVariants({ variant: "outline" }),
-          "min-w-0 max-w-full justify-between text-start font-normal", selected === undefined && "text-muted-foreground", classAttribute, className)}>
-        <span class="truncate">{label}</span><ChevronDown aria-hidden="true" />
+        className={cn(
+          buttonVariants({ variant: "outline" }),
+          "min-w-0 max-w-full justify-between text-start font-normal",
+          selected === undefined && "text-muted-foreground",
+          classAttribute,
+          className,
+        )}
+      >
+        <span class="truncate">{label}</span>
+        <ChevronDown aria-hidden="true" />
       </PopoverTrigger>
       <PopoverContent aria-label={popupLabel} align="start" className="w-max max-w-[calc(100vw-2rem)] p-0">
-        {props.mode === "range" ? <Calendar {...calendarProps} mode="range"
-          selected={selected !== undefined && !(selected instanceof Date) ? selected : undefined}
-          onSelect={(next) => {
-            if (!("value" in props)) ownValue.value = next;
-            else if (isWritableSignal(props.value)) props.value.value = next;
-            props.onValueChange?.(next);
-            if (next?.to !== undefined) close();
-          }} /> :
-          <Calendar {...calendarProps} mode="single"
+        {props.mode === "range" ? (
+          <Calendar
+            {...calendarProps}
+            mode="range"
+            selected={selected !== undefined && !(selected instanceof Date) ? selected : undefined}
+            onSelect={(next) => {
+              if (!("value" in props)) ownValue.value = next;
+              else if (isWritableSignal(props.value)) props.value.value = next;
+              props.onValueChange?.(next);
+              if (next?.to !== undefined) close();
+            }}
+          />
+        ) : (
+          <Calendar
+            {...calendarProps}
+            mode="single"
             selected={selected instanceof Date ? selected : undefined}
             onSelect={(next) => {
               if (!("value" in props)) ownValue.value = next;
               else if (isWritableSignal(props.value)) props.value.value = next;
               props.onValueChange?.(next);
               close();
-            }} />}
+            }}
+          />
+        )}
       </PopoverContent>
-      {name !== undefined && <input type="hidden" name={name} disabled={disabled}
-        value={selected instanceof Date ? calendarDateKey(selected) : selected === undefined ? "" : selected.to === undefined
-          ? calendarDateKey(selected.from) : `${calendarDateKey(selected.from)}/${calendarDateKey(selected.to)}`} />}
+      {name !== undefined && (
+        <input
+          type="hidden"
+          name={name}
+          disabled={disabled}
+          value={
+            selected instanceof Date
+              ? calendarDateKey(selected)
+              : selected === undefined
+                ? ""
+                : selected.to === undefined
+                  ? calendarDateKey(selected.from)
+                  : `${calendarDateKey(selected.from)}/${calendarDateKey(selected.to)}`
+          }
+        />
+      )}
     </Popover>
   );
 }

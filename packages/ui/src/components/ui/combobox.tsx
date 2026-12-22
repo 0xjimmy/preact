@@ -11,7 +11,12 @@ import { InputGroup, InputGroupAddon, InputGroupButton, InputGroupInput } from "
 type ReadValue<T> = T | ReadonlySignal<T | undefined>;
 type Selection<T> =
   | { multiple?: false; value?: ReadValue<T>; defaultValue?: T; onValueChange?: (value: T | undefined) => void }
-  | { multiple: true; value?: ReadValue<readonly T[]>; defaultValue?: readonly T[]; onValueChange?: (value: readonly T[]) => void };
+  | {
+      multiple: true;
+      value?: ReadValue<readonly T[]>;
+      defaultValue?: readonly T[];
+      onValueChange?: (value: readonly T[]) => void;
+    };
 
 export type ComboboxProps<T> = Selection<T> & {
   items: readonly T[];
@@ -37,14 +42,30 @@ export type ComboboxProps<T> = Selection<T> & {
 
 export function Combobox<T>(props: ComboboxProps<T>) {
   const {
-    items, itemToString = String, itemToKey = itemToString, itemDisabled, groupBy, filter, renderItem,
-    name, placeholder = "Select an option", emptyText = "No results found.", disabled, autoHighlight,
-    showClear, showTrigger = true, popup, class: classAttribute, className, dir, inputProps,
+    items,
+    itemToString = String,
+    itemToKey = itemToString,
+    itemDisabled,
+    groupBy,
+    filter,
+    renderItem,
+    name,
+    placeholder = "Select an option",
+    emptyText = "No results found.",
+    disabled,
+    autoHighlight,
+    showClear,
+    showTrigger = true,
+    popup,
+    class: classAttribute,
+    className,
+    dir,
+    inputProps,
   } = props;
   const ownSingle = useSignal<T | undefined>(props.multiple ? undefined : props.defaultValue);
-  const ownMultiple = useSignal<readonly T[]>(props.multiple ? props.defaultValue ?? [] : []);
+  const ownMultiple = useSignal<readonly T[]>(props.multiple ? (props.defaultValue ?? []) : []);
   const single = props.multiple ? undefined : "value" in props ? read(props.value) : ownSingle.value;
-  const multiple = props.multiple ? ("value" in props ? read(props.value) ?? [] : ownMultiple.value) : [];
+  const multiple = props.multiple ? ("value" in props ? (read(props.value) ?? []) : ownMultiple.value) : [];
   const open = useSignal(false);
   const query = useSignal("");
   const activeKey = useSignal<string | undefined>(undefined);
@@ -71,9 +92,10 @@ export function Combobox<T>(props: ComboboxProps<T>) {
   const active = usable.find((item) => itemToKey(item) === activeKey.value) ?? (autoHighlight ? usable[0] : undefined);
   const ids = new Map(options.map((item, index) => [itemToKey(item), `${listId}-${index}`]));
   const idFor = (item: T) => ids.get(itemToKey(item));
-  const picked = (item: T) => props.multiple
-    ? multiple.some((existing) => itemToKey(existing) === itemToKey(item))
-    : single !== undefined && itemToKey(single) === itemToKey(item);
+  const picked = (item: T) =>
+    props.multiple
+      ? multiple.some((existing) => itemToKey(existing) === itemToKey(item))
+      : single !== undefined && itemToKey(single) === itemToKey(item);
 
   const close = (returnFocus = false) => {
     open.value = false;
@@ -106,7 +128,9 @@ export function Combobox<T>(props: ComboboxProps<T>) {
   const select = (item: T) => {
     if (disabled || itemDisabled?.(item)) return;
     if (props.multiple) {
-      updateMultiple(picked(item) ? multiple.filter((existing) => itemToKey(existing) !== itemToKey(item)) : [...multiple, item]);
+      updateMultiple(
+        picked(item) ? multiple.filter((existing) => itemToKey(existing) !== itemToKey(item)) : [...multiple, item],
+      );
       query.value = "";
       activeKey.value = undefined;
       findInput()?.focus();
@@ -116,7 +140,12 @@ export function Combobox<T>(props: ComboboxProps<T>) {
     }
   };
 
-  useAnchoredLayer(layer, () => root.current, open.value, { side: "bottom", align: "start", offset: 6, matchWidth: true });
+  useAnchoredLayer(layer, () => root.current, open.value, {
+    side: "bottom",
+    align: "start",
+    offset: 6,
+    matchWidth: true,
+  });
   useSignalEffect(() => {
     if (!open.value) return;
     if (focusOnOpen.current) {
@@ -140,7 +169,10 @@ export function Combobox<T>(props: ComboboxProps<T>) {
       close(true);
       return;
     }
-    if (event.key === "Tab") { close(); return; }
+    if (event.key === "Tab") {
+      close();
+      return;
+    }
     if (event.key === "Backspace" && props.multiple && query.peek() === "" && multiple.length > 0) {
       updateMultiple(multiple.slice(0, -1));
       return;
@@ -169,23 +201,82 @@ export function Combobox<T>(props: ComboboxProps<T>) {
 
   const renderInput = () => (
     <InputGroup class="h-auto! min-h-9 flex-wrap py-0.5">
-      {props.multiple && multiple.map((item) => <span key={itemToKey(item)} data-slot="combobox-chip" class="ms-1 inline-flex items-center rounded-sm bg-muted ps-1.5 text-xs">
-        {itemToString(item)}<InputGroupButton size="icon-xs" disabled={disabled} aria-label={`Remove ${itemToString(item)}`} onClick={() => updateMultiple(multiple.filter((existing) => itemToKey(existing) !== itemToKey(item)))}><X aria-hidden="true" /></InputGroupButton>
-      </span>)}
-      <InputGroupInput {...inputProps} role="combobox" disabled={disabled} aria-label={inputProps?.["aria-label"] ?? (inputProps?.["aria-labelledby"] === undefined ? placeholder : undefined)}
-        aria-autocomplete="list" aria-expanded={open.value} aria-controls={listId}
+      {props.multiple &&
+        multiple.map((item) => (
+          <span
+            key={itemToKey(item)}
+            data-slot="combobox-chip"
+            class="ms-1 inline-flex items-center rounded-sm bg-muted ps-1.5 text-xs"
+          >
+            {itemToString(item)}
+            <InputGroupButton
+              size="icon-xs"
+              disabled={disabled}
+              aria-label={`Remove ${itemToString(item)}`}
+              onClick={() => updateMultiple(multiple.filter((existing) => itemToKey(existing) !== itemToKey(item)))}
+            >
+              <X aria-hidden="true" />
+            </InputGroupButton>
+          </span>
+        ))}
+      <InputGroupInput
+        {...inputProps}
+        role="combobox"
+        disabled={disabled}
+        aria-label={
+          inputProps?.["aria-label"] ?? (inputProps?.["aria-labelledby"] === undefined ? placeholder : undefined)
+        }
+        aria-autocomplete="list"
+        aria-expanded={open.value}
+        aria-controls={listId}
         aria-activedescendant={open.value && active !== undefined ? idFor(active) : undefined}
-        autoComplete="off" placeholder={props.multiple && multiple.length > 0 ? "" : placeholder}
-        data-slot="input-group-control" data-combobox-input="" class={cn("min-w-20 py-0.5", inputProps?.class, inputProps?.className)}
+        autoComplete="off"
+        placeholder={props.multiple && multiple.length > 0 ? "" : placeholder}
+        data-slot="input-group-control"
+        data-combobox-input=""
+        class={cn("min-w-20 py-0.5", inputProps?.class, inputProps?.className)}
         value={open.value ? query.value : single === undefined ? "" : itemToString(single)}
-        onInput={(event) => { query.value = event.currentTarget.value; activeKey.value = undefined; show(); }}
-        onKeyDown={onKeyDown} />
-      {(showTrigger || showClear) && <InputGroupAddon align="inline-end">
-        {showClear && (single !== undefined || multiple.length > 0) ? <InputGroupButton size="icon-xs" aria-label="Clear selection" disabled={disabled}
-          onClick={() => { if (props.multiple) updateMultiple([]); else updateSingle(undefined); findInput()?.focus(); }}><X aria-hidden="true" /></InputGroupButton>
-          : showTrigger && !popup && <InputGroupButton size="icon-xs" aria-label="Show choices" aria-expanded={open.value} disabled={disabled}
-            onClick={() => { if (open.peek()) close(true); else show(true); }}><ChevronDown aria-hidden="true" /></InputGroupButton>}
-      </InputGroupAddon>}
+        onInput={(event) => {
+          query.value = event.currentTarget.value;
+          activeKey.value = undefined;
+          show();
+        }}
+        onKeyDown={onKeyDown}
+      />
+      {(showTrigger || showClear) && (
+        <InputGroupAddon align="inline-end">
+          {showClear && (single !== undefined || multiple.length > 0) ? (
+            <InputGroupButton
+              size="icon-xs"
+              aria-label="Clear selection"
+              disabled={disabled}
+              onClick={() => {
+                if (props.multiple) updateMultiple([]);
+                else updateSingle(undefined);
+                findInput()?.focus();
+              }}
+            >
+              <X aria-hidden="true" />
+            </InputGroupButton>
+          ) : (
+            showTrigger &&
+            !popup && (
+              <InputGroupButton
+                size="icon-xs"
+                aria-label="Show choices"
+                aria-expanded={open.value}
+                disabled={disabled}
+                onClick={() => {
+                  if (open.peek()) close(true);
+                  else show(true);
+                }}
+              >
+                <ChevronDown aria-hidden="true" />
+              </InputGroupButton>
+            )
+          )}
+        </InputGroupAddon>
+      )}
     </InputGroup>
   );
 
@@ -193,36 +284,98 @@ export function Combobox<T>(props: ComboboxProps<T>) {
 
   return (
     <div ref={root} dir={dir} data-slot="combobox" class={cn("relative w-full", classAttribute, className)}>
-      {popup ? <Button type="button" variant="outline" data-slot="combobox-trigger" aria-haspopup="listbox" aria-expanded={open.value} aria-controls={listId}
-        class="w-full justify-between" disabled={disabled} onClick={() => open.peek() ? close() : show(true)}
-        onKeyDown={(event) => { if (event.key === "ArrowDown") { event.preventDefault(); show(true); } }}>
-        {pickedItems.length === 0 ? placeholder : pickedItems.map(itemToString).join(", ")}<ChevronDown aria-hidden="true" />
-      </Button> : renderInput()}
-      <div ref={layer} popover="manual" data-anchored-layer="" inert={!open.value} data-slot="combobox-content" class="fixed inset-auto m-0 max-h-[min(22rem,75dvh)] min-w-28 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-md">
+      {popup ? (
+        <Button
+          type="button"
+          variant="outline"
+          data-slot="combobox-trigger"
+          aria-haspopup="listbox"
+          aria-expanded={open.value}
+          aria-controls={listId}
+          class="w-full justify-between"
+          disabled={disabled}
+          onClick={() => (open.peek() ? close() : show(true))}
+          onKeyDown={(event) => {
+            if (event.key === "ArrowDown") {
+              event.preventDefault();
+              show(true);
+            }
+          }}
+        >
+          {pickedItems.length === 0 ? placeholder : pickedItems.map(itemToString).join(", ")}
+          <ChevronDown aria-hidden="true" />
+        </Button>
+      ) : (
+        renderInput()
+      )}
+      <div
+        ref={layer}
+        popover="manual"
+        data-anchored-layer=""
+        inert={!open.value}
+        data-slot="combobox-content"
+        class="fixed inset-auto m-0 max-h-[min(22rem,75dvh)] min-w-28 overflow-hidden rounded-lg border bg-popover p-1 text-popover-foreground shadow-md"
+      >
         {popup && renderInput()}
-        <div id={listId} role="listbox" aria-label={placeholder} aria-multiselectable={props.multiple || undefined}
-          data-slot="combobox-list" class="max-h-[min(17rem,55dvh)] overflow-y-auto overscroll-contain">
-          {groups.size === 0 && <div role="status" data-slot="combobox-empty" class="px-2 py-3 text-center text-sm text-muted-foreground">{emptyText}</div>}
+        <div
+          id={listId}
+          role="listbox"
+          aria-label={placeholder}
+          aria-multiselectable={props.multiple || undefined}
+          data-slot="combobox-list"
+          class="max-h-[min(17rem,55dvh)] overflow-y-auto overscroll-contain"
+        >
+          {groups.size === 0 && (
+            <div role="status" data-slot="combobox-empty" class="px-2 py-3 text-center text-sm text-muted-foreground">
+              {emptyText}
+            </div>
+          )}
           {Array.from(groups, ([label, group]) => {
             const choices = group.map((item) => {
               const key = itemToKey(item);
               const isActive = active !== undefined && itemToKey(active) === key;
-              return <div key={key} id={idFor(item)} role="option" aria-selected={picked(item)} aria-disabled={itemDisabled?.(item) || undefined}
-                data-slot="combobox-item" data-highlighted={isActive}
-                class="flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted=true]:bg-accent data-[highlighted=true]:text-accent-foreground aria-disabled:opacity-50"
-                onPointerMove={(event) => { if (event.pointerType === "mouse" && !itemDisabled?.(item)) activeKey.value = key; }}
-                onMouseDown={(event) => event.preventDefault()} onClick={() => select(item)}>
-                <span class="min-w-0 flex-1">{renderItem?.(item) ?? itemToString(item)}</span>
-                {picked(item) && <Check aria-hidden="true" class="size-4 shrink-0" />}
-              </div>;
+              return (
+                <div
+                  key={key}
+                  id={idFor(item)}
+                  role="option"
+                  aria-selected={picked(item)}
+                  aria-disabled={itemDisabled?.(item) || undefined}
+                  data-slot="combobox-item"
+                  data-highlighted={isActive}
+                  class="flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-sm outline-none select-none data-[highlighted=true]:bg-accent data-[highlighted=true]:text-accent-foreground aria-disabled:opacity-50"
+                  onPointerMove={(event) => {
+                    if (event.pointerType === "mouse" && !itemDisabled?.(item)) activeKey.value = key;
+                  }}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => select(item)}
+                >
+                  <span class="min-w-0 flex-1">{renderItem?.(item) ?? itemToString(item)}</span>
+                  {picked(item) && <Check aria-hidden="true" class="size-4 shrink-0" />}
+                </div>
+              );
             });
-            return label === "" ? choices : <div key={label} role="group" aria-label={label} data-slot="combobox-group">
-              <div aria-hidden="true" data-slot="combobox-label" class="px-2 py-1 text-xs font-medium text-muted-foreground">{label}</div>{choices}
-            </div>;
+            return label === "" ? (
+              choices
+            ) : (
+              <div key={label} role="group" aria-label={label} data-slot="combobox-group">
+                <div
+                  aria-hidden="true"
+                  data-slot="combobox-label"
+                  class="px-2 py-1 text-xs font-medium text-muted-foreground"
+                >
+                  {label}
+                </div>
+                {choices}
+              </div>
+            );
           })}
         </div>
       </div>
-      {name !== undefined && pickedItems.map((item) => <input key={itemToKey(item)} type="hidden" name={name} disabled={disabled} value={itemToKey(item)} />)}
+      {name !== undefined &&
+        pickedItems.map((item) => (
+          <input key={itemToKey(item)} type="hidden" name={name} disabled={disabled} value={itemToKey(item)} />
+        ))}
     </div>
   );
 }

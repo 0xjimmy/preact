@@ -10,15 +10,23 @@ export type CheckboxProps = Omit<JSX.IntrinsicElements["input"], "type" | "check
 
 export function Checkbox({ class: classes, className, checked, onCheckedChange, onChange, ...props }: CheckboxProps) {
   return (
-    <input {...props} type="checkbox" data-slot="checkbox" class={cn("peer", classes, className)}
+    <input
+      {...props}
+      type="checkbox"
+      data-slot="checkbox"
+      class={cn("peer", classes, className)}
       checked={checked}
-      onChange={checked === undefined && !onCheckedChange ? onChange : event => {
-        const next = event.currentTarget.checked;
-        if (isWritableSignal(checked)) checked.value = next;
-        onCheckedChange?.(next);
-        onChange?.(event);
-        if (checked !== undefined) event.currentTarget.checked = checked.valueOf();
-      }}
+      onChange={
+        checked === undefined && !onCheckedChange
+          ? onChange
+          : (event) => {
+              const next = event.currentTarget.checked;
+              if (isWritableSignal(checked)) checked.value = next;
+              onCheckedChange?.(next);
+              onChange?.(event);
+              if (checked !== undefined) event.currentTarget.checked = checked.valueOf();
+            }
+      }
     />
   );
 }

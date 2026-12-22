@@ -9,28 +9,66 @@ export function Card({ class: classAttribute, className, ...props }: DivProps) {
   return <div data-slot="card" className={cn(cardClass, classAttribute, className)} {...props} />;
 }
 
-export function CardLink({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["a"] & { href: string }) {
-  return <a data-slot="card" class={cn(cardClass, "outline-offset-4 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring", classAttribute, className)} {...props} />;
+export function CardLink({
+  class: classAttribute,
+  className,
+  ...props
+}: JSX.IntrinsicElements["a"] & { href: string }) {
+  return (
+    <a
+      data-slot="card"
+      class={cn(
+        cardClass,
+        "outline-offset-4 transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring",
+        classAttribute,
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 export function CardHeader({ class: classAttribute, className, ...props }: DivProps) {
-  return <div data-slot="card-header" className={cn("grid auto-rows-min items-start gap-1.5 px-6 has-[>[data-slot=card-action]]:grid-cols-[1fr_auto]", classAttribute, className)} {...props} />;
+  return (
+    <div
+      data-slot="card-header"
+      className={cn(
+        "grid auto-rows-min items-start gap-1.5 px-6 has-[>[data-slot=card-action]]:grid-cols-[1fr_auto]",
+        classAttribute,
+        className,
+      )}
+      {...props}
+    />
+  );
 }
 
 type CardTitleProps =
-  | (DivProps & { as?: "div" })
-  | (JSX.IntrinsicElements["h2"] & { as: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" });
+  (DivProps & { as?: "div" }) | (JSX.IntrinsicElements["h2"] & { as: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" });
 
 export function CardTitle({ as: Title = "div", class: classAttribute, className, ...props }: CardTitleProps) {
-  return <Title data-slot="card-title" className={cn("font-semibold leading-none", classAttribute, className)} {...props} />;
+  return (
+    <Title data-slot="card-title" className={cn("font-semibold leading-none", classAttribute, className)} {...props} />
+  );
 }
 
 export function CardDescription({ class: classAttribute, className, ...props }: DivProps) {
-  return <div data-slot="card-description" className={cn("text-sm text-muted-foreground", classAttribute, className)} {...props} />;
+  return (
+    <div
+      data-slot="card-description"
+      className={cn("text-sm text-muted-foreground", classAttribute, className)}
+      {...props}
+    />
+  );
 }
 
 export function CardAction({ class: classAttribute, className, ...props }: DivProps) {
-  return <div data-slot="card-action" className={cn("col-start-2 row-span-2 row-start-1 self-start justify-self-end", classAttribute, className)} {...props} />;
+  return (
+    <div
+      data-slot="card-action"
+      className={cn("col-start-2 row-span-2 row-start-1 self-start justify-self-end", classAttribute, className)}
+      {...props}
+    />
+  );
 }
 
 export function CardContent({ class: classAttribute, className, ...props }: DivProps) {

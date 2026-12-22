@@ -18,7 +18,10 @@ const styles = {
 } as const;
 
 type Tag = "h1" | "h2" | "h3" | "h4" | "p" | "blockquote" | "ul" | "ol" | "code" | "span" | "small";
-export type TypographyProps = Omit<JSX.HTMLAttributes<HTMLElement>, "ref"> & { as?: Tag; variant?: keyof typeof styles };
+export type TypographyProps = Omit<JSX.HTMLAttributes<HTMLElement>, "ref"> & {
+  as?: Tag;
+  variant?: keyof typeof styles;
+};
 
 export function Typography({ as: Tag = "p", variant, class: classes, className, ...props }: TypographyProps) {
   const base = Tag === "span" ? "p" : Tag;

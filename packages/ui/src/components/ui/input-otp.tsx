@@ -5,10 +5,18 @@ import { Minus } from "../../lib/icons";
 import { cn } from "../../lib/utils";
 
 type Selection = { start: number; end: number };
-type OtpContext = { value: string; focused: ReadonlySignal<boolean>; selection: ReadonlySignal<Selection>; maxLength: number };
+type OtpContext = {
+  value: string;
+  focused: ReadonlySignal<boolean>;
+  selection: ReadonlySignal<Selection>;
+  maxLength: number;
+};
 const Context = createContext<OtpContext | null>(null);
 
-export type InputOTPProps = Omit<JSX.IntrinsicElements["input"], "value" | "defaultValue" | "onChange" | "type" | "children" | "maxLength" | "pattern" | "inputMode"> & {
+export type InputOTPProps = Omit<
+  JSX.IntrinsicElements["input"],
+  "value" | "defaultValue" | "onChange" | "type" | "children" | "maxLength" | "pattern" | "inputMode"
+> & {
   maxLength?: number;
   pattern?: string;
   inputMode?: "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search";
@@ -31,16 +39,39 @@ function characterFilter(pattern: string | undefined, inputMode: string | undefi
 }
 
 export function InputOTP({
-  class: classAttribute, className, containerClassName, children, maxLength = 6, value, defaultValue = "",
-  onChange, onComplete, pasteTransformer, autoComplete = "one-time-code", inputMode = "numeric", pattern, disabled,
-  onInput, onFocus, onBlur, onSelect, onKeyUp, onPaste, "aria-invalid": invalid, ...inputProps
+  class: classAttribute,
+  className,
+  containerClassName,
+  children,
+  maxLength = 6,
+  value,
+  defaultValue = "",
+  onChange,
+  onComplete,
+  pasteTransformer,
+  autoComplete = "one-time-code",
+  inputMode = "numeric",
+  pattern,
+  disabled,
+  onInput,
+  onFocus,
+  onBlur,
+  onSelect,
+  onKeyUp,
+  onPaste,
+  "aria-invalid": invalid,
+  ...inputProps
 }: InputOTPProps) {
   const length = Math.max(1, maxLength);
   const filter = characterFilter(pattern, inputMode);
-  const normalize = (text: string) => Array.from(text).filter((char) => filter?.test(char) ?? true).slice(0, length).join("");
+  const normalize = (text: string) =>
+    Array.from(text)
+      .filter((char) => filter?.test(char) ?? true)
+      .slice(0, length)
+      .join("");
   const native = useRef<HTMLInputElement>(null);
   const internal = useSignal(defaultValue);
-  const current = normalize(typeof value === "string" ? value : value?.value ?? internal.value);
+  const current = normalize(typeof value === "string" ? value : (value?.value ?? internal.value));
   const focused = useSignal(false);
   const selection = useSignal<Selection>({ start: 0, end: 0 });
 
@@ -64,9 +95,22 @@ export function InputOTP({
 
   return (
     <Context.Provider value={{ value: current, focused, selection, maxLength: length }}>
-      <div data-slot="input-otp" data-invalid={invalid === true || invalid === "true" ? "" : undefined} class={cn("group/otp relative isolate inline-flex max-w-full items-center gap-2", disabled && "cursor-not-allowed opacity-50", containerClassName)}
+      <div
+        data-slot="input-otp"
+        data-invalid={invalid === true || invalid === "true" ? "" : undefined}
+        class={cn(
+          "group/otp relative isolate inline-flex max-w-full items-center gap-2",
+          disabled && "cursor-not-allowed opacity-50",
+          containerClassName,
+        )}
         onClick={(event) => {
-          if (disabled || native.current === null || !(event.target instanceof Element) || event.target === native.current) return;
+          if (
+            disabled ||
+            native.current === null ||
+            !(event.target instanceof Element) ||
+            event.target === native.current
+          )
+            return;
           const slot = event.target.closest<HTMLElement>("[data-otp-index]");
           native.current.focus();
           if (slot === null) return;
@@ -76,9 +120,20 @@ export function InputOTP({
           updateSelection(native.current);
         }}
       >
-        <input {...inputProps} ref={native} type="text" data-slot="input-otp-input"
+        <input
+          {...inputProps}
+          ref={native}
+          type="text"
+          data-slot="input-otp-input"
           class={cn("absolute inset-0 size-full cursor-text opacity-0 pointer-events-none", classAttribute, className)}
-          inputMode={inputMode} autoComplete={autoComplete} spellcheck={false} maxLength={length} value={current} pattern={pattern} disabled={disabled} aria-invalid={invalid}
+          inputMode={inputMode}
+          autoComplete={autoComplete}
+          spellcheck={false}
+          maxLength={length}
+          value={current}
+          pattern={pattern}
+          disabled={disabled}
+          aria-invalid={invalid}
           onFocus={(event) => {
             focused.value = true;
             updateSelection(event.currentTarget);
@@ -120,26 +175,68 @@ export function InputOTP({
 }
 
 export function InputOTPGroup({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["div"]) {
-  return <div {...props} aria-hidden="true" data-slot="input-otp-group" class={cn("flex items-center", classAttribute, className)} />;
+  return (
+    <div
+      {...props}
+      aria-hidden="true"
+      data-slot="input-otp-group"
+      class={cn("flex items-center", classAttribute, className)}
+    />
+  );
 }
 
-export function InputOTPSlot({ index, class: classAttribute, className, ...props }: JSX.IntrinsicElements["div"] & { index: number }) {
+export function InputOTPSlot({
+  index,
+  class: classAttribute,
+  className,
+  ...props
+}: JSX.IntrinsicElements["div"] & { index: number }) {
   const otp = useContext(Context);
   const selection = otp?.selection.value;
-  const selected = selection !== undefined && otp?.focused.value === true
-    && selection.start !== selection.end && index >= selection.start && index < selection.end;
-  const caret = otp?.focused.value === true && selection !== undefined && selection.start === selection.end
-    && index === Math.min(selection.start, otp.maxLength - 1);
+  const selected =
+    selection !== undefined &&
+    otp?.focused.value === true &&
+    selection.start !== selection.end &&
+    index >= selection.start &&
+    index < selection.end;
+  const caret =
+    otp?.focused.value === true &&
+    selection !== undefined &&
+    selection.start === selection.end &&
+    index === Math.min(selection.start, otp.maxLength - 1);
   const char = otp?.value[index];
   return (
-    <div {...props} aria-hidden="true" data-slot="input-otp-slot" data-otp-index={index} data-active={selected || caret}
-      class={cn("relative flex size-8 items-center justify-center border border-input text-sm tabular-nums first:rounded-s-lg last:rounded-e-lg [&:not(:first-child)]:border-s-0 data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:ring-[3px] data-[active=true]:ring-ring/50 group-data-invalid/otp:border-destructive group-data-invalid/otp:data-[active=true]:ring-destructive/20 aria-invalid:border-destructive dark:bg-input/30", classAttribute, className)}>
+    <div
+      {...props}
+      aria-hidden="true"
+      data-slot="input-otp-slot"
+      data-otp-index={index}
+      data-active={selected || caret}
+      class={cn(
+        "relative flex size-8 items-center justify-center border border-input text-sm tabular-nums first:rounded-s-lg last:rounded-e-lg [&:not(:first-child)]:border-s-0 data-[active=true]:z-10 data-[active=true]:border-ring data-[active=true]:ring-[3px] data-[active=true]:ring-ring/50 group-data-invalid/otp:border-destructive group-data-invalid/otp:data-[active=true]:ring-destructive/20 aria-invalid:border-destructive dark:bg-input/30",
+        classAttribute,
+        className,
+      )}
+    >
       {char}
-      {caret && !char && <span class="pointer-events-none absolute inset-0 flex items-center justify-center"><span class="h-4 w-px bg-foreground motion-safe:animate-pulse" /></span>}
+      {caret && !char && (
+        <span class="pointer-events-none absolute inset-0 flex items-center justify-center">
+          <span class="h-4 w-px bg-foreground motion-safe:animate-pulse" />
+        </span>
+      )}
     </div>
   );
 }
 
 export function InputOTPSeparator({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["div"]) {
-  return <div {...props} aria-hidden="true" data-slot="input-otp-separator" class={cn("flex items-center text-muted-foreground", classAttribute, className)}><Minus class="size-4" /></div>;
+  return (
+    <div
+      {...props}
+      aria-hidden="true"
+      data-slot="input-otp-separator"
+      class={cn("flex items-center text-muted-foreground", classAttribute, className)}
+    >
+      <Minus class="size-4" />
+    </div>
+  );
 }
