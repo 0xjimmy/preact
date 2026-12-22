@@ -3,6 +3,26 @@
 Use private responses for accounts, previews, and other personalized pages. A CDN can serve a hit before Hono runs.
 Keep those pages on separate paths. Keep a route that needs regeneration out of the static output.
 
+## Check the clocks in Bun preview
+
+Run `bun run build` and then `bun run preview` from the repository root. Keep the same process, host and port for each request.
+Open [Caching and ISR](http://localhost:4173/docs/framework/cache). Select **Read again** in the preview. The Network tab uses the original request.
+
+| Result | What to check                                                                                                                         |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------- |
+| Miss   | Bun generates the first public page for this URL.                                                                                     |
+| Hit    | The generated time stays the same for 10 seconds. `Age` reports whole seconds. An immediate hit can have age zero.                    |
+| Stale  | From 10 to 25 seconds, the first request returns the old page and starts a refresh. Read again after the refresh to see the new time. |
+| Bypass | The request gets fresh, private HTML. It leaves the stored public page intact.                                                        |
+
+A hard reload or **Disable cache** in browser tools can send `Cache-Control: no-cache`. A cookie also prevents reuse.
+Use a normal link in a private window to test the public page. If the page is at least 25 seconds old, the next request waits for regeneration.
+The example uses memory. A new process starts with an empty store.
+
+The [data example](http://localhost:4173/examples/data) keeps one public value for 10 seconds even if the browser requests fresh HTML.
+Its second clock shows when the server rendered this request. The [live example](http://localhost:4173/examples/live) always renders a new time.
+All three examples work without JavaScript. The Network status describes the Bun page store. On Cloudflare, check the edge response separately.
+
 ## Bun server
 
 ```ts
@@ -31,6 +51,10 @@ Register the cache middleware outside handlers that set response headers. Cache 
 A miss waits for the body. A hit skips all downstream handlers. The key includes the deployment version, policy,
 origin, path, query, and requested values of declared `vary` headers. Supported names are `Accept`,
 `Accept-Language`, and `Accept-Encoding`.
+
+To diagnose a request, import `cacheBypassReason` from `@0xjimmy/preact/cache` and call it with `c.req.raw`.
+It returns `method`, `aborted`, `credentials`, `cookie`, `range`, `request-policy`, `preview` or `private-query` without exposing request values.
+An `undefined` result means the request passed this check. The response status, headers, policy and store still determine reuse.
 
 Times are in seconds. The first request after 300 seconds can receive the old value while the server refreshes it.
 Pass the exact request to the same app for this background refresh. Omit the callback for blocking refresh.

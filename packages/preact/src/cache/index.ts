@@ -1,7 +1,7 @@
 import type { Context, MiddlewareHandler } from "hono";
-import { eligible, validateSelector, shareable, validate, type CachePolicy, type Selector } from "./http";
+import { cacheBypassReason, validateSelector, shareable, validate, type CachePolicy, type Selector } from "./http";
 import { memoryStore, type CacheStore, type CacheEntry } from "./store";
-export { applyCache, workersCache, type CachePolicy, type Selector } from "./http";
+export { applyCache, cacheBypassReason, workersCache, type CachePolicy, type Selector } from "./http";
 export { memoryStore, type CacheStore, type Snapshot, type CacheEntry } from "./store";
 
 const requests = new WeakMap<Context, Map<string, Promise<unknown>>>();
@@ -103,7 +103,7 @@ export function createCache({ version, store = memoryStore(), limit = 128, now =
     const vary = validate(policy);
     return async (c, next) => {
       const request = c.req.raw;
-      if (refreshing.has(request) || !eligible(request) || !shareable(c.res.headers, vary)) return next();
+      if (refreshing.has(request) || cacheBypassReason(request) || !shareable(c.res.headers, vary)) return next();
       const url = new URL(request.url);
       const identity = ["response", url.origin, url.pathname, url.search, JSON.stringify(vary.map((name) => request.headers.get(name)))];
       if (JSON.stringify([version, identity, policy]).length > 8192) return next();

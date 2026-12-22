@@ -1,6 +1,6 @@
 import { Hono } from "hono";
 import { html, island, IslandClicks, page, staticRoute, type Activation } from "@0xjimmy/preact/server";
-import { createCache } from "@0xjimmy/preact/cache";
+import { cacheBypassReason, createCache } from "@0xjimmy/preact/cache";
 import Counter from "../../../starter/src/counter";
 import { Article } from "./article";
 import Editor from "./editor";
@@ -20,12 +20,20 @@ export function examples(assets: { exampleStyle: string; interactive: string; se
   // Cloudflare uses the HTTP policy at the edge. The standalone preview owns its memory store.
   const local = cache.response(policy, refresh);
   app.use("/cached/:item", async (c, next) => {
-    if ("cf" in c.req.raw) await next();
+    const edge = "cf" in c.req.raw;
+    if (edge) await next();
     else await local(c, next);
-    // Surface only the public cache policy and local hit age on the original navigation timing.
+    // The local store sets Age on reuse, including hits in the first second. Only the edge knows its own status.
     const directives = c.res.headers.get("CDN-Cache-Control");
+    if (!directives) return;
     const age = c.res.headers.get("Age");
-    if (directives) c.header("Server-Timing", 'policy;desc="' + directives + '"' + (age ? ', age;desc="' + age + '"' : ""));
+    const metrics = ['policy;desc="' + directives + '"'];
+    if (!edge) {
+      const status = age === null ? "Miss" : Number(age) < policy.revalidate ? "Hit" : "Stale";
+      metrics.push('cache;desc="' + status + '"');
+      if (age !== null) metrics.push('age;desc="' + age + '"');
+    }
+    c.header("Server-Timing", metrics.join(", "));
   });
   return app
     .route("/", api)
@@ -38,6 +46,7 @@ export function examples(assets: { exampleStyle: string; interactive: string; se
       page<"/cached/:item">({ title: "On-demand generation", styles, cache: policy, prerender: { params: () => [], fallback: "generate" } }, (c) => {
         const item = c.req.param("item");
         if (!["one", "two"].includes(item)) return c.notFound();
+        const bypass = cacheBypassReason(c.req.raw);
         const time = new Date().toISOString();
         return (
           <main>
@@ -45,10 +54,46 @@ export function examples(assets: { exampleStyle: string; interactive: string; se
             <p>
               Generated at <time dateTime={time}>{time}</time>
             </p>
-            <p>Follow the first link again within ten seconds. The timestamp should stay the same.</p>
+            {bypass ? (
+              <p data-cache-bypass>
+                <strong>Page cache bypassed.</strong>{" "}
+                {bypass === "cookie"
+                  ? "This request includes a cookie. Try a private window."
+                  : bypass === "request-policy"
+                    ? "The browser requested a fresh page. Turn off Disable cache and use Read again."
+                    : "This request cannot use a shared response."}
+              </p>
+            ) : (
+              <p>Use Read again within {policy.revalidate} seconds. The server reuses the generated page.</p>
+            )}
             <a href={"/examples/cached/" + item}>Read again</a>
             {" · "}
             <a href={"/examples/cached/" + (item === "one" ? "two" : "one")}>Other page</a>
+            <p>
+              <a href="/examples/data">Compare the data cache</a>
+            </p>
+          </main>
+        );
+      }),
+    )
+    .get(
+      "/data",
+      page({ title: "Public data cache", styles }, async () => {
+        // This value is public. It has no inputs from the request or the user's session.
+        const time = await cache.data("public-clock", { revalidate: 10 }, async () => new Date().toISOString());
+        const now = new Date().toISOString();
+        return (
+          <main>
+            <h1>Public data cache</h1>
+            <p>
+              Cached for 10 seconds <time dateTime={time}>{time}</time>
+            </p>
+            <p>
+              Rendered for this request <time dateTime={now}>{now}</time>
+            </p>
+            <a href="/examples/data">Read again</a>
+            {" · "}
+            <a href="/examples/cached/one">Page cache</a>
           </main>
         );
       }),

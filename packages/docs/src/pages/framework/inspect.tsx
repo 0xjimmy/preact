@@ -4,14 +4,16 @@ import { useEffect } from "preact/hooks";
 
 type InspectorProps = { doc: Document; open: boolean };
 
-function requests(win: Window) {
+function requests(win: Window, bypass: boolean) {
   const timings = [...win.performance.getEntriesByType("navigation"), ...win.performance.getEntriesByType("resource")] as PerformanceResourceTiming[];
   return timings
     .flatMap((entry, index) => {
       const url = URL.parse(entry.name);
       if (url?.origin !== location.origin || !(url.pathname === "/examples" || url.pathname.startsWith("/examples/"))) return [];
       if (!["navigation", "fetch", "xmlhttprequest"].includes(entry.initiatorType)) return [];
-      return [{ key: win.performance.timeOrigin + "-" + index, path: url.pathname, entry }];
+      const cache = bypass && entry.initiatorType === "navigation" ? "Bypass" : entry.serverTiming?.find((metric) => metric.name === "cache")?.description;
+      const age = entry.serverTiming?.find((metric) => metric.name === "age")?.description;
+      return [{ key: win.performance.timeOrigin + "-" + index, path: url.pathname, entry, cache, age }];
     })
     .slice(-80)
     .reverse();
@@ -19,9 +21,8 @@ function requests(win: Window) {
 
 const ms = (value: number) => Math.round(value) + " ms";
 
-function RequestDetails({ entry }: { entry: PerformanceResourceTiming }) {
+function RequestDetails({ entry, age }: { entry: PerformanceResourceTiming; age: string | undefined }) {
   const policy = entry.serverTiming?.find((metric) => metric.name === "policy")?.description;
-  const age = entry.serverTiming?.find((metric) => metric.name === "age")?.description;
   return (
     <dl class="grid grid-cols-[auto_minmax(0,1fr)] gap-x-3 gap-y-1.5 bg-muted/30 px-3 py-3 text-muted-foreground [&_dd]:text-end [&_dd]:wrap-anywhere [&_dd]:text-foreground">
       <dt>First byte</dt>
@@ -59,7 +60,7 @@ export function Network({ doc, open }: InspectorProps) {
     const win = doc.defaultView;
     if (!open || !win) return;
     const update = () => {
-      rows.value = requests(win);
+      rows.value = requests(win, !!doc.querySelector("[data-cache-bypass]"));
     };
     const observer = new win.PerformanceObserver(update);
     observer.observe({ entryTypes: ["navigation", "resource"] });
@@ -68,7 +69,7 @@ export function Network({ doc, open }: InspectorProps) {
   }, [doc, open]);
   return (
     <section class="divide-y border-b text-xs tabular-nums" aria-label="Preview requests">
-      {rows.value.map(({ key, path, entry }) => (
+      {rows.value.map(({ key, path, entry, cache, age }) => (
         <details key={key} class="group">
           <summary class="grid cursor-pointer list-none grid-cols-[auto_minmax(0,1fr)_auto_auto] items-center gap-x-2 px-3 py-2.5 hover:bg-muted/50 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring">
             <ChevronRight aria-hidden="true" class="size-3.5 text-muted-foreground group-open:rotate-90 motion-safe:transition-transform rtl:-rotate-180" />
@@ -76,7 +77,11 @@ export function Network({ doc, open }: InspectorProps) {
               <code dir="ltr" class="block wrap-anywhere">
                 {path}
               </code>
-              <span class="text-muted-foreground">{entry.initiatorType}</span>
+              <span class="text-muted-foreground">
+                {entry.initiatorType}
+                {cache && <strong class="font-medium text-foreground"> · {cache}</strong>}
+                {age && " · " + age + " s"}
+              </span>
             </span>
             <Badge variant="secondary" class="rounded-md font-mono text-xs">
               {entry.responseStatus || "—"}
@@ -86,7 +91,7 @@ export function Network({ doc, open }: InspectorProps) {
               <span class="block text-muted-foreground">{entry.transferSize} B</span>
             </span>
           </summary>
-          <RequestDetails entry={entry} />
+          <RequestDetails entry={entry} age={age} />
         </details>
       ))}
     </section>

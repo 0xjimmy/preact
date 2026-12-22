@@ -3,10 +3,59 @@ import { Hono } from "hono";
 import { mkdtemp, rm, readdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { applyCache, createCache, memo, workersCache } from "../packages/preact/src/cache";
+import { applyCache, cacheBypassReason, createCache, memo, workersCache } from "../packages/preact/src/cache";
 import { fileStore } from "../packages/preact/src/cache/file";
 
 const policy = { revalidate: 5, stale: 3, staleIfError: 6, browser: 1, tags: ["products"], vary: ["Accept-Language"] };
+test("explain a request bypass without disclosing credentials, cookies or query values", () => {
+  const check = (headers: Record<string, string>, url = "/") => cacheBypassReason(new Request("https://site.test" + url, { headers }));
+  expect(check({})).toBeUndefined();
+  expect(check({ "Cache-Control": "max-age=0" })).toBeUndefined();
+  for (const value of ["no-cache", "max-age=0, no-store"]) expect(check({ "Cache-Control": value })).toBe("request-policy");
+  for (const name of ["Authorization", "Proxy-Authorization", "X-API-Key"]) expect(check({ [name]: "not-public" })).toBe("credentials");
+  expect(check({ Cookie: "not-public" })).toBe("cookie");
+  expect(check({ Range: "bytes=0-1" })).toBe("range");
+  expect(check({}, "/?token=not-public")).toBe("private-query");
+  expect(check({ "X-Draft": "yes" })).toBe("preview");
+  expect(check({}, "/preview/something")).toBe("preview");
+  expect(cacheBypassReason(new Request("https://site.test", { method: "POST" }))).toBe("method");
+  expect(cacheBypassReason(new Request("https://site.test", { signal: AbortSignal.abort() }))).toBe("aborted");
+});
+
+test("page hits, private bypasses and background refresh keep independent clocks", async () => {
+  let now = 0;
+  const jobs: Promise<unknown>[] = [];
+  const store = createCache({ version: "clock", now: () => now, waitUntil: (job) => jobs.push(job) });
+  const app = new Hono();
+  const clock = { revalidate: 10, stale: 15 };
+  app.get(
+    "/clock",
+    store.response(clock, (request) => app.fetch(request)),
+    (c) => {
+      applyCache(c, clock);
+      return c.text(String(now));
+    },
+  );
+  async function read(headers: Record<string, string> = {}) {
+    const result = await app.request("/clock", { headers });
+    return [await result.text(), result.headers.get("Age")];
+  }
+  expect(await read()).toEqual(["0", null]);
+  now = 120;
+  expect(await read()).toEqual(["0", "0"]);
+  for (const headers of [{ cookie: "example" }, { "cache-control": "no-cache" }, { authorization: "example" }]) expect(await read(headers)).toEqual(["120", null]);
+  now = 9999;
+  expect(await read()).toEqual(["0", "9"]);
+  now = 10000;
+  expect(await read()).toEqual(["0", "10"]);
+  expect(jobs).toHaveLength(1);
+  await Promise.all(jobs);
+  expect(await read()).toEqual(["10000", "0"]);
+  now = 35000;
+  expect(await read()).toEqual(["35000", null]);
+  expect(jobs).toHaveLength(1);
+});
+
 test("HTTP uses separate lifetimes and bypasses private requests", async () => {
   const app = new Hono().get("*", (c) => {
     applyCache(c, c.req.path === "/private" ? false : policy);

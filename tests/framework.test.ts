@@ -92,16 +92,39 @@ built("the docs publish the source that runs and keep live routes outside public
     const open = await get("cached/one");
     const hit = await get("cached/one");
     expect(open.headers.get("Server-Timing")).toContain('policy;desc="public, max-age=10');
+    expect(open.headers.get("Server-Timing")).toContain('cache;desc="Miss"');
+    expect(hit.headers.get("Server-Timing")).toContain('cache;desc="Hit"');
     expect(hit.headers.get("Server-Timing")).toContain('age;desc="' + hit.headers.get("Age") + '"');
-    expect(await open.text()).toBe(await hit.text());
+    const original = await open.text();
+    expect(original).toBe(await hit.text());
     expect(hit.headers.get("Age")).toBeTruthy();
     expect(hit.headers.get("CDN-Cache-Control")).toContain("stale-while-revalidate=15");
-    for (const headers of [{ cookie: "a=1" }, { authorization: "test" }]) {
+    for (const headers of [{ cookie: "secret-cookie=1" }, { authorization: "secret-header" }, { "cache-control": "no-cache" }]) {
       const bypass = await get("cached/one", { headers });
       expect(bypass.headers.get("Age")).toBeNull();
       expect(bypass.headers.get("Cache-Control")).toBe("private, no-store");
       expect(bypass.headers.get("Server-Timing")).toBeNull();
+      const body = await bypass.text();
+      expect(body).toContain("Page cache bypassed");
+      expect(body).not.toContain("secret-");
+      expect(body).not.toContain("<script");
     }
+    expect(await (await get("cached/one")).text()).toBe(original);
+    async function readClock(headers: Record<string, string>) {
+      const result = await get("data", { headers });
+      expect(result.headers.get("Cache-Control")).toBe("private, no-store");
+      expect(result.headers.get("Age")).toBeNull();
+      const body = await result.text();
+      expect(body).not.toMatch(/<script|secret-/);
+      const times = [...body.matchAll(/<time datetime="([^"]+)"/gi)].map((match) => match[1]);
+      expect(times).toHaveLength(2);
+      return times;
+    }
+    const first = await readClock({ cookie: "secret-cookie=1" });
+    await Bun.sleep(4);
+    const second = await readClock({ "cache-control": "no-cache" });
+    expect(first[0]).toBe(second[0]);
+    expect(first[1]).not.toBe(second[1]);
     for (const path of ["live", "stream", "results?q=server", "cached/two"]) expect(await (await get(path)).text(), path).not.toContain("<script");
     expect((await get("cached/unknown")).status).toBe(404);
     expect((await get("articles/missing")).status).toBe(404);

@@ -188,9 +188,13 @@ A deferred fragment uses a separate same-origin URL. That endpoint applies its o
 ## Cache and freshness
 
 ```tsx
-const product = { revalidate: 300, stale: 60, staleIfError: 3600, browser: 0 };
+import { createCache } from "@0xjimmy/preact/cache";
+
+const product = { revalidate: 300, stale: 60, staleIfError: 3600, browser: 0, tags: ["products"] };
+const cache = createCache({ version: "release-1" });
 app.get(
   "/products/:id",
+  cache.response(product, (request) => app.fetch(request)),
   page<"/products/:id">({ cache: product }, async (c) => {
     const item = await findProduct(c.req.param("id"));
     return item ? <Product item={item} /> : c.notFound();
@@ -198,13 +202,16 @@ app.get(
 );
 ```
 
-HTTP policy alone needs a supporting CDN. A Bun application can attach a response store.
-The store exposes invalidation and removal by path or tag.
+On Bun, register the response store before the page handler. If your CDN handles regeneration, omit the store middleware.
+To diagnose a bypass, call `cacheBypassReason(c.req.raw)` from `@0xjimmy/preact/cache`. It reports only a reason code.
+After a write, invalidate a tag or remove an exact path from the local store.
 
 ```ts
 await cache.invalidate({ tags: ["products"] });
 await cache.purge({ path: "/products/123" });
 ```
+
+See the [Bun cache example](cache.md) for request checks and the difference between cached HTML and cached data.
 
 ## Navigation
 

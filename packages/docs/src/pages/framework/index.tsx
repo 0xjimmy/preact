@@ -66,7 +66,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         <>
           <p>
             Use <code>html(c, node, options)</code> inside a native Hono handler for typed parameters and dynamic metadata. Await independent reads together. Keep private values in
-            the handler and pass only public props to islands.
+            the handler and pass only public props to islands. This clock changes on every request. See <a href="/docs/framework/cache">Caching and ISR</a> for the cached clock.
           </p>
           <Example path="/live" title="Live server time" live compact />
         </>,
@@ -210,13 +210,13 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "Check freshness",
         <>
           <p>
-            This example generates a page on its first request. For ten seconds the timestamp stays the same. A request in the following fifteen seconds starts one refresh and can
-            return the earlier response. A later request waits for new HTML.
+            Select <strong>Read again</strong> within ten seconds. A local <strong>Hit</strong> keeps the timestamp. A <strong>Miss</strong> generates a page. During the following
+            fifteen seconds, a <strong>Stale</strong> response returns the old page while Bun refreshes it. A later request waits for new HTML.
           </p>
           <Example path="/cached/one" title="On-demand page cache" live />
           <p>
-            In Network, expand the request to see the cache policy. Select <strong>Read again</strong> in the preview and expand the new request to check the age of a local cache
-            hit. Open the other page to check that its key is independent.
+            A cookie, a hard reload or <strong>Disable cache</strong> in browser tools can cause a <strong>Bypass</strong>. The page explains why. Select{" "}
+            <strong>Compare the data cache</strong> to see a public value stay fixed while the server renders new HTML on each request.
           </p>
         </>,
       ],
@@ -229,7 +229,8 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             restart with one writer. A shared deployment needs a shared store or a capable CDN.
           </p>
           <p>
-            The example caches a complete response in memory. Do not place a static file at a URL that must regenerate. A file served first prevents the request from reaching Hono.
+            Run <code>bun run build</code> and then <code>bun run preview</code> to test one Bun process. Expand the request in Network to compare the local age and CDN policy. Do
+            not place a static file at a URL that must regenerate. A file served first prevents the request from reaching Hono.
           </p>
         </>,
       ],

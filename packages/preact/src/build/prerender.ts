@@ -1,7 +1,7 @@
 import { lstat, mkdir, readdir, rename, rm, writeFile } from "node:fs/promises";
 import { dirname, join, resolve, sep } from "node:path";
 import type { Hono } from "hono";
-import { eligible, shareable } from "../cache/http";
+import { cacheBypassReason, shareable } from "../cache/http";
 import { buildRequest, getPrerender } from "../server/plan";
 
 type App = Pick<Hono, "request" | "routes">;
@@ -98,7 +98,7 @@ async function request(app: App, url: URL, html: boolean, timeout: number, decla
   const signal = AbortSignal.timeout(timeout);
   const req = new Request(url, { signal });
   if (declared) buildRequest(req);
-  if (!declared && !eligible(req)) throw new Error("Private path");
+  if (!declared && cacheBypassReason(req)) throw new Error("Private path");
   const read = async () => {
     const response = await app.request(req);
     const type = response.headers.get("content-type")?.split(";")[0]?.trim().toLowerCase();

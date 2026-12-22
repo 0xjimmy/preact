@@ -34,16 +34,19 @@ export function validate(policy: CachePolicy) {
   return vary;
 }
 
-export function eligible(request: Request) {
+// Expose the decision for diagnostics without returning any header or query values.
+export function cacheBypassReason(request: Request) {
+  if (request.method !== "GET") return "method";
+  if (request.signal.aborted) return "aborted";
+  const { headers } = request;
+  if (headers.has("authorization") || headers.has("proxy-authorization") || headers.has("x-api-key")) return "credentials";
+  if (headers.has("cookie")) return "cookie";
+  if (headers.has("range")) return "range";
+  if (/no-cache|no-store/i.test(headers.get("cache-control") ?? "")) return "request-policy";
   const url = new URL(request.url);
-  return (
-    request.method === "GET" &&
-    !request.signal.aborted &&
-    !["authorization", "proxy-authorization", "cookie", "range", "x-preview", "x-draft", "x-api-key"].some((name) => request.headers.has(name)) &&
-    !/no-cache|no-store/i.test(request.headers.get("cache-control") ?? "") &&
-    !Array.from(url.searchParams.keys()).some((key) => /preview|draft|token|password|secret|api[_-]?key/i.test(key)) &&
-    !/\/(preview|draft)(\/|$)/i.test(url.pathname)
-  );
+  if (headers.has("x-preview") || headers.has("x-draft") || /\/(preview|draft)(\/|$)/i.test(url.pathname)) return "preview";
+  if (Array.from(url.searchParams.keys()).some((key) => /preview|draft|token|password|secret|api[_-]?key/i.test(key))) return "private-query";
+  return undefined;
 }
 
 export function shareable(headers: Headers, vary: string[]) {
@@ -60,7 +63,7 @@ export function shareable(headers: Headers, vary: string[]) {
 
 export function applyCache(c: Context, policy?: CachePolicy | false): void {
   const vary = policy ? validate(policy) : [];
-  if (!policy || !eligible(c.req.raw) || !shareable(c.res.headers, vary)) {
+  if (!policy || cacheBypassReason(c.req.raw) || !shareable(c.res.headers, vary)) {
     c.header("Cache-Control", "private, no-store");
     for (const key of ["Cache-Tag", "CDN-Cache-Control", "Cloudflare-CDN-Cache-Control"]) c.header(key, undefined);
     return;

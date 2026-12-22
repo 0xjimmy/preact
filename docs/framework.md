@@ -132,6 +132,8 @@ A shared CDN may answer before middleware runs. Give private pages their own unc
 Never rely on a handler to filter a previously cached public response for another tenant.
 
 A data cache stores explicit function results. A fragment cache stores public HTML. A response cache stores the complete response.
+Use `cacheBypassReason(request)` to explain a request that cannot share a response. Keep cookies, credentials and query values out of diagnostics.
+The [Bun examples](cache.md) separate the live clock, cached HTML and a cached public value inside fresh HTML.
 Keep browser, CDN, and server lifetimes separate. Invalidate by path or tag after a write.
 An application can warm selected public paths and authenticate its own revalidation webhook.
 

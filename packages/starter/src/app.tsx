@@ -51,6 +51,7 @@ export default function createApp(assets: AssetMap<typeof entries>, base = "") {
           <p>
             <time dateTime={now}>{now}</time>
           </p>
+          <p>The server reads the clock on every request. This page is uncached.</p>
           <a href={base || "/"}>Home</a>
         </main>,
         { title: "Server time", styles },

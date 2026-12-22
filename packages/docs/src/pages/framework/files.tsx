@@ -8,7 +8,7 @@ type Source = Handler | File;
 type Sample = { route: Handler; tab: "Network" | "Signals" | "Source" | "Config"; mode: string; related: Source[]; signals?: true };
 const topicFiles: Source[] = ["examples/search.tsx", "examples/search-client.tsx", "GET /api/search", "examples/search-api.ts", "GET /results"];
 const articles: Sample = { route: "GET /articles/:slug", tab: "Network", signals: true, mode: "Prerender + navigation", related: ["src/counter.tsx", "examples/interactive.ts"] };
-const cached: Sample = { route: "GET /cached/:item", tab: "Network", mode: "On-demand ISR", related: [] };
+const cached: Sample = { route: "GET /cached/:item", tab: "Network", mode: "On-demand ISR", related: ["GET /data"] };
 
 // The inspector follows these public paths. Never copy a form value or query string.
 export const samples = {
@@ -27,6 +27,7 @@ export const samples = {
   "/articles/two": articles,
   "/cached/one": cached,
   "/cached/two": cached,
+  "/data": { route: "GET /data", tab: "Network", mode: "Data cache", related: ["GET /cached/:item"] },
 } satisfies Record<string, Sample>;
 
 export type SamplePath = keyof typeof samples;

@@ -657,10 +657,17 @@ async function network() {
   assert.equal(await evaluate(view, () => document.querySelector("section:has(> #links) [role=tab][aria-selected=true]")?.textContent), "Network");
   await open("/docs/framework/cache");
   await until("public cache", () => !!document.querySelector('[aria-label="Preview requests"] summary'));
+  // The guide tour can already have warmed page one. Start with a fresh key, independent of tour duration.
+  await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector<HTMLAnchorElement>('a[href="/examples/cached/two"]')!.click());
+  await until("new cache key", () => document.querySelector('[aria-label="Preview requests"] summary code')?.textContent === "/examples/cached/two");
+  assert.match(await evaluate(view, () => document.querySelector('[aria-label="Preview requests"] summary')!.textContent!), /Miss/);
+  const generated = await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector("time")!.dateTime);
   await evaluate(view, () => document.querySelector<HTMLElement>('[aria-label="Preview requests"] summary')!.click());
   await until("public policy", () => document.querySelector("[data-endpoint] details[open]")?.textContent?.includes("stale-while-revalidate=15") === true);
   await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector<HTMLAnchorElement>("main a")!.click());
   await until("local cache hit", () => document.querySelector('[aria-label="Preview requests"] details:not([open])')?.textContent?.includes("Cache age") === true);
+  assert.match(await evaluate(view, () => document.querySelector('[aria-label="Preview requests"] summary')!.textContent!), /Hit · \d+ s/);
+  assert.equal(await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector("time")!.dateTime), generated);
   await evaluate(view, () => document.querySelector<HTMLElement>('[aria-label="Preview requests"] summary')!.click());
   await evaluate(view, () => scrollTo(0, document.querySelector("[data-endpoint]")!.getBoundingClientRect().top + scrollY - 80));
   await capture("cache");
@@ -672,6 +679,47 @@ async function network() {
   });
   await until("page cache policy", () => document.querySelector("[data-endpoint] pre")?.textContent?.includes("revalidate: 10") === true);
   console.log("Hover prefetch, live network rows, current path, independent tabs and cache headers passed");
+}
+
+async function privateCache() {
+  const name = "cache-check-" + server.url.port;
+  const path = "/examples/cached/one";
+  try {
+    await viewport(view, 390, "dark");
+    await view.cdp("Network.enable");
+    await view.cdp("Network.setCacheDisabled", { cacheDisabled: true });
+    await open("/docs/framework/cache");
+    await until("cache disabled", () => document.querySelector('[aria-label="Preview requests"] summary')?.textContent?.includes("Bypass") === true);
+    assert.match(await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector("[data-cache-bypass]")!.textContent!), /Disable cache/);
+    await evaluate(view, () => scrollTo(0, document.querySelector("[data-endpoint]")!.getBoundingClientRect().top + scrollY - 80));
+    await capture("cache-bypass");
+    await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector<HTMLAnchorElement>('a[href="/examples/data"]')!.click());
+    await until("data cache", () => document.querySelector("[data-endpoint] code")?.textContent === "/examples/data");
+    const { before, after, scripts } = await evaluate(view, async () => {
+      const frame = document.querySelector("iframe")!;
+      const times = () => [...frame.contentDocument!.querySelectorAll("time")].map((item) => item.dateTime);
+      const before = times();
+      const loaded = new Promise<void>((done) => frame.addEventListener("load", () => done(), { once: true }));
+      frame.contentDocument!.querySelector<HTMLAnchorElement>("a")!.click();
+      await loaded;
+      return { before, after: times(), scripts: frame.contentDocument!.scripts.length };
+    });
+    assert.equal(scripts, 0);
+    assert.equal(before.length, 2);
+    assert.equal(after.length, 2);
+    assert.equal(after[0], before[0]);
+    assert.notEqual(after[1], before[1]);
+    await capture("cache-data");
+    await view.cdp("Network.setCacheDisabled", { cacheDisabled: false });
+    await view.cdp("Network.setCookie", { url: url(path), path, name, value: "not-for-display" });
+    await open("/docs/framework/cache");
+    await until("cookie bypass", () => document.querySelector("iframe")?.contentDocument?.querySelector("[data-cache-bypass]")?.textContent?.includes("cookie") === true);
+    assert.doesNotMatch(await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.body.innerText), /not-for-display/);
+  } finally {
+    await view.cdp("Network.setCacheDisabled", { cacheDisabled: false });
+    await view.cdp("Network.deleteCookies", { name, path, url: url(path) });
+  }
+  console.log("Cache bypass and independent public data with browser caching disabled passed");
 }
 
 async function manual() {
@@ -854,6 +902,7 @@ try {
     await guides();
     await card();
     await network();
+    await privateCache();
     await toolsMotion();
     await manual();
     await layout();
