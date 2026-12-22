@@ -4,6 +4,10 @@ Copy Preact, Signals and Tailwind v4 components into your app. The [UI library](
 
 The workspaces are `@0xjimmy/preact-ui-components` and `@0xjimmy/preact-ui-docs`. The installer uses `@0xjimmy/preact-ui`.
 
+## Application framework
+
+Read the [native Preact specification](docs/framework.md), [API examples](docs/api.md), and [implementation plan](docs/implementation.md).
+
 ## Develop
 
 Use Bun 1.5 from the repository root. The browser checks also need Chromium.
@@ -15,16 +19,16 @@ bun dev
 
 Open [Components](http://localhost:5173/docs/components), [AI Elements](http://localhost:5173/docs/ai-elements) or the [inspector](http://localhost:5173/bench?name=tabs).
 
-| Task | Command |
-| --- | --- |
-| Test the installer, components and docs | `bun test` |
-| Run Bun lint and tests | `bun lint` |
-| Format a file | `bun fmt path/to/file.tsx` |
-| Delete builds and generated source lists | `bun run clean` |
-| Typecheck, rebuild site and CLI, verify routes and copies | `bun run check` |
-| Check every registry entry and run scripted interactions | `bun bench` |
-| Measure page load and rendering | `bun bench --page /docs/components/tabs` |
-| Capture the primary previews | `bun bench --visual` |
+| Task                                                      | Command                                  |
+| --------------------------------------------------------- | ---------------------------------------- |
+| Test the installer, components and docs                   | `bun test`                               |
+| Run Bun lint and tests                                    | `bun lint`                               |
+| Format a file                                             | `bun fmt path/to/file.tsx`               |
+| Delete builds and generated source lists                  | `bun run clean`                          |
+| Typecheck, rebuild site and CLI, verify routes and copies | `bun run check`                          |
+| Check every registry entry and run scripted interactions  | `bun bench`                              |
+| Measure page load and rendering                           | `bun bench --page /docs/components/tabs` |
+| Capture the primary previews                              | `bun bench --visual`                     |
 
 Read the [design rules](docs/design.md), [test guide](docs/testing.md) and [component inventory](docs/components.md).
 
@@ -58,12 +62,12 @@ Until publication, use Manual or run `bun run build:cli` here and then `bun ../p
 
 Set optional public values in `packages/docs/.env.local`. Restart Vite or rebuild after editing. See [site config](packages/docs/src/site/config.ts).
 
-| Setting | Default |
-| --- | --- |
-| VITE_REPOSITORY_URL | https://github.com/0xjimmy/preact-ui |
-| VITE_REPOSITORY_REF | main |
-| VITE_SOURCE_URL | /r |
-| VITE_UI_PACKAGE | Name in packages/ui/package.json |
+| Setting                | Default                                          |
+| ---------------------- | ------------------------------------------------ |
+| VITE_REPOSITORY_URL    | https://github.com/0xjimmy/preact-ui             |
+| VITE_REPOSITORY_REF    | main                                             |
+| VITE_SOURCE_URL        | /r                                               |
+| VITE_UI_PACKAGE        | Name in packages/ui/package.json                 |
 | VITE_INSTALLER_PACKAGE | Name in [installer.json](scripts/installer.json) |
 
 [MIT](LICENSE)
