@@ -1,4 +1,4 @@
-import { useSignal } from "@preact/signals";
+import { useComputed, useSignal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useId } from "preact/hooks";
 import { CalendarDays, ChevronRight, CircleAlert, Coffee, Ellipsis, LockKeyhole, Plus, RefreshCw, Settings, ShoppingCart, Wallet, X } from "lucide-preact";
@@ -297,12 +297,13 @@ export function VisitorAnalytics() {
 export function NotificationSettings() {
   const id = useId();
   const saved = useSignal(false);
+  const saveLabel = useComputed(() => saved.value ? "Preferences saved" : "Save Preferences");
   return <PortfolioCard>
     <Heading title="Notifications" description="Choose which email and push alerts you want to receive." />
     <CardContent>
       <FieldGroup class="gap-4">
         {alerts.map(({ id: key, title, description, enabled }) => <Field key={key} orientation="horizontal" class="items-start">
-          <Checkbox class="dark:checked:bg-primary" id={`${id}-${key}`} defaultChecked={enabled} onCheckedChange={() => { saved.value = false; }} />
+          <Checkbox id={`${id}-${key}`} defaultChecked={enabled} onCheckedChange={() => { saved.value = false; }} />
           <FieldContent>
             <FieldLabel htmlFor={`${id}-${key}`}>{title}</FieldLabel>
             <FieldDescription>{description}</FieldDescription>
@@ -310,7 +311,7 @@ export function NotificationSettings() {
         </Field>)}
       </FieldGroup>
     </CardContent>
-    <CardFooter><Button class="w-full" onClick={() => { saved.value = true; }}>{saved.value ? "Preferences saved" : "Save Preferences"}</Button></CardFooter>
+    <CardFooter><Button class="w-full" onClick={() => { saved.value = true; }}>{saveLabel}</Button></CardFooter>
   </PortfolioCard>;
 }
 

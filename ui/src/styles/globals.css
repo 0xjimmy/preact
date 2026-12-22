@@ -660,6 +660,22 @@
   }
 }
 
+@layer components {
+  input:is([data-slot="checkbox"], [data-slot="radio"]) {
+    @apply inline-grid size-4 shrink-0 cursor-pointer appearance-none place-items-center rounded-[4px] border border-input bg-background align-middle shadow-xs outline-none transition-[background-color,border-color,box-shadow] checked:border-primary checked:bg-primary focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive dark:bg-input/30 dark:checked:bg-primary forced-colors:appearance-auto;
+  }
+  input[data-slot="radio"] { @apply rounded-full; }
+  input[data-slot="radio"]:checked::before {
+    content: "";
+    @apply size-1.5 rounded-full bg-primary-foreground;
+  }
+  input[data-slot="checkbox"]:checked::before {
+    content: "";
+    @apply size-3.5 bg-primary-foreground;
+    mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M20 6 9 17l-5-5'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+}
+
 .installation-steps {
   counter-reset: installation-step;
   display: flex;

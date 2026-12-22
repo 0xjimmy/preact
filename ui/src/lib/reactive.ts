@@ -1,3 +1,4 @@
+import { isWritableSignal } from "./writable-signal";
 import { Signal, type ReadonlySignal } from "@preact/signals";
 
 /** A value that can be passed directly or as a signal. */
@@ -18,7 +19,7 @@ export function read<T>(value: Reactive<T>): T {
 
 /** Write a next value when the target is a writable signal. */
 export function write<T>(value: Reactive<T>, next: T): void {
-  if (value instanceof Signal) (value as Signal<T>).value = next;
+  if (isWritableSignal(value)) value.value = next;
 }
 
 /** Check whether a reactive value is a signal. */

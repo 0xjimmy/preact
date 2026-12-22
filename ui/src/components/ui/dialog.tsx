@@ -1,4 +1,4 @@
-import { useSignal, useSignalEffect, type Signal } from "@preact/signals";
+import { useSignal, type Signal } from "@preact/signals";
 import { createContext, type ComponentChildren, type JSX, type RefObject } from "preact";
 import { useContext, useId, useLayoutEffect, useRef } from "preact/hooks";
 import { cn } from "../../lib/utils";
@@ -6,9 +6,8 @@ import { X } from "../../lib/icons";
 import { Button, type ButtonProps } from "./button";
 
 type DialogContextValue = {
-  open: boolean;
+  open: boolean | Signal<boolean>;
   setOpen: (open: boolean) => void;
-  dialogRef: RefObject<HTMLDialogElement>;
   triggerRef: RefObject<HTMLButtonElement>;
   titleId: string;
   descriptionId: string;
@@ -32,34 +31,16 @@ export type DialogProps = {
 export function Dialog({ open, defaultOpen = false, onOpenChange, children }: DialogProps) {
   const internal = useSignal(defaultOpen);
   const state = open ?? internal;
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const titleId = useId();
   const descriptionId = useId();
-  const isOpen = typeof state === "boolean" ? state : state.value;
-  const sync = (next: boolean) => {
-    const element = dialogRef.current;
-    if (element === null || next === element.open) return;
-    if (next) element.showModal();
-    else {
-      element.close();
-      triggerRef.current?.focus();
-    }
-  };
-  useSignalEffect(() => {
-    if (typeof state !== "boolean") sync(state.value);
-  });
-  useLayoutEffect(() => {
-    if (typeof state === "boolean") sync(state);
-  }, [state]);
-
   const update = (next: boolean) => {
     if ((typeof state === "boolean" ? state : state.peek()) === next) return;
     if (typeof state !== "boolean") state.value = next;
     onOpenChange?.(next);
   };
   return (
-    <DialogContext.Provider value={{ open: isOpen, setOpen: update, dialogRef, triggerRef, titleId, descriptionId }}>
+    <DialogContext.Provider value={{ open: state, setOpen: update, triggerRef, titleId, descriptionId }}>
       {children}
     </DialogContext.Provider>
   );
@@ -89,23 +70,45 @@ export type DialogContentProps = Omit<JSX.IntrinsicElements["div"], "role"> & {
 export function DialogContent({
   class: classAttribute, className, children, role, showCloseButton = true, dismissOnBackdrop = role !== "alertdialog", dialogClassName, ...props
 }: DialogContentProps) {
-  const context = useDialogContext();
+  const { open, setOpen, triggerRef, titleId, descriptionId } = useDialogContext();
+  const dialogRef = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current;
+    if (!dialog) return;
+    const sync = (next: boolean) => {
+      if (next === dialog.open) return;
+      if (next) dialog.showModal();
+      else {
+        dialog.close();
+        triggerRef.current?.focus();
+      }
+    };
+    if (typeof open === "boolean") return sync(open);
+    // Let pending DOM bindings settle before showModal forces a layout.
+    let frame = 0;
+    const stop = open.subscribe(next => {
+      cancelAnimationFrame(frame);
+      if (next !== dialog.open) frame = requestAnimationFrame(() => sync(next));
+    });
+    return () => { stop(); cancelAnimationFrame(frame); };
+  }, [open, triggerRef]);
+
   return (
     <dialog
-      ref={context.dialogRef}
+      ref={dialogRef}
       data-slot="dialog"
       role={role}
-      aria-labelledby={context.titleId}
-      aria-describedby={context.descriptionId}
+      aria-labelledby={titleId}
+      aria-describedby={descriptionId}
       class={cn("m-auto max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] max-w-sm overflow-auto rounded-xl bg-popover p-0 text-sm text-popover-foreground ring-1 ring-foreground/10 open:grid", dialogClassName)}
-      onCancel={(event) => { event.preventDefault(); context.setOpen(false); }}
+      onCancel={(event) => { event.preventDefault(); setOpen(false); }}
       onClose={() => {
-        if (context.dialogRef.current?.open === false) context.setOpen(false);
+        if (dialogRef.current?.open === false) setOpen(false);
       }}
       onClick={(event) => {
         if (!dismissOnBackdrop || event.defaultPrevented || event.target !== event.currentTarget) return;
         const bounds = event.currentTarget.getBoundingClientRect();
-        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) context.setOpen(false);
+        if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) setOpen(false);
       }}
     >
       <div {...props} data-slot="dialog-content" class={cn("relative grid min-w-0 gap-4 p-4", classAttribute, className)}>

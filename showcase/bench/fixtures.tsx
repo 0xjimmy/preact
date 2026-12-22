@@ -58,3 +58,30 @@ export const hints: Record<Name, string> = {
   tabs: "Select Billing. Look for Security renders even though its state stays the same.",
   "alert-dialog": "Open the dialog, then cancel or press Escape. Check expanded, open and focus restoration.",
 };
+
+// Keep external writes and callback requests observable independently.
+export function controlledFixture(name: Name, mode: string) {
+  if (mode === "native") return <form>
+    {name === "checkbox" ? <Checkbox defaultChecked aria-label="Terms" /> : <Switch defaultChecked aria-label="Notifications" />}
+  </form>;
+  const state = signal(false);
+  const requests = signal("");
+  const notify = (next: boolean) => { requests.value += String(next); };
+  const value = mode === "plain" ? false : mode === "readonly" ? computed(() => state.value) : state;
+  return <>
+    {name === "checkbox" && <Checkbox checked={value} onCheckedChange={notify} aria-label="Terms" />}
+    {name === "switch" && <Switch checked={value} onCheckedChange={notify} aria-label="Notifications" />}
+    {name === "toggle" && <Toggle pressed={value} onPressedChange={notify}>Bold</Toggle>}
+    {name === "collapsible" && <Collapsible open={value} onOpenChange={notify}>
+      <CollapsibleTrigger>Details</CollapsibleTrigger><CollapsibleContent>Settings</CollapsibleContent>
+    </Collapsible>}
+    {name === "alert-dialog" && <AlertDialog open={mode === "plain" ? false : state} onOpenChange={notify}>
+      <AlertDialogTrigger>Delete</AlertDialogTrigger>
+      <AlertDialogContent><AlertDialogTitle>Delete?</AlertDialogTitle>
+        <AlertDialogDescription>Confirm deletion</AlertDialogDescription><AlertDialogCancel>Cancel</AlertDialogCancel>
+      </AlertDialogContent>
+    </AlertDialog>}
+    <output>{requests}</output>
+    <button id="external" onClick={() => { state.value = !state.peek(); }}>Change externally</button>
+  </>;
+}

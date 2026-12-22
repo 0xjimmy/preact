@@ -35,8 +35,17 @@ The supported names are accordion, alert, checkbox, collapsible, toggle, switch,
 
 ## File checks and visual comparisons
 
-Run `bun run audit tabs` for a focused listing. The audit checks all modules even when the listing is filtered. The [pilot file limits](../scripts/component-limits.json) apply to Accordion, Alert, Alert Dialog, Switch and Tabs. Each entry sets upper limits for native JSX tags, explicit event handlers and tracked calls. Missing call limits default to zero except for context reads and batching. The audit also rejects useState and useReducer throughout ui/src. The repository check includes this audit. Counts cannot establish whether an element has a purpose.
+Run `bun run audit tabs` for a focused listing. The audit checks all modules even when the listing is filtered. The [pilot file limits](../scripts/component-limits.json) apply to Accordion, Alert, Alert Dialog, Checkbox, Switch, Toggle and Tabs. Checkbox and Switch must each contain a single native input. The audit restricts their local imports to class merging and the writable signal check. Each entry sets upper limits for native JSX tags, explicit event handlers and tracked calls. Missing call limits default to zero except for context reads and batching. The audit also rejects useState and useReducer throughout ui/src. The repository check includes this audit. Counts cannot establish whether an element has a purpose.
 
 For a new Tabs experiment, run `bun run bench tabs --save` on the accepted version. After editing, run `bun run bench tabs --compare`. Keep the same browser, machine and fonts. Compare the PNG files under bench/results/baseline and bench/results. Three stage images per fixture cover desktop light before and after selection, then mobile dark RTL. The comparison checks exact PNG hashes. It also runs the behavior assertions and requires zero component renders for the first selection. The Tabs controlled cases run separately from the timing sample. They test plain props, read-only signals, writable signals and replacement inputs on the same mounted tree. Check motion, clipping outside the stage and full-page composition separately.
 
 Run `bun run check` and `bun run quality` for the full source and fixture checks. Before accepting a shared change, identify affected consumers and run their scenarios. For components without fixtures, record manual evidence and add a scenario before claiming a measured improvement.
+
+The input, toggle and disclosure cases also test plain controlled rejection, writable updates and external read-only changes. Checkbox and Switch exercise native form reset. The dialog test checks actual modal state after each synthetic action and allows two frames for native synchronization. Compare modal timings only when both reports use this protocol. The other timing cases use one frame.
+
+
+## Source agreement
+
+Run `bun run lint` before a build. It checks the workspace import and compares every existing registry directory with `ui/src`. It reports missing or extra entries, the wrong first file, missing dependencies and changed source text. It also rejects private source imports in showcase code except raw source examples, and simple callbacks that repeat a bound signal write on known controls.
+
+Run `bun run check` to regenerate and require `showcase/public/r`, `showcase/dist/r` and `dist/cli/r`. Run `bun scripts/registry.ts --verify` to require all three without rebuilding. These checks cover the files offered for copying. Review example strings, runtime behavior and user projects with existing copies separately.

@@ -1,22 +1,24 @@
+import type { ReadonlySignal } from "@preact/signals";
 import type { JSX } from "preact";
-import { ChoiceInput } from "../../lib/choice-input";
-import { useControllable } from "../../lib/use-controllable";
-import type { Reactive } from "../../lib/reactive";
+import { cn } from "../../lib/utils";
+import { isWritableSignal } from "../../lib/writable-signal";
 
-export type CheckboxProps = Omit<JSX.IntrinsicElements["input"], "type" | "checked" | "onChange"> & {
-  checked?: Reactive<boolean>;
-  defaultChecked?: boolean;
+export type CheckboxProps = Omit<JSX.IntrinsicElements["input"], "type" | "checked"> & {
+  checked?: boolean | ReadonlySignal<boolean>;
   onCheckedChange?: (checked: boolean) => void;
 };
 
-export function Checkbox({ class: classProp, className, checked, defaultChecked = false, onCheckedChange, ...props }: CheckboxProps) {
-  const [isChecked, setChecked] = useControllable(checked, defaultChecked);
+export function Checkbox({ class: classes, className, checked, onCheckedChange, onChange, ...props }: CheckboxProps) {
   return (
-    <ChoiceInput {...props} type="checkbox" checked={isChecked} class={classProp} className={className}
-      onChange={(event) => {
+    <input {...props} type="checkbox" data-slot="checkbox" class={cn("peer", classes, className)}
+      checked={checked}
+      onChange={checked === undefined && !onCheckedChange ? onChange : event => {
         const next = event.currentTarget.checked;
-        setChecked(next);
+        if (isWritableSignal(checked)) checked.value = next;
         onCheckedChange?.(next);
-      }} />
+        onChange?.(event);
+        if (checked !== undefined) event.currentTarget.checked = checked.valueOf();
+      }}
+    />
   );
 }

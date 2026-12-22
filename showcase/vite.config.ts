@@ -1,3 +1,4 @@
+import { generateRegistry } from "../scripts/registry";
 import { defineConfig, type Plugin } from "vite";
 import preact from "@preact/preset-vite";
 import tailwindcss from "@tailwindcss/vite";
@@ -29,7 +30,15 @@ export default defineConfig(({ mode }) => ({
     build: { rollupOptions: { input: "bench.html" }, copyPublicDir: false },
     esbuild: { keepNames: true },
   }),
-  plugins: [preact(), tailwindcss(), inlineCss()],
+  plugins: [preact(), tailwindcss(), inlineCss(), {
+    name: "sync-manual-sources",
+    apply: "serve",
+    handleHotUpdate({ file, server }) {
+      if (file.startsWith(fileURLToPath(new URL("../ui/src/", import.meta.url)))) {
+        generateRegistry(server.config.publicDir + "/r");
+      }
+    },
+  }],
   resolve: {
     dedupe: ["preact", "preact/hooks"],
     alias: {

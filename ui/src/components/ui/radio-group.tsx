@@ -4,7 +4,6 @@ import { useContext, useId } from "preact/hooks";
 import { cn } from "../../lib/utils";
 import { useControllable } from "../../lib/use-controllable";
 import type { Reactive } from "../../lib/reactive";
-import { ChoiceInput } from "../../lib/choice-input";
 
 type RadioGroupContextValue = {
   value: string;
@@ -49,7 +48,7 @@ export function RadioGroupItem({ class: classProp, className, value, id, ...prop
   const context = useContext(RadioGroupContext);
   if (context === null) throw new Error("RadioGroupItem must be used inside RadioGroup");
   const inputId = id ?? `${context.name}-${value}`;
-  return <ChoiceInput {...props} type="radio" id={inputId} name={context.name} value={value}
+  return <input {...props} type="radio" data-slot="radio" id={inputId} name={context.name} value={value}
     checked={context.value === value} onChange={() => context.setValue(value)}
     class={classProp} className={className} />;
 }

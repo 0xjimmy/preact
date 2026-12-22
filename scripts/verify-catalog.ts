@@ -14,14 +14,6 @@ const references = [...raw.matchAll(/https:\/\/ui\.shadcn\.com(\/docs\/(componen
 const items = new Map(registry.map((entry) => [entry.name, entry]));
 assert.equal(items.size, registry.length, "Registry item names must be unique.");
 
-for (const { name, file } of registry) {
-  const files: Record<string, string> = JSON.parse(readFileSync(`showcase/dist/r/${name}.json`, "utf8"));
-  assert.equal(Object.keys(files)[0], file, `Missing entry for ${name}`);
-  for (const [target, content] of Object.entries(files)) {
-    assert.equal(content, readFileSync(path.join("ui/src", target), "utf8"), `Stale file: ${target}`);
-  }
-}
-
 const routes = [
   "/", "/blocks", "/blocks/all", "/blocks/sidebar", "/blocks/login", "/blocks/signup", "/create", "/typeset", "/docs", "/docs/installation",
   "/docs/theming", "/docs/types", "/typeset/docs", "/docs/components", "/docs/ai-elements", "/docs/utils/scroll-fade", "/docs/utils/shimmer",

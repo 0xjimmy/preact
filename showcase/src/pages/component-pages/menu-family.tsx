@@ -77,7 +77,7 @@ function ContextDemo({ mode = "full" }: { mode?: ContextMode }) {
             {(mode === "full" || mode === "radio") && <>
               {mode === "full" && <ContextMenuSeparator />}
               <ContextMenuLabel inset>People</ContextMenuLabel>
-              <ContextMenuRadioGroup value={person} onValueChange={(next) => { person.value = next; }}>
+              <ContextMenuRadioGroup value={person}>
                 <ContextMenuRadioItem value="oliver">Oliver</ContextMenuRadioItem>
                 <ContextMenuRadioItem value="marcus">Marcus</ContextMenuRadioItem>
               </ContextMenuRadioGroup>
@@ -111,7 +111,7 @@ const contextExamples = [
   { mode: "groups", title: "Groups", code: '<ContextMenuGroup><ContextMenuLabel>Document</ContextMenuLabel><ContextMenuItem>Open</ContextMenuItem></ContextMenuGroup>' },
   { mode: "icons", title: "Icons", code: '<ContextMenuItem><Search />Find</ContextMenuItem>' },
   { mode: "checkboxes", title: "Checkboxes", code: '<ContextMenuCheckboxItem checked={bookmarks.value} onChange={setBookmarks}>Show bookmarks</ContextMenuCheckboxItem>' },
-  { mode: "radio", title: "Radio", code: '<ContextMenuRadioGroup value={person} onValueChange={setPerson}><ContextMenuRadioItem value="oliver">Oliver</ContextMenuRadioItem></ContextMenuRadioGroup>' },
+  { mode: "radio", title: "Radio", code: '<ContextMenuRadioGroup value={person}><ContextMenuRadioItem value="oliver">Oliver</ContextMenuRadioItem></ContextMenuRadioGroup>' },
   { mode: "destructive", title: "Destructive", code: '<ContextMenuItem variant="destructive">Delete file</ContextMenuItem>' },
   { mode: "sides", title: "Sides", code: '<ContextMenuContent side="left" align="start">…</ContextMenuContent>' },
   { mode: "rtl", title: "RTL", code: '<div dir="rtl"><ContextMenu>…</ContextMenu></div>' },
@@ -193,7 +193,7 @@ function MenubarDemo({ mode = "full" }: { mode?: MenubarMode }) {
           <MenubarTrigger>{rtl ? "الملفات الشخصية" : "Profiles"}</MenubarTrigger>
           <MenubarContent aria-label={rtl ? "الملفات الشخصية" : "Profiles"}>
             <MenubarLabel inset>Profiles</MenubarLabel>
-            <MenubarRadioGroup value={profile} onValueChange={(next) => { profile.value = next; }}>
+            <MenubarRadioGroup value={profile}>
               <MenubarRadioItem value="oliver">Oliver</MenubarRadioItem>
               <MenubarRadioItem value="marcus">Marcus</MenubarRadioItem>
               <MenubarRadioItem value="guest">Guest</MenubarRadioItem>
@@ -225,7 +225,7 @@ export const menubarDoc: ComponentDoc = {
 };
 const menubarExamples = [
   { title: "Checkbox", mode: "checkbox", code: '<MenubarCheckboxItem checked={bookmarks.value} onChange={setBookmarks}>Show bookmarks</MenubarCheckboxItem>' },
-  { title: "Radio", mode: "radio", code: '<MenubarRadioGroup value={profile} onValueChange={setProfile}><MenubarRadioItem value="oliver">Oliver</MenubarRadioItem></MenubarRadioGroup>' },
+  { title: "Radio", mode: "radio", code: '<MenubarRadioGroup value={profile}><MenubarRadioItem value="oliver">Oliver</MenubarRadioItem></MenubarRadioGroup>' },
   { title: "Submenu", mode: "submenu", code: '<MenubarSub><MenubarSubTrigger>Share</MenubarSubTrigger><MenubarSubContent><MenubarItem>Email link</MenubarItem></MenubarSubContent></MenubarSub>' },
   { title: "With Icons", mode: "icons", code: '<MenubarItem><Copy />Copy</MenubarItem>' },
   { title: "RTL", mode: "rtl", code: '<div dir="rtl"><Menubar>…</Menubar></div>' },

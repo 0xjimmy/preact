@@ -1,6 +1,6 @@
 import "../src/index.css";
 import { Fragment, options, render, type VNode } from "preact";
-import { controlledTabs, fixtures, hints, type Name } from "./fixtures";
+import { controlledFixture, controlledTabs, fixtures, hints, type Name } from "./fixtures";
 
 const $ = (id: string) => document.getElementById(id)!;
 const stage = $("stage");
@@ -139,6 +139,7 @@ if (manual) {
 }
 const lab = {
   mount, begin, snapshot,
+  binding: (mode: string) => render(controlledFixture(name, mode), stage),
   control: (mode: string, initial?: string) => render(controlledTabs(mode, initial), stage),
   unmount: () => render(null, stage),
 };

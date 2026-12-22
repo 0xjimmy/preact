@@ -47,11 +47,10 @@ function FormPage({ slug, title, description, sections, code, preview, rtlPrevie
   </ComponentPageLayout>;
 }
 
-const checkboxCode = `import { Checkbox, Label } from "${distribution.packageName}";\n\n<label class="flex items-center gap-2">\n  <Checkbox defaultChecked />\n  Accept terms and conditions\n</label>`;
+const checkboxCode = formatExampleCode("<Label><Checkbox defaultChecked /> Accept terms and conditions</Label>");
 function CheckboxPage() {
-  const enabled = useSignal(true);
-  const preview = <div class="flex flex-col gap-4"><label class="flex items-center gap-2 text-sm"><Checkbox checked={enabled} onCheckedChange={(value) => { enabled.value = value; }} /> Accept terms and conditions</label><p class="text-sm text-muted-foreground">Your selection is {enabled.value ? "saved" : "not saved"}.</p></div>;
-  return <FormPage slug="checkbox" title="Checkbox" description="A control that allows the user to select one or more items from a set." sections={checkboxSections} code={checkboxCode} preview={preview} rtlPreview={<div dir="rtl" class="grid gap-3 text-sm"><label class="flex items-center gap-2"><Checkbox defaultChecked /> أوافق على الشروط والأحكام</label><p class="text-muted-foreground">تم حفظ اختيارك.</p></div>} apis={[{ title: "Checkbox", description: "The Checkbox component accepts native input props and signal-backed checked state.", rows: [["checked", "boolean | ReadonlySignal<boolean>", "-"], ["defaultChecked", "boolean", "false"], ["onCheckedChange", "(checked: boolean) => void", "-"], ["disabled", "boolean", "false"], ["required", "boolean", "false"]] }]} />;
+  const preview = <Label><Checkbox defaultChecked /> Accept terms and conditions</Label>;
+  return <FormPage slug="checkbox" title="Checkbox" description="A control that allows the user to select one or more items from a set." sections={checkboxSections} code={checkboxCode} preview={preview} rtlPreview={<Label dir="rtl"><Checkbox defaultChecked /> أوافق على الشروط والأحكام</Label>} apis={[{ title: "Checkbox", description: "The Checkbox component accepts native input props and signal-backed checked state.", rows: [["checked", "boolean | ReadonlySignal<boolean>", "-"], ["defaultChecked", "boolean", "false"], ["onCheckedChange", "(checked: boolean) => void", "-"], ["disabled", "boolean", "false"], ["required", "boolean", "false"]] }]} />;
 }
 
 const inputCode = `import { Input } from "${distribution.packageName}";\n\n<Input type="email" placeholder="name@example.com" />`;
@@ -65,23 +64,22 @@ function NativeSelectPage() {
 
 function RadioPage() {
   const plan = useSignal("comfortable");
-  return <FormPage slug="radio-group" title="Radio Group" description="A set of checkable buttons where no more than one can be checked at a time." sections={radioSections} code={`import { RadioGroup, RadioGroupItem } from "${distribution.packageName}";\n\n<RadioGroup name="plan" defaultValue="comfortable">\n  <RadioGroupItem value="default" aria-label="Default" />\n  <RadioGroupItem value="comfortable" aria-label="Comfortable" />\n</RadioGroup>`} preview={<RadioGroup value={plan} onValueChange={(value) => { plan.value = value; }} name="layout" class="gap-3"><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="default" /> Default</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="comfortable" /> Comfortable</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="compact" /> Compact</label></RadioGroup>} rtlPreview={<RadioGroup dir="rtl" defaultValue="comfortable" name="plan-rtl" class="gap-3"><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="basic" /> أساسي</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="comfortable" /> مريح</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="compact" /> مضغوط</label></RadioGroup>} apis={[{ title: "RadioGroup", description: "The RadioGroup component groups native radio controls and exposes a controlled value.", rows: [["value", "string | ReadonlySignal<string>", "-"], ["defaultValue", "string", "\"\""], ["onValueChange", "(value: string) => void", "-"], ["name", "string", "radio-group"]] }, { title: "RadioGroupItem", description: "The RadioGroupItem component accepts native radio input props.", rows: [["value", "string", "required"], ["disabled", "boolean", "false"]] }]} />;
+  return <FormPage slug="radio-group" title="Radio Group" description="A set of checkable buttons where no more than one can be checked at a time." sections={radioSections} code={`import { RadioGroup, RadioGroupItem } from "${distribution.packageName}";\n\n<RadioGroup name="plan" defaultValue="comfortable">\n  <RadioGroupItem value="default" aria-label="Default" />\n  <RadioGroupItem value="comfortable" aria-label="Comfortable" />\n</RadioGroup>`} preview={<RadioGroup value={plan} name="layout" class="gap-3"><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="default" /> Default</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="comfortable" /> Comfortable</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="compact" /> Compact</label></RadioGroup>} rtlPreview={<RadioGroup dir="rtl" defaultValue="comfortable" name="plan-rtl" class="gap-3"><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="basic" /> أساسي</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="comfortable" /> مريح</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="compact" /> مضغوط</label></RadioGroup>} apis={[{ title: "RadioGroup", description: "The RadioGroup component groups native radio controls and exposes a controlled value.", rows: [["value", "string | ReadonlySignal<string>", "-"], ["defaultValue", "string", "\"\""], ["onValueChange", "(value: string) => void", "-"], ["name", "string", "radio-group"]] }, { title: "RadioGroupItem", description: "The RadioGroupItem component accepts native radio input props.", rows: [["value", "string", "required"], ["disabled", "boolean", "false"]] }]} />;
 }
 
 function SelectPage() {
   const fruit = useSignal("");
-  return <FormPage slug="select" title="Select" description="Displays a list of options for the user to pick from, triggered by a button." sections={selectSections} code={`import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "${distribution.packageName}";\n\n<Select name="fruit">\n  <SelectTrigger><SelectValue placeholder="Select a fruit" /></SelectTrigger>\n  <SelectContent>\n    <SelectItem value="apple">Apple</SelectItem>\n    <SelectItem value="banana">Banana</SelectItem>\n  </SelectContent>\n</Select>`} preview={<div class="w-full max-w-sm"><Select value={fruit} onValueChange={(value) => { fruit.value = value; }} name="fruit"><SelectTrigger><SelectValue placeholder="Select a fruit" /></SelectTrigger><SelectContent><SelectGroup><SelectLabel>Fruits</SelectLabel><SelectItem value="apple">Apple</SelectItem><SelectItem value="banana">Banana</SelectItem><SelectItem value="blueberry">Blueberry</SelectItem><SelectItem value="grapes">Grapes</SelectItem></SelectGroup></SelectContent></Select></div>} rtlPreview={<div dir="rtl" class="w-full max-w-sm"><Select defaultValue="apple" name="fruit-rtl"><SelectTrigger><SelectValue placeholder="اختر فاكهة" /></SelectTrigger><SelectContent><SelectGroup><SelectLabel>الفواكه</SelectLabel><SelectItem value="apple">تفاح</SelectItem><SelectItem value="banana">موز</SelectItem><SelectItem value="blueberry">توت أزرق</SelectItem><SelectItem value="grapes">عنب</SelectItem></SelectGroup></SelectContent></Select></div>} apis={[{ title: "Select", description: "The Select component accepts a value or signal and renders its selected item label.", rows: [["value", "string | ReadonlySignal<string>", "-"], ["defaultValue", "string", "\"\""], ["onValueChange", "(value: string) => void", "-"], ["name", "string", "-"], ["disabled", "boolean", "false"]] }, ...["SelectTrigger", "SelectValue", "SelectContent", "SelectGroup", "SelectLabel", "SelectItem"].map((title) => ({ title, description: `The ${title} component is a part of the composed Select control.`, rows: [["class", "string", "-"], ["children", "ComponentChildren", "-"]] as const }))]} />;
+  return <FormPage slug="select" title="Select" description="Displays a list of options for the user to pick from, triggered by a button." sections={selectSections} code={`import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "${distribution.packageName}";\n\n<Select name="fruit">\n  <SelectTrigger><SelectValue placeholder="Select a fruit" /></SelectTrigger>\n  <SelectContent>\n    <SelectItem value="apple">Apple</SelectItem>\n    <SelectItem value="banana">Banana</SelectItem>\n  </SelectContent>\n</Select>`} preview={<div class="w-full max-w-sm"><Select value={fruit} name="fruit"><SelectTrigger><SelectValue placeholder="Select a fruit" /></SelectTrigger><SelectContent><SelectGroup><SelectLabel>Fruits</SelectLabel><SelectItem value="apple">Apple</SelectItem><SelectItem value="banana">Banana</SelectItem><SelectItem value="blueberry">Blueberry</SelectItem><SelectItem value="grapes">Grapes</SelectItem></SelectGroup></SelectContent></Select></div>} rtlPreview={<div dir="rtl" class="w-full max-w-sm"><Select defaultValue="apple" name="fruit-rtl"><SelectTrigger><SelectValue placeholder="اختر فاكهة" /></SelectTrigger><SelectContent><SelectGroup><SelectLabel>الفواكه</SelectLabel><SelectItem value="apple">تفاح</SelectItem><SelectItem value="banana">موز</SelectItem><SelectItem value="blueberry">توت أزرق</SelectItem><SelectItem value="grapes">عنب</SelectItem></SelectGroup></SelectContent></Select></div>} apis={[{ title: "Select", description: "The Select component accepts a value or signal and renders its selected item label.", rows: [["value", "string | ReadonlySignal<string>", "-"], ["defaultValue", "string", "\"\""], ["onValueChange", "(value: string) => void", "-"], ["name", "string", "-"], ["disabled", "boolean", "false"]] }, ...["SelectTrigger", "SelectValue", "SelectContent", "SelectGroup", "SelectLabel", "SelectItem"].map((title) => ({ title, description: `The ${title} component is a part of the composed Select control.`, rows: [["class", "string", "-"], ["children", "ComponentChildren", "-"]] as const }))]} />;
 }
 
 function SliderPage() {
   const amount = useSignal(50);
   const rtlAmount = useSignal(65);
-  return <FormPage slug="slider" title="Slider" description="An input where the user selects a value from within a given range." sections={sliderSections} code={`import { Slider } from "${distribution.packageName}";\n\n<Slider defaultValue={50} max={100} step={1} aria-label="Volume" />`} preview={<div class="grid w-full max-w-sm gap-3"><Slider value={amount} onValueChange={(value) => { amount.value = value; }} max={100} aria-label="Volume" /><output class="text-sm text-muted-foreground">{amount.value}%</output></div>} rtlPreview={<div dir="rtl" class="grid w-full max-w-sm gap-3"><Label for="volume-rtl">مستوى الصوت</Label><Slider id="volume-rtl" value={rtlAmount} onValueChange={(value) => { rtlAmount.value = value; }} max={100} aria-label="مستوى الصوت" /><output class="text-sm text-muted-foreground">{rtlAmount.value}%</output></div>} apis={[{ title: "Slider", description: "The Slider component follows native range input attributes and emits a numeric value.", rows: [["value", "number | ReadonlySignal<number>", "-"], ["defaultValue", "number", "0"], ["onValueChange", "(value: number) => void", "-"], ["min", "number", "0"], ["max", "number", "100"], ["step", "number", "1"]] }]} />;
+  return <FormPage slug="slider" title="Slider" description="An input where the user selects a value from within a given range." sections={sliderSections} code={`import { Slider } from "${distribution.packageName}";\n\n<Slider defaultValue={50} max={100} step={1} aria-label="Volume" />`} preview={<div class="grid w-full max-w-sm gap-3"><Slider value={amount} max={100} aria-label="Volume" /><output class="text-sm text-muted-foreground">{amount.value}%</output></div>} rtlPreview={<div dir="rtl" class="grid w-full max-w-sm gap-3"><Label for="volume-rtl">مستوى الصوت</Label><Slider id="volume-rtl" value={rtlAmount} max={100} aria-label="مستوى الصوت" /><output class="text-sm text-muted-foreground">{rtlAmount.value}%</output></div>} apis={[{ title: "Slider", description: "The Slider component follows native range input attributes and emits a numeric value.", rows: [["value", "number | ReadonlySignal<number>", "-"], ["defaultValue", "number", "0"], ["onValueChange", "(value: number) => void", "-"], ["min", "number", "0"], ["max", "number", "100"], ["step", "number", "1"]] }]} />;
 }
 
 function SwitchPage() {
-  const checked = useSignal(false);
-  return <FormPage slug="switch" title="Switch" description="A control that allows the user to toggle between checked and not checked." sections={switchSections} code={`import { Switch } from "${distribution.packageName}";\n\n<Switch aria-label="Airplane Mode" />`} preview={<div class="flex items-center gap-3"><Switch checked={checked} onCheckedChange={(value) => { checked.value = value; }} id="airplane-mode" /><Label for="airplane-mode">Airplane Mode</Label></div>} rtlPreview={<div dir="rtl" class="flex items-center gap-3"><Label for="airplane-mode-rtl">وضع الطيران</Label><Switch defaultChecked id="airplane-mode-rtl" /></div>} apis={[{ title: "Switch", description: "The Switch component follows native checkbox props and exposes a switch role.", rows: [["checked", "boolean | ReadonlySignal<boolean>", "-"], ["defaultChecked", "boolean", "false"], ["onCheckedChange", "(checked: boolean) => void", "-"], ["disabled", "boolean", "false"], ["size", '"default" | "sm"', '"default"']] }]} />;
+  return <FormPage slug="switch" title="Switch" description="A control that allows the user to toggle between checked and not checked." sections={switchSections} code={formatExampleCode("<Label><Switch /> Airplane Mode</Label>")} preview={<Label><Switch /> Airplane Mode</Label>} rtlPreview={<div dir="rtl" class="flex items-center gap-3"><Label for="airplane-mode-rtl">وضع الطيران</Label><Switch defaultChecked id="airplane-mode-rtl" /></div>} apis={[{ title: "Switch", description: "The Switch component follows native checkbox props and exposes a switch role.", rows: [["checked", "boolean | ReadonlySignal<boolean>", "-"], ["defaultChecked", "boolean", "false"], ["onCheckedChange", "(checked: boolean) => void", "-"], ["disabled", "boolean", "false"], ["size", '"default" | "sm"', '"default"']] }]} />;
 }
 
 function FieldPage() {
@@ -134,7 +132,7 @@ function RangeBoundsExample() {
   const bounds = useSignal<SliderRangeValue>([25, 75]);
   return <FieldSet class="w-full max-w-sm">
     <FieldLegend>Price range</FieldLegend>
-    <RangeSlider aria-label="Price limits" min={0} max={100} value={bounds} onValueChange={(next) => { bounds.value = next; }} />
+    <RangeSlider aria-label="Price limits" min={0} max={100} value={bounds} />
     <output class="text-sm text-muted-foreground">{bounds.value[0]} to {bounds.value[1]}</output>
   </FieldSet>;
 }
@@ -142,7 +140,7 @@ function RangeBoundsExample() {
 function ControlledSliderExample() {
   const value = useSignal(25);
   return <Field class="max-w-sm"><FieldLabel for="slider-controlled">Brightness</FieldLabel>
-    <Slider id="slider-controlled" max={100} value={value} onValueChange={(next) => { value.value = next; }} />
+    <Slider id="slider-controlled" max={100} value={value} />
     <output class="text-sm text-muted-foreground">{value.value}%</output>
     <Button type="button" size="sm" variant="outline" class="w-fit" onClick={() => { value.value = 25; }}>Reset</Button>
   </Field>;
@@ -152,7 +150,7 @@ const formRtlCode: Readonly<Record<string, string>> = {
   "native-select": formatExampleCode("<NativeSelect dir=\"rtl\" aria-label=\"اختر فاكهة\" defaultValue=\"apple\" class=\"max-w-sm\"><NativeSelectOption value=\"\">اختر فاكهة</NativeSelectOption><NativeSelectOption value=\"apple\">تفاح</NativeSelectOption><NativeSelectOption value=\"banana\">موز</NativeSelectOption><NativeSelectOption value=\"blueberry\">توت أزرق</NativeSelectOption></NativeSelect>"),
   "select": formatExampleCode("<div dir=\"rtl\" class=\"w-full max-w-sm\"><Select defaultValue=\"apple\" name=\"fruit-rtl\"><SelectTrigger><SelectValue placeholder=\"اختر فاكهة\" /></SelectTrigger><SelectContent><SelectGroup><SelectLabel>الفواكه</SelectLabel><SelectItem value=\"apple\">تفاح</SelectItem><SelectItem value=\"banana\">موز</SelectItem><SelectItem value=\"blueberry\">توت أزرق</SelectItem></SelectGroup></SelectContent></Select></div>"),
   "slider": `import { useSignal } from \"@preact/signals\";\nimport { Label, Slider } from \"${distribution.packageName}\";\n\nfunction Example() {\n  const value = useSignal(65);\n  return (\n    <div dir=\"rtl\">\n      <Label for=\"volume-rtl\">مستوى الصوت</Label>\n      <Slider id=\"volume-rtl\" value={value} max={100} />\n      <output>{value.value}%</output>\n    </div>\n  );\n}`,
-  "checkbox": formatExampleCode("<div dir=\"rtl\" class=\"grid gap-3 text-sm\"><label class=\"flex items-center gap-2\"><Checkbox defaultChecked /> أوافق على الشروط والأحكام</label><p class=\"text-muted-foreground\">تم حفظ اختيارك.</p></div>"),
+  "checkbox": formatExampleCode('<Label dir="rtl"><Checkbox defaultChecked /> أوافق على الشروط والأحكام</Label>'),
   "input": formatExampleCode("<div dir=\"rtl\" class=\"w-full max-w-sm\"><Input type=\"text\" placeholder=\"اكتب هنا\" aria-label=\"نص تجريبي\" /></div>"),
   "label": formatExampleCode("<div dir=\"rtl\" class=\"grid w-full max-w-sm gap-2\"><Label for=\"name-rtl\">الاسم</Label><Input id=\"name-rtl\" placeholder=\"الاسم الكامل\" /></div>"),
   "textarea": formatExampleCode("<div dir=\"rtl\" class=\"w-full max-w-sm\"><Textarea placeholder=\"اكتب رسالتك هنا\" aria-label=\"رسالتك\" rows={4} /></div>"),
@@ -165,33 +163,33 @@ const formExamples: Readonly<Record<string, Readonly<Record<string, FormExample>
   "checkbox": {
     "Checked State": {
       description: "Compare the initial checked and unchecked states. Toggle either option.",
-      code: "<div class=\"grid gap-3\"><label class=\"flex items-center gap-2 text-sm\"><Checkbox defaultChecked /> Checked</label><label class=\"flex items-center gap-2 text-sm\"><Checkbox  /> Unchecked</label></div>",
-      preview: <div class="grid gap-3"><label class="flex items-center gap-2 text-sm"><Checkbox defaultChecked /> Checked</label><label class="flex items-center gap-2 text-sm"><Checkbox  /> Unchecked</label></div>,
+      code: "<div class=\"grid gap-3\"><Label><Checkbox defaultChecked /> Checked</Label><Label><Checkbox /> Unchecked</Label></div>",
+      preview: <div class="grid gap-3"><Label><Checkbox defaultChecked /> Checked</Label><Label><Checkbox /> Unchecked</Label></div>,
     },
     "Invalid State": {
       description: "Associate the invalid control with the error text.",
-      code: "<Field data-invalid><label class=\"flex items-center gap-2 text-sm\"><Checkbox aria-invalid=\"true\" aria-describedby=\"checkbox-terms-error\" /> Accept the terms</label><FieldError id=\"checkbox-terms-error\">Accept the terms to continue.</FieldError></Field>",
-      preview: <Field data-invalid><label class="flex items-center gap-2 text-sm"><Checkbox aria-invalid="true" aria-describedby="checkbox-terms-error" /> Accept the terms</label><FieldError id="checkbox-terms-error">Accept the terms to continue.</FieldError></Field>,
+      code: "<Field data-invalid><Label><Checkbox aria-invalid=\"true\" aria-describedby=\"checkbox-terms-error\" /> Accept the terms</Label><FieldError id=\"checkbox-terms-error\">Accept the terms to continue.</FieldError></Field>",
+      preview: <Field data-invalid><Label><Checkbox aria-invalid="true" aria-describedby="checkbox-terms-error" /> Accept the terms</Label><FieldError id="checkbox-terms-error">Accept the terms to continue.</FieldError></Field>,
     },
     "Basic": {
       description: "Select or clear the option.",
-      code: "<label class=\"flex items-center gap-2 text-sm\"><Checkbox  /> Show completed tasks</label>",
-      preview: <label class="flex items-center gap-2 text-sm"><Checkbox  /> Show completed tasks</label>,
+      code: "<Label><Checkbox /> Show completed tasks</Label>",
+      preview: <Label><Checkbox /> Show completed tasks</Label>,
     },
     "Description": {
       description: "Give the option a name and a separate description.",
-      code: "<Field><label class=\"flex items-center gap-2 text-sm\"><Checkbox aria-describedby=\"checkbox-release-help\" /> Email me about new releases</label><FieldDescription id=\"checkbox-release-help\">Receive one message for each release.</FieldDescription></Field>",
-      preview: <Field><label class="flex items-center gap-2 text-sm"><Checkbox aria-describedby="checkbox-release-help" /> Email me about new releases</label><FieldDescription id="checkbox-release-help">Receive one message for each release.</FieldDescription></Field>,
+      code: "<Field><Label><Checkbox aria-describedby=\"checkbox-release-help\" /> Email me about new releases</Label><FieldDescription id=\"checkbox-release-help\">Receive one message for each release.</FieldDescription></Field>",
+      preview: <Field><Label><Checkbox aria-describedby="checkbox-release-help" /> Email me about new releases</Label><FieldDescription id="checkbox-release-help">Receive one message for each release.</FieldDescription></Field>,
     },
     "Disabled": {
       description: "Disabled choices retain their checked state.",
-      code: "<div class=\"grid gap-3\"><label class=\"flex items-center gap-2 text-sm\"><Checkbox disabled defaultChecked /> Included</label><label class=\"flex items-center gap-2 text-sm\"><Checkbox disabled /> Not available</label></div>",
-      preview: <div class="grid gap-3"><label class="flex items-center gap-2 text-sm"><Checkbox disabled defaultChecked /> Included</label><label class="flex items-center gap-2 text-sm"><Checkbox disabled /> Not available</label></div>,
+      code: "<div class=\"grid gap-3\"><Label><Checkbox disabled defaultChecked /> Included</Label><Label><Checkbox disabled /> Not available</Label></div>",
+      preview: <div class="grid gap-3"><Label><Checkbox disabled defaultChecked /> Included</Label><Label><Checkbox disabled /> Not available</Label></div>,
     },
     "Group": {
       description: "Select more than one notification channel.",
-      code: "<FieldSet class=\"w-full max-w-sm\"><FieldLegend>Notifications</FieldLegend><FieldGroup><label class=\"flex items-center gap-2 text-sm\"><Checkbox defaultChecked /> Email</label><label class=\"flex items-center gap-2 text-sm\"><Checkbox  /> Text message</label><label class=\"flex items-center gap-2 text-sm\"><Checkbox  /> In-app alerts</label></FieldGroup></FieldSet>",
-      preview: <FieldSet class="w-full max-w-sm"><FieldLegend>Notifications</FieldLegend><FieldGroup><label class="flex items-center gap-2 text-sm"><Checkbox defaultChecked /> Email</label><label class="flex items-center gap-2 text-sm"><Checkbox  /> Text message</label><label class="flex items-center gap-2 text-sm"><Checkbox  /> In-app alerts</label></FieldGroup></FieldSet>,
+      code: "<FieldSet class=\"w-full max-w-sm\"><FieldLegend>Notifications</FieldLegend><FieldGroup><Label><Checkbox defaultChecked /> Email</Label><Label><Checkbox /> Text message</Label><Label><Checkbox /> In-app alerts</Label></FieldGroup></FieldSet>",
+      preview: <FieldSet class="w-full max-w-sm"><FieldLegend>Notifications</FieldLegend><FieldGroup><Label><Checkbox defaultChecked /> Email</Label><Label><Checkbox /> Text message</Label><Label><Checkbox /> In-app alerts</Label></FieldGroup></FieldSet>,
     },
     "Table": {
       description: "Select individual rows without changing the other rows.",
@@ -503,7 +501,7 @@ const formExamples: Readonly<Record<string, Readonly<Record<string, FormExample>
     },
     "Multiple Thumbs": {
       description: "Set a minimum and maximum on one track. Each thumb supports native range input keys. The values cannot cross.",
-      code: `import { useSignal } from "@preact/signals";\nimport { RangeSlider, type SliderRangeValue } from "@/components/ui/slider";\n\nconst bounds = useSignal<SliderRangeValue>([25, 75]);\n<RangeSlider aria-label="Price limits" value={bounds} onValueChange={(next) => { bounds.value = next; }} />`,
+      code: `import { useSignal } from "@preact/signals";\nimport { RangeSlider, type SliderRangeValue } from "@/components/ui/slider";\n\nconst bounds = useSignal<SliderRangeValue>([25, 75]);\n<RangeSlider aria-label="Price limits" value={bounds} />`,
       preview: <RangeBoundsExample />,
     },
     "Vertical": {
@@ -513,7 +511,7 @@ const formExamples: Readonly<Record<string, Readonly<Record<string, FormExample>
     },
     "Controlled": {
       description: "The Signal updates the slider and its displayed value. Reset restores the original value.",
-      code: `import { useSignal } from \"@preact/signals\";\nimport { Button, Field, FieldLabel, Slider } from \"${distribution.packageName}\";\n\nfunction ControlledSliderExample() {\n  const value = useSignal(25);\n  return <Field class=\"max-w-sm\"><FieldLabel for=\"slider-controlled\">Brightness</FieldLabel>\n    <Slider id=\"slider-controlled\" max={100} value={value} onValueChange={(next) => { value.value = next; }} />\n    <output class=\"text-sm text-muted-foreground\">{value.value}%</output>\n    <Button type=\"button\" size=\"sm\" variant=\"outline\" class=\"w-fit\" onClick={() => { value.value = 25; }}>Reset</Button>\n  </Field>;\n}`,
+      code: `import { useSignal } from \"@preact/signals\";\nimport { Button, Field, FieldLabel, Slider } from \"${distribution.packageName}\";\n\nfunction ControlledSliderExample() {\n  const value = useSignal(25);\n  return <Field class=\"max-w-sm\"><FieldLabel for=\"slider-controlled\">Brightness</FieldLabel>\n    <Slider id=\"slider-controlled\" max={100} value={value} />\n    <output class=\"text-sm text-muted-foreground\">{value.value}%</output>\n    <Button type=\"button\" size=\"sm\" variant=\"outline\" class=\"w-fit\" onClick={() => { value.value = 25; }}>Reset</Button>\n  </Field>;\n}`,
       preview: <ControlledSliderExample />,
     },
     "Disabled": {

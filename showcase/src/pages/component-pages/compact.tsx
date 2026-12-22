@@ -42,7 +42,7 @@ function MailActions() {
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>Label as...</DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
-                <DropdownMenuRadioGroup value={label.value} onValueChange={(value) => { label.value = value; }}>
+                <DropdownMenuRadioGroup value={label}>
                   <DropdownMenuRadioItem value="personal">Personal</DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="work">Work</DropdownMenuRadioItem>
                   <DropdownMenuRadioItem value="other">Other</DropdownMenuRadioItem>

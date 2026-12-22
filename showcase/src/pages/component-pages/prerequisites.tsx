@@ -1,14 +1,8 @@
-import { useSignal } from "@preact/signals";
 import { Bookmark, Bold, CodeBlock, Italic, Toggle } from "@preact-shad/ui";
 import { ApiSection, ComponentPageLayout, type ComponentPageLayoutProps } from "../component-page-layout";
 import { Preview, SectionHeading } from "../../site/page";
 
 const TOGGLE_SECTIONS = ["Installation", "Usage", "Outline", "With Text", "Size", "Disabled", "RTL", "API Reference", "Toggle"] as const;
-
-function ToggleExample() {
-  const pressed = useSignal(false);
-  return <Toggle pressed={pressed} aria-label="Toggle bookmark"><Bookmark />{pressed.value ? "Bookmarked" : "Bookmark"}</Toggle>;
-}
 
 export function ToggleComponentPage() {
   const code = `import { Toggle } from "@/components/ui/toggle";\nimport { Bookmark } from "lucide-preact";\n\nexport function ToggleDemo() {\n  return (\n    <Toggle aria-label="Toggle bookmark">\n      <Bookmark />\n    </Toggle>\n  );\n}`;
@@ -19,7 +13,7 @@ export function ToggleComponentPage() {
   const rtlCode = `<div dir="rtl" class="flex items-center gap-2">\n  <Toggle aria-label="تبديل إشارة مرجعية"><Bookmark /> حفظ</Toggle>\n  <Toggle variant="outline" aria-label="تبديل الخط العريض"><Bold /> عريض</Toggle>\n</div>`;
   const sections: ComponentPageLayoutProps["sections"] = TOGGLE_SECTIONS;
   return (
-    <ComponentPageLayout slug="toggle" title="Toggle" description="A two-state button that can be either on or off." sections={sections} previewCode={code} preview={<ToggleExample />}>
+    <ComponentPageLayout slug="toggle" title="Toggle" description="A two-state button that can be either on or off." sections={sections} previewCode={code} preview={<Toggle aria-label="Toggle bookmark"><Bookmark /></Toggle>}>
       <SectionHeading id="usage">Usage</SectionHeading>
       <div class="flex flex-col gap-3 pt-3"><CodeBlockImport /><CodeBlockUsage /></div>
 
@@ -44,7 +38,7 @@ export function ToggleComponentPage() {
       <Preview code={rtlCode} minHeight="min-h-40" className="mt-4 mb-12"><div dir="rtl" class="flex items-center gap-2"><Toggle aria-label="تبديل إشارة مرجعية"><Bookmark /> حفظ</Toggle><Toggle variant="outline" aria-label="تبديل الخط العريض"><Bold /> عريض</Toggle></div></Preview>
 
       <SectionHeading id="api-reference">API Reference</SectionHeading>
-      <ApiSection id="toggle" title="Toggle" description="The Toggle component is a two-state button that can be either on or off." rows={[["variant", '"default" | "outline"', '"default"'], ["size", '"default" | "sm" | "lg"', '"default"'], ["pressed", "boolean | Signal<boolean>", "false"], ["defaultPressed", "boolean", "false"], ["onPressedChange", "(pressed: boolean) => void", "-"]]} />
+      <ApiSection id="toggle" title="Toggle" description="The Toggle component is a two-state button that can be either on or off." rows={[["variant", '"default" | "outline"', '"default"'], ["size", '"default" | "sm" | "lg"', '"default"'], ["pressed", "boolean | ReadonlySignal<boolean>", "false"], ["defaultPressed", "boolean", "false"], ["onPressedChange", "(pressed: boolean) => void", "-"]]} />
     </ComponentPageLayout>
   );
 }

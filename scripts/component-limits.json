@@ -2,6 +2,8 @@
   "accordion":    { "elements": 4, "handlers": 2, "createContext": 1 },
   "alert":        { "elements": 4, "handlers": 0 },
   "alert-dialog": { "elements": 0, "handlers": 0 },
-  "switch":       { "elements": 1, "handlers": 1, "useControllable": 1 },
+  "checkbox":     { "elements": 1, "handlers": 1 },
+  "switch":       { "elements": 1, "handlers": 1 },
+  "toggle":       { "elements": 1, "handlers": 1, "useSignal": 1, "computed": 1 },
   "tabs":         { "elements": 4, "handlers": 2, "createContext": 1, "useSignal": 1, "computed": 5 }
 }

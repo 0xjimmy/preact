@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 const tracked = ["read", "write", "setter", "batch", "computed", "signal", "useState", "useReducer", "useEffect", "useLayoutEffect", "useSignalEffect", "effect",
   "createContext", "useContext", "useSignal", "useComputed", "useRef", "useControllable", "subscribe", "setTimeout"];
-const inventory: {path:string; lines:number; bytes:number; elements:number; divs:number; handlers:number; calls:Record<string,number[]>; imports:string[]}[] = [];
+const inventory: {path:string; lines:number; bytes:number; elements:number; tags:string[]; divs:number; handlers:number; calls:Record<string,number[]>; imports:string[]}[] = [];
 let failures = 0;
 for (const file of readdirSync("ui/src", { recursive: true, encoding: "utf8" }).sort()) {
   if (!/\.tsx?$/.test(file)) continue;
@@ -15,6 +15,7 @@ for (const file of readdirSync("ui/src", { recursive: true, encoding: "utf8" }).
   const calls: Record<string, number[]> = {};
   const aliases = new Map<string,string>();
   const imports: string[] = [];
+  const tags: string[] = [];
   let elements = 0, divs = 0, handlers = 0;
   function visit(node: ts.Node) {
     if (ts.isImportDeclaration(node)) imports.push(node.moduleSpecifier.getText(source).slice(1,-1));
@@ -27,6 +28,7 @@ for (const file of readdirSync("ui/src", { recursive: true, encoding: "utf8" }).
     }
     if (ts.isJsxOpeningElement(node) || ts.isJsxSelfClosingElement(node)) {
       const tag = node.tagName.getText(source);
+      tags.push(tag);
       if (/^[a-z]/.test(tag)) elements++;
       if (tag === "div") divs++;
     }
@@ -34,13 +36,18 @@ for (const file of readdirSync("ui/src", { recursive: true, encoding: "utf8" }).
     ts.forEachChild(node, visit);
   }
   visit(source);
-  inventory.push({path, lines:code.trimEnd().split("\n").length, bytes:Buffer.byteLength(code), elements, divs, handlers, calls, imports});
+  inventory.push({path, lines:code.trimEnd().split("\n").length, bytes:Buffer.byteLength(code), elements, tags, divs, handlers, calls, imports});
 }
 // File limits cover the pilot implementations. Other modules still get the global hook checks.
 for (const [name, budget] of Object.entries(limits)) {
   const path = "ui/src/components/ui/" + name + ".tsx";
   const row = inventory.find(row => row.path === path);
   if (!row) throw Error("Missing component under review " + path);
+  if ((name === "checkbox" || name === "switch") && (row.tags.join() !== "input" ||
+      row.imports.some(id => id.startsWith(".") && !["../../lib/utils","../../lib/writable-signal"].includes(id)))) {
+    console.error(path, "Keep the native input in this file. Review wrapper or helper dependencies.");
+    failures++;
+  }
   const counts: Record<string,number> = { elements: row.elements, handlers: row.handlers };
   for (const key of tracked) {
     if (key !== "useContext" && key !== "batch") counts[key] = row.calls[key]?.length ?? 0;

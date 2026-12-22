@@ -11,8 +11,13 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Open [the showcase](http://localhost:5173/docs/components). Run `bun run check` to typecheck, build the static site, verify the catalog and audit component use.
-Review the [component rules](docs/component-rules.md) and [benchmark guide](docs/benchmarking.md). Open the [render inspector](http://localhost:5173/bench.html?name=tabs) on the development server.
+Open [the showcase](http://localhost:5173/docs/components).
+
+- Run `bun run lint` to audit both packages without writing files. It checks that showcase resolves the workspace UI. It compares each existing manual, site and CLI source list with the library, including all local dependencies. A clean checkout can omit generated directories.
+- Run `bun run check` to typecheck, rebuild the site and CLI, require all three sets of source lists and verify the catalog. Use this after a UI edit. The dev server refreshes the manual files when UI source changes.
+- Follow the [component rules](docs/component-rules.md) and record results in the [review queue](docs/component-review.md).
+
+See the [benchmark guide](docs/benchmarking.md). Open the [render inspector](http://localhost:5173/bench.html?name=tabs) on the development server.
 
 - [ui](ui/src) contains the components, helpers and styles. [The registry](ui/registry.json) maps each install name to an entry file.
 - [showcase](showcase/src) contains the Preact and preact-iso app. Vite compiles the site and Tailwind. The production output in `showcase/dist` needs only a static file server.

@@ -1,6 +1,7 @@
-import { computed, Signal, useSignal, type ReadonlySignal } from "@preact/signals";
+import { computed, useSignal, type ReadonlySignal } from "@preact/signals";
 import { createContext, type JSX } from "preact";
 import { useContext, useId, useMemo } from "preact/hooks";
+import { isWritableSignal } from "../../lib/writable-signal";
 import { cn } from "../../lib/utils";
 
 type TabsContextValue = {
@@ -34,8 +35,7 @@ export function Tabs({ class: classAttribute, className, value, defaultValue = "
       value={{
         selected,
         setValue: (next) => {
-          // Computed signals also inherit from Signal, but have no value setter.
-          if (selected instanceof Signal && Object.getPrototypeOf(selected) === Signal.prototype) selected.value = next;
+          if (isWritableSignal(selected)) selected.value = next;
           onValueChange?.(next);
         },
         baseId,

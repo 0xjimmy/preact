@@ -11,7 +11,7 @@ export function TypesPage() {
         <CodeBlock code={'import type { ComponentProps } from "preact";\nimport { Button } from "@/components/ui/button";\n\ntype Props = ComponentProps<typeof Button>;'} />
         <SectionHeading id="reactive-values">Reactive values</SectionHeading>
         <p>A reactive prop accepts a value or a read-only signal of that type. Pass a writable signal only when the component needs to update it. Otherwise handle the component change event.</p>
-        <CodeBlock code={'import { useSignal } from "@preact/signals";\nimport { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";\n\nexport function Example() {\n  const tab = useSignal("overview");\n  return (\n    <Tabs value={tab} onValueChange={(value) => { tab.value = value; }}>\n      <TabsList><TabsTrigger value="overview">Overview</TabsTrigger></TabsList>\n    </Tabs>\n  );\n}'} />
+        <CodeBlock code={'import { useSignal } from "@preact/signals";\nimport { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";\n\nexport function Example() {\n  const tab = useSignal("overview");\n  return (\n    <Tabs value={tab}>\n      <TabsList><TabsTrigger value="overview">Overview</TabsTrigger></TabsList>\n    </Tabs>\n  );\n}'} />
         <SectionHeading id="theme-and-registry">Theme</SectionHeading>
         <Table>
           <TableHeader><TableRow><TableHead>Type</TableHead><TableHead>Use</TableHead></TableRow></TableHeader>

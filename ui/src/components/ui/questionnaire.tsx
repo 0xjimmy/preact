@@ -1,4 +1,3 @@
-import { ChoiceInput } from "../../lib/choice-input";
 import { useSignal } from "@preact/signals";
 import { createContext, type ComponentChildren, type JSX } from "preact";
 import { useContext, useLayoutEffect, useRef } from "preact/hooks";
@@ -235,6 +234,7 @@ export function QuestionnaireChoice({
 }: QuestionnaireChoiceProps) {
   const item = useItem();
   const { items, shortcuts } = useQuestionnaire();
+  const type = item.multiple ? "checkbox" : "radio";
   const choices = items.get(item.name)?.choices ?? [];
   const unavailable = disabled ?? choices.find((entry) => entry.value === value)?.disabled;
   const index = choices.filter((choice) => !choice.disabled).findIndex((choice) => choice.value === value);
@@ -243,7 +243,7 @@ export function QuestionnaireChoice({
     : shortcuts === "letters" && index < 26 ? String.fromCharCode(97 + index) : undefined;
   return (
     <label {...props} data-slot="questionnaire-choice" class={cn("flex min-h-10 cursor-pointer items-start gap-2.5 rounded-[10px] border border-input bg-card/60 p-3 text-start text-sm transition-colors hover:bg-accent/40 has-checked:border-primary has-checked:bg-accent/65 has-disabled:cursor-not-allowed has-disabled:opacity-50 has-focus-visible:ring-2 has-focus-visible:ring-ring", classAttribute, className)}>
-      <ChoiceInput type={item.multiple ? "checkbox" : "radio"} name={item.name} value={value}
+      <input type={type} data-slot={type} name={item.name} value={value}
         data-choice-value={value} disabled={unavailable} checked={checked} defaultChecked={defaultChecked}
         aria-invalid={item.invalid || undefined} aria-keyshortcuts={shortcut}
         onChange={(event) => {

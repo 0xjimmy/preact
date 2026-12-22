@@ -40,7 +40,7 @@ export function BlockPreview({ id, title, src, height = 930, files, sources, ini
         <span class="truncate text-sm font-medium" title={title}>{title}</span>
         {id !== undefined && <a href={`#${id}`} class="shrink-0 font-mono text-xs text-muted-foreground">{id}</a>}
       </div>
-      <Tabs value={tab} onValueChange={(next) => { tab.value = next; }} class="gap-2 lg:gap-4">
+      <Tabs value={tab} class="gap-2 lg:gap-4">
         <div class="order-last flex flex-wrap items-center gap-2 px-1 sm:px-2 lg:order-none">
           <TabsList class="h-8! rounded-lg p-1 [&>button]:px-2 [&>button]:text-xs" aria-label="Block view">
             <TabsTrigger value="preview">Preview</TabsTrigger>

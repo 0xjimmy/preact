@@ -25,6 +25,20 @@ Start with the smallest useful call site. A normal example should work with nati
 | Shared logic | Keep a specific rule beside its owner. Share it when multiple callers need the same behavior. Avoid a helper, provider or file that only forwards arguments. Preserve existing public exports. |
 | Showcase | Use the public parts and their defaults. Keep fixture data and application decisions in the example. Fix shared defects where the behavior lives. |
 
+## Audit one change from source to example
+
+1. Find the public export and all callers. For Checkbox, run `rg -n 'Checkbox|data-slot=.checkbox' ui/src showcase/src`. Include code samples stored as strings. List shared imports and showcase callers separately in the work map.
+2. Write the shortest valid example first. A standalone preference needs only the label and native control. The browser supplies keyboard input, label activation and form reset.
+
+   ```tsx
+   <Label><Checkbox name="terms" defaultChecked /> Accept terms</Label>
+   ```
+
+3. Add a binding only if another consumer needs the value. With `const accepted = useSignal(false)`, use `<Checkbox checked={accepted} />`. Remove `onCheckedChange={next => accepted.value = next}` because the control already writes the signal. Keep callbacks for separate actions or controlled decisions.
+4. Inspect the implementation and every file copied with it. A component that calls a props adapter and returns another wrapper still requires the reader to trace three layers. Put the input and event in the component. Use CSS for its check mark. Keep the typed native props so labels, form attributes and event handlers work. Share only behavior with a separate purpose, such as distinguishing writable signals from computed inputs.
+5. Trace one action. Clicking the label should update the input's checked property. A sibling or parent render needs an explanation. For a composite, identify the trigger, the affected panel and any required focus movement. Compare DOM records, render locations, source bytes, changed lines and shared CSS. Count removed and added helpers.
+6. Update all affected previews and displayed code in the same change. Run `bun run lint` to identify stale output, then `bun run check` and `bun run bench checkbox --compare` for this example. Review the landing page, catalog and detail page. Record exceptions and untested cases. Keep the accepted baseline intact.
+
 ## Signal lifetime
 
 | Lifetime | Implementation | Test |

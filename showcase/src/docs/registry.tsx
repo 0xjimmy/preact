@@ -306,15 +306,7 @@ const entries = [{ title: "Button", slug: "button", description: "Trigger an act
     category: "Forms",
     description: "A control that allows the user to toggle between checked and not checked.",
     exportName: "Checkbox",
-    preview: () => {
-      const accepted = useSignal(true);
-      return (
-        <div class="flex items-center gap-2">
-          <Checkbox id="docs-terms" checked={accepted} />
-          <Label for="docs-terms">Accept terms ({accepted.value ? "checked" : "unchecked"})</Label>
-        </div>
-      );
-    },
+    preview: () => <Label><Checkbox defaultChecked /> Accept terms</Label>,
   },
   {
     slug: "copy-button",
@@ -710,15 +702,7 @@ const entries = [{ title: "Button", slug: "button", description: "Trigger an act
     category: "Forms",
     description: "A control that allows the user to toggle between on and off.",
     exportName: "Switch",
-    preview: () => {
-      const enabled = useSignal(false);
-      return (
-        <div class="flex items-center gap-2">
-          <Switch id="docs-switch" checked={enabled} />
-          <Label for="docs-switch">Notifications ({enabled.value ? "on" : "off"})</Label>
-        </div>
-      );
-    },
+    preview: () => <Label><Switch /> Notifications</Label>,
   },
   {
     slug: "table",
@@ -786,10 +770,7 @@ const entries = [{ title: "Button", slug: "button", description: "Trigger an act
     category: "Actions",
     description: "A two-state button that can be either on or off.",
     exportName: "Toggle",
-    preview: () => {
-      const bold = useSignal(true);
-      return <Toggle pressed={bold} aria-label="Toggle bold">Bold</Toggle>;
-    },
+    preview: () => <Toggle defaultPressed aria-label="Toggle bold">Bold</Toggle>,
   },
   {
     slug: "toggle-group",

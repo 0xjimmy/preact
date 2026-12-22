@@ -181,6 +181,33 @@ async function inspect(name: Name) {
       assert.equal(await stage.locator("dialog[open]").count(),0);
       break;
   }
+  if (["checkbox","switch","toggle","collapsible","alert-dialog"].includes(name)) {
+    const active = stage.locator("input:checked, [aria-pressed=true], details[open], dialog:modal");
+    for (const mode of ["plain","readonly","writable"]) {
+      if (name === "alert-dialog" && mode === "readonly") continue;
+      await page.evaluate(mode => window.lab.binding(mode), mode);
+      await settle(page);
+      assert.equal(await active.count(),0, name + " should start inactive");
+      await click(0);
+      await settle(page);
+      assert.equal(await stage.locator("output").textContent(),"true",name + " should request one change");
+      assert.equal(await active.count(), Number(mode === "writable"), name + " " + mode + " after click");
+      // Dispatch directly so we can close an externally controlled modal.
+      await stage.locator("#external").evaluate(el => (el as HTMLButtonElement).click());
+      await settle(page);
+      assert.equal(await active.count(), Number(mode === "readonly"), name + " " + mode + " after external update");
+      assert.equal(await stage.locator("output").textContent(),"true",name + " should not echo an external change");
+    }
+  }
+  if (name === "checkbox" || name === "switch") {
+    await page.evaluate(() => window.lab.binding("native"));
+    const input = stage.locator("input");
+    assert(await input.isChecked());
+    await input.click();
+    assert(!await input.isChecked());
+    await stage.locator("form").evaluate(form => (form as HTMLFormElement).reset());
+    assert(await input.isChecked(), "Form reset must restore the initial checked state");
+  }
   await page.close();
   return {nodes, mount, traces, violations, images};
 }
@@ -194,7 +221,8 @@ async function measure(name: Name) {
     return Object.fromEntries(metrics.map(m => [m.name,m.value]));
   }
   const actions = selectors[name];
-  const cycle = (count:number) => page.evaluate(async ({actions,count}) => {
+  const modal = name === "alert-dialog";
+  const cycle = (count:number) => page.evaluate(async ({actions,count,modal}) => {
     const samples = [];
     const frame = () => new Promise<number>(done => requestAnimationFrame(done));
     await frame();
@@ -205,10 +233,16 @@ async function measure(name: Name) {
       await Promise.resolve();
       const sync = performance.now() - start;
       await frame();
-      samples.push({sync, nextFrame:performance.now()-start});
+      const nextFrame = performance.now() - start;
+      if (modal) {
+        // The native modal can open on the next frame. Verify it before the next click.
+        await frame();
+        if (document.querySelector("dialog")?.open !== (i % 2 === 0)) throw Error("Missed dialog transition");
+      }
+      samples.push({sync, nextFrame});
     }
     return samples;
-  },{actions,count});
+  },{actions,count,modal});
   await cycle(10);
   const before = await metrics();
   const samples = await cycle(40);
@@ -255,7 +289,7 @@ async function measure(name: Name) {
     return phases;
   },actions);
   await page.close();
-  return {mount,heapDeltaBytes,motion, syncMedianMs:quantile("sync",.5), syncP95Ms:quantile("sync",.95),
+  return {framesPerAction: modal ? 2 : 1, mount,heapDeltaBytes,motion, syncMedianMs:quantile("sync",.5), syncP95Ms:quantile("sync",.95),
     frameP95Ms:quantile("nextFrame",.95), taskMs:delta("TaskDuration"), scriptMs:delta("ScriptDuration"),
     layoutMs:delta("LayoutDuration"),styleMs:delta("RecalcStyleDuration")};
 }
@@ -299,7 +333,9 @@ try {
           }
         }
       }
-      console.log("task ms/action (advisory)",old.perf.taskMs,"→",perf.taskMs);
+      if ((old.perf.framesPerAction ?? 1) === perf.framesPerAction)
+        console.log("task ms/action (advisory)",old.perf.taskMs,"→",perf.taskMs);
+      else console.log("Timing protocol changed. Capture a matching baseline before comparing task time.");
     }
   }
 } finally { await browser.close(); }

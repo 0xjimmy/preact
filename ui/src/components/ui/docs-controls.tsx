@@ -49,7 +49,7 @@ export function PackageManagerTabs({ dependency, commands }: { dependency?: stri
     return commands?.[manager.name] ?? `${manager.install} ${dependency ?? ""}`;
   };
   return (
-    <Tabs class="min-w-0" value={active} onValueChange={(value) => { const selected = PACKAGE_MANAGERS.find(({ name }) => name === value); if (selected !== undefined) active.value = selected.name; }}>
+    <Tabs class="min-w-0" value={active}>
       <div class="overflow-hidden rounded-2xl bg-muted/50">
         <TabsList aria-label="Package manager" class="h-11 w-full justify-start gap-0 overflow-x-auto rounded-none border-b border-border/60 bg-transparent ps-3 pe-2 py-1">
           <span class="me-2 grid size-4 shrink-0 place-items-center rounded-xs bg-muted-foreground text-background" aria-hidden="true"><Terminal class="size-3" /></span>

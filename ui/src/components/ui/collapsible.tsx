@@ -1,56 +1,64 @@
-import { createContext } from "preact";
-import { type JSX } from "preact";
-import { useContext } from "preact/hooks";
+import type { ReadonlySignal } from "@preact/signals";
+import { createContext, type JSX } from "preact";
+import { useContext, useRef } from "preact/hooks";
+import { isWritableSignal } from "../../lib/writable-signal";
 import { cn } from "../../lib/utils";
-import { useControllable } from "../../lib/use-controllable";
-import type { Reactive } from "../../lib/reactive";
 
-type CollapsibleContextValue = {
-  open: boolean;
-  setOpen: (open: boolean) => void;
-  disabled: boolean;
-};
-
-const CollapsibleContext = createContext<CollapsibleContextValue | null>(null);
+const DisabledContext = createContext(false);
 
 export type CollapsibleProps = Omit<JSX.IntrinsicElements["details"], "open" | "onToggle"> & {
-  open?: Reactive<boolean>;
+  open?: boolean | ReadonlySignal<boolean>;
   defaultOpen?: boolean;
   onOpenChange?: (open: boolean) => void;
   disabled?: boolean;
 };
 
 export function Collapsible({ class: classAttribute, className, open, defaultOpen = false, onOpenChange, disabled = false, children, ...props }: CollapsibleProps) {
-  const [isOpen, setOpen] = useControllable(open, defaultOpen);
+  // Native details owns the open state. Remember it for disabled and initial toggle events.
+  const lastOpen = useRef(defaultOpen);
   return (
-    <CollapsibleContext.Provider value={{ open: isOpen, setOpen: (next) => { setOpen(next); onOpenChange?.(next); }, disabled }}>
+    <DisabledContext.Provider value={disabled}>
       <details
-        open={isOpen}
+        open={open ?? lastOpen.current}
         data-slot="collapsible"
         data-collapsible=""
         class={cn("group/collapsible", classAttribute, className)}
-        onToggle={(event) => {
+        onToggle={({ currentTarget }) => {
+          const previous = open === undefined ? lastOpen.current : typeof open === "boolean" ? open : open.peek();
+          const next = currentTarget.open;
+          if (next === previous) return;
           if (disabled) {
-            event.currentTarget.open = isOpen;
+            currentTarget.open = previous;
             return;
           }
-          const next = event.currentTarget.open;
-          if (next !== isOpen) {
-            setOpen(next);
-            onOpenChange?.(next);
-          }
+          if (open === undefined) lastOpen.current = next;
+          else if (isWritableSignal(open)) open.value = next;
+          else currentTarget.open = previous;
+          onOpenChange?.(next);
         }}
         {...props}
       >
         {children}
       </details>
-    </CollapsibleContext.Provider>
+    </DisabledContext.Provider>
   );
 }
 
 export function CollapsibleTrigger({ class: classAttribute, className, onClick, onKeyDown, ...props }: JSX.IntrinsicElements["summary"]) {
-  const context = useContext(CollapsibleContext);
-  return <summary data-slot="collapsible-trigger" aria-disabled={context?.disabled || undefined} className={cn("list-none cursor-pointer [&::-webkit-details-marker]:hidden", context?.disabled && "pointer-events-none opacity-50", classAttribute, className)} onClick={(event) => { if (context?.disabled) event.preventDefault(); if (typeof onClick === "function") onClick(event); }} onKeyDown={(event) => { if (context?.disabled && (event.key === "Enter" || event.key === " ")) event.preventDefault(); if (typeof onKeyDown === "function") onKeyDown(event); }} {...props} />;
+  const disabled = useContext(DisabledContext);
+  return (
+    <summary
+      data-slot="collapsible-trigger"
+      aria-disabled={disabled || undefined}
+      className={cn("list-none cursor-pointer [&::-webkit-details-marker]:hidden", disabled && "pointer-events-none opacity-50", classAttribute, className)}
+      onClick={disabled ? event => { event.preventDefault(); onClick?.(event); } : onClick}
+      onKeyDown={disabled ? event => {
+        if (event.key === "Enter" || event.key === " ") event.preventDefault();
+        onKeyDown?.(event);
+      } : onKeyDown}
+      {...props}
+    />
+  );
 }
 
 export function CollapsibleContent({ class: classAttribute, className, ...props }: JSX.IntrinsicElements["div"]) {

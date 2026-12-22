@@ -1,5 +1,7 @@
 # Porting work checklist
 
+Review the [first group of candidates](component-review.md) and record approval there.
+
 Apply the [component rules](component-rules.md) to each part and its callers. Use the [benchmark guide](benchmarking.md) for before and after checks.
 
 Live reference snapshot checked with Browse on 2026-12-08. Reference clone: `c666d3c`. The checks record evidence, not estimates.
@@ -105,7 +107,7 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
 
 ## Verification passes
 
-- [x] Reuse native choice styling across Checkbox, Radio Group, and Questionnaire. Verify that Questionnaire retains an answer after Next and Previous.
+- [ ] Reverify shared input styles and answer retention after removing the choice wrapper. Reuse native choice styling across Checkbox, Radio Group, and Questionnaire. Verify that Questionnaire retains an answer after Next and Previous.
 - [x] Compare Dialog, Drawer, and Sheet motion with the live reference. Browse measured intermediate panel and backdrop opacity during entry and exit. Escape returned focus to the trigger.
 - [x] Verify Popover and Tooltip render above a clipped preview at 390 px. Use the top layer and viewport-aware placement in the library.
 - [ ] Reverify Date Picker, Create, Typeset, and nested overlays after changes to top-layer placement or modal motion.
@@ -212,6 +214,9 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Chart](https://ui.shadcn.com/docs/components/base/chart) **Deferred.**
 - [ ] [Checkbox](https://ui.shadcn.com/docs/components/base/checkbox)
+  - Source dependencies include native input, shared choice CSS, writable signal check.
+  - Showcase dependencies include landing page alerts, form examples, catalog and manual source.
+  - [ ] Reverify these callers after the control changes. See the [review queue](component-review.md).
   - [x] Local route and preview exist.
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
@@ -433,6 +438,9 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - Showcase dependencies: item, empty, button, badge, input-group.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Switch](https://ui.shadcn.com/docs/components/base/switch)
+  - Source dependencies include native checkbox, thumb styles, writable signal check.
+  - Showcase dependencies include landing page settings, form examples and catalog.
+  - [ ] Reverify these callers after the control changes. See the [review queue](component-review.md).
   - [x] Local route and preview exist.
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
@@ -458,6 +466,9 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - Sonner remains a compatibility alias.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Toggle](https://ui.shadcn.com/docs/components/base/toggle)
+  - Source dependencies include button variants, pressed binding, writable signal check.
+  - Showcase dependencies include catalog, interaction examples and Toggle Group.
+  - [ ] Reverify these callers after the control changes. See the [review queue](component-review.md).
   - [x] Local route and preview exist.
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.

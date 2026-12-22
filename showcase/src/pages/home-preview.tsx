@@ -33,8 +33,8 @@ export function FormControlSamples() {
               <RadioGroupItem value="apple" aria-label="Apple" />
               <RadioGroupItem value="banana" aria-label="Banana" />
             </RadioGroup>
-            <Checkbox defaultChecked aria-label="Enable email alerts" class="dark:checked:bg-primary" />
-            <Checkbox aria-label="Enable push alerts" class="hidden min-[2200px]:inline-flex" />
+            <Checkbox defaultChecked aria-label="Enable email alerts" />
+            <Checkbox aria-label="Enable push alerts" class="hidden min-[2200px]:inline-grid" />
             <Switch defaultChecked aria-label="Enable compact notifications" class="min-[2200px]:hidden" />
           </div>
         </div>
