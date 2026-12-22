@@ -7,7 +7,7 @@ import { Button, type ButtonProps } from "./button";
 
 type Orientation = "horizontal" | "vertical";
 type CarouselState = {
-  viewport: RefObject<HTMLDivElement>;
+  viewport: RefObject<HTMLDivElement | null>;
   orientation: Orientation;
   active: Signal<number>;
   count: Signal<number>;

@@ -1,5 +1,5 @@
 import { useSignal } from "@preact/signals";
-import type { ComponentChildren, JSX } from "preact";
+import type { ComponentChildren, TargetedMouseEvent, JSX } from "preact";
 import { useId } from "preact/hooks";
 import {
   AlertDialog,
@@ -395,7 +395,7 @@ function Palette({ shortcuts = false, scroll = false, grouped = false }: { short
 
 function Pager({ simple = false, icons = false, rtl = false }: { simple?: boolean; icons?: boolean; rtl?: boolean } = {}) {
   const page = useSignal(2);
-  const move = (value: number) => (event: JSX.TargetedMouseEvent<HTMLAnchorElement>) => {
+  const move = (value: number) => (event: TargetedMouseEvent<HTMLAnchorElement>) => {
     event.preventDefault();
     page.value = Math.max(1, Math.min(5, value));
   };

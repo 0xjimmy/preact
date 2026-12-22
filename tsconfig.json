@@ -1,11 +1,7 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": [
-      "ES2023",
-      "DOM",
-      "DOM.Iterable"
-    ],
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "moduleDetection": "force",
@@ -29,14 +25,8 @@
     "allowImportingTsExtensions": false,
     "forceConsistentCasingInFileNames": true,
     "noEmit": true,
-    "types": [
-      "bun"
-    ],
-    "paths": {
-      "@/*": [
-        "./packages/docs/src/*"
-      ]
-    }
+    "types": ["bun"],
+    "paths": { "@/*": ["./packages/docs/src/*"] }
   },
   "include": [
     "packages/docs/src",
@@ -46,6 +36,11 @@
     "packages/docs/bench",
     "bench/*.ts",
     "packages/docs/build.ts",
-    "tests/*.ts"
+    "tests/*.ts",
+    "packages/preact/src",
+    "packages/starter/src",
+    "packages/starter/*.ts",
+    "tests/*.tsx",
+    "packages/docs/cloudflare.config.ts"
   ]
 }

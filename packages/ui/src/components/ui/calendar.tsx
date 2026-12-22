@@ -1,5 +1,5 @@
 import { useSignal, type ReadonlySignal } from "@preact/signals";
-import type { JSX } from "preact";
+import type { TargetedKeyboardEvent, JSX } from "preact";
 import { useId, useMemo, useRef } from "preact/hooks";
 import { ChevronLeft, ChevronRight } from "../../lib/icons";
 import { isWritableSignal } from "../../lib/writable-signal";
@@ -349,7 +349,7 @@ export function Calendar(props: CalendarProps) {
     if (!inView(date)) moveFocus(date, date < first ? -1 : 1);
   };
 
-  const handleKey = (date: Date, event: JSX.TargetedKeyboardEvent<HTMLButtonElement>) => {
+  const handleKey = (date: Date, event: TargetedKeyboardEvent<HTMLButtonElement>) => {
     const rtl = dir === "rtl" || (root.current !== null && getComputedStyle(root.current).direction === "rtl");
     const weekOffset = (date.getDay() - weekStartsOn + 7) % 7;
     let target: Date;

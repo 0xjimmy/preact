@@ -1,5 +1,5 @@
 import { createContext } from "preact";
-import { type ComponentChildren, type JSX, type Ref } from "preact";
+import { type ComponentChildren, type Ref, type TargetedKeyboardEvent, type TargetedMouseEvent, type JSX } from "preact";
 import { useContext, useLayoutEffect, useRef } from "preact/hooks";
 import { cn } from "../../lib/utils";
 import { useAnchoredLayer, useDisclosureLayer } from "../../lib/anchored-layer";
@@ -30,7 +30,7 @@ export function focusMenuItem(container: HTMLElement | null, end = false) {
   (end ? items.at(-1) : items[0])?.focus({ preventScroll: true });
 }
 
-function handleMenuKeys(event: JSX.TargetedKeyboardEvent<HTMLElement>) {
+function handleMenuKeys(event: TargetedKeyboardEvent<HTMLElement>) {
   if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return;
   const target = event.target;
   if (!(target instanceof Element) || target.closest('[role="menu"]') !== event.currentTarget) return;
@@ -322,7 +322,7 @@ export function DropdownMenuSubContent({ class: classAttribute, className, onKey
 export type DropdownMenuItemProps = JSX.IntrinsicElements["button"] & {
   inset?: boolean;
   variant?: "default" | "destructive";
-  onSelect?: (event: JSX.TargetedMouseEvent<HTMLButtonElement>) => void;
+  onSelect?: (event: TargetedMouseEvent<HTMLButtonElement>) => void;
 };
 
 export function DropdownMenuItem({ class: classAttribute, className, inset, variant = "default", onClick, onSelect, ...props }: DropdownMenuItemProps) {

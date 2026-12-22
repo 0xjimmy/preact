@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import { h, type JSX } from "preact";
 import { cn } from "../../lib/utils";
 
 type DivProps = JSX.IntrinsicElements["div"];
@@ -32,7 +32,7 @@ export function CardHeader({ class: classAttribute, className, ...props }: DivPr
 type CardTitleProps = (DivProps & { as?: "div" }) | (JSX.IntrinsicElements["h2"] & { as: "h1" | "h2" | "h3" | "h4" | "h5" | "h6" });
 
 export function CardTitle({ as: Title = "div", class: classAttribute, className, ...props }: CardTitleProps) {
-  return <Title data-slot="card-title" className={cn("font-semibold leading-none", classAttribute, className)} {...props} />;
+  return h(Title, { "data-slot": "card-title", ...props, className: cn("font-semibold leading-none", classAttribute, className) });
 }
 
 export function CardDescription({ class: classAttribute, className, ...props }: DivProps) {

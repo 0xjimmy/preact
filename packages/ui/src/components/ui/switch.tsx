@@ -3,7 +3,7 @@ import type { ReadonlySignal } from "@preact/signals";
 import { isWritableSignal } from "../../lib/writable-signal";
 import { cn } from "../../lib/utils";
 
-export type SwitchProps = Omit<JSX.IntrinsicElements["input"], "type" | "checked" | "size"> & {
+export type SwitchProps = Omit<Extract<JSX.IntrinsicElements["input"], { type: "checkbox" }>, "type" | "checked" | "size"> & {
   checked?: boolean | ReadonlySignal<boolean>;
   onCheckedChange?: (checked: boolean) => void;
   size?: "default" | "sm";

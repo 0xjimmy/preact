@@ -1,5 +1,5 @@
 import { useComputed, useSignal, useSignalEffect, type ReadonlySignal } from "@preact/signals";
-import type { ComponentChildren, JSX } from "preact";
+import type { ComponentChildren, TargetedKeyboardEvent, JSX } from "preact";
 import { useId, useRef } from "preact/hooks";
 import { Check, ChevronDown, X } from "../../lib/icons";
 import { useAnchoredLayer } from "../../lib/anchored-layer";
@@ -146,7 +146,7 @@ export function Combobox<T>(props: ComboboxProps<T>) {
     return () => document.removeEventListener("pointerdown", outside);
   });
 
-  const onKeyDown = (event: JSX.TargetedKeyboardEvent<HTMLInputElement>) => {
+  const onKeyDown = (event: TargetedKeyboardEvent<HTMLInputElement>) => {
     inputProps?.onKeyDown?.(event);
     if (disabled || event.defaultPrevented || event.isComposing) return;
     if (event.key === "Escape" && open.peek()) {

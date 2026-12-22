@@ -1,5 +1,5 @@
 import { useSignal, type Signal } from "@preact/signals";
-import { createContext, type JSX } from "preact";
+import { createContext, type CSSProperties, type JSX } from "preact";
 import { useContext, useId, useLayoutEffect, useRef } from "preact/hooks";
 import { cn } from "../../lib/utils";
 
@@ -36,7 +36,7 @@ function percent(size: Size | undefined, fallback: number) {
   return Number.isFinite(parsed) ? Math.max(0, Math.min(100, parsed)) : fallback;
 }
 
-export type ResizablePanelProps = Omit<DivProps, "style" | "id"> & { id?: string; defaultSize?: Size; minSize?: Size; maxSize?: Size; style?: JSX.CSSProperties };
+export type ResizablePanelProps = Omit<DivProps, "style" | "id"> & { id?: string; defaultSize?: Size; minSize?: Size; maxSize?: Size; style?: CSSProperties };
 
 export function ResizablePanel({ class: classAttribute, className, id: suppliedId, defaultSize, minSize, maxSize, style, ...props }: ResizablePanelProps) {
   const group = useResizeGroup();

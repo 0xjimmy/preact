@@ -19,13 +19,13 @@
     "src"
   ],
   "peerDependencies": {
-    "preact": "^10.27.0"
+    "preact": "^11.3.0"
   },
   "dependencies": {
-    "@preact/signals": "2.11.4",
+    "@preact/signals": "2.12.0",
     "lucide-preact": "1.88.0"
   },
   "devDependencies": {
-    "preact": "10.29.8"
+    "preact": "11.3.0"
   }
 }

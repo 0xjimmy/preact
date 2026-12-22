@@ -5,7 +5,13 @@ import { cn } from "../../lib/utils";
 import { X } from "../../lib/icons";
 import { Button, type ButtonProps } from "./button";
 
-type DialogContextValue = { open: boolean | Signal<boolean>; setOpen: (open: boolean) => void; triggerRef: RefObject<HTMLButtonElement>; titleId: string; descriptionId: string };
+type DialogContextValue = {
+  open: boolean | Signal<boolean>;
+  setOpen: (open: boolean) => void;
+  triggerRef: RefObject<HTMLButtonElement | null>;
+  titleId: string;
+  descriptionId: string;
+};
 
 const DialogContext = createContext<DialogContextValue | null>(null);
 

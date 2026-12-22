@@ -73,7 +73,7 @@ function observeLayer(panel: HTMLElement, anchor: HTMLElement, placement: Placem
 
 /** Use the top layer without detaching the panel from its theme or modal. */
 export function useAnchoredLayer(
-  panel: RefObject<HTMLElement>,
+  panel: RefObject<HTMLElement | null>,
   getAnchor: () => HTMLElement | null,
   open: boolean,
   { side, align = "center", offset, matchWidth = false, selectAlignment = false }: Placement,
@@ -92,7 +92,7 @@ export function useAnchoredLayer(
 }
 
 /** Keep native disclosure behavior while moving its panel above clipping parents. */
-export function useDisclosureLayer(panel: RefObject<HTMLElement>, side: Placement["side"], offset = 4) {
+export function useDisclosureLayer(panel: RefObject<HTMLElement | null>, side: Placement["side"], offset = 4) {
   useLayoutEffect(() => {
     const element = panel.current;
     const details = element?.parentElement;

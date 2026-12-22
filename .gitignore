@@ -7,3 +7,5 @@ coverage/
 /reference/
 /packages/docs/public/r/
 /bench/results/
+
+.cloudflare/

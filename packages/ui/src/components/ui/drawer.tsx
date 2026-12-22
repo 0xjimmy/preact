@@ -1,12 +1,12 @@
 import { useSignal, type Signal, type ReadonlySignal } from "@preact/signals";
-import { createContext, type ComponentChildren, type JSX, type RefObject } from "preact";
+import { createContext, type ComponentChildren, type RefObject, type CSSProperties, type JSX } from "preact";
 import { useContext, useId, useLayoutEffect, useRef } from "preact/hooks";
 import { cn } from "../../lib/utils";
 import { Button, type ButtonProps } from "./button";
 
 type SwipeDirection = "down" | "up" | "left" | "right";
 type DrawerState = {
-  trigger: RefObject<HTMLButtonElement>;
+  trigger: RefObject<HTMLButtonElement | null>;
   titleId: string;
   descriptionId: string;
   open: boolean | Signal<boolean>;
@@ -147,7 +147,7 @@ const edge = {
   right: "inset-y-2 right-2 left-auto h-[calc(100dvh-1rem)] max-h-none w-[min(24rem,calc(100%-1rem))] flex-row",
 };
 
-export type DrawerContentProps = Omit<JSX.IntrinsicElements["dialog"], "open" | "style"> & { style?: JSX.CSSProperties };
+export type DrawerContentProps = Omit<JSX.IntrinsicElements["dialog"], "open" | "style"> & { style?: CSSProperties };
 
 export function DrawerContent({ class: classAttribute, className, style, children, onClose, onCancel, onClick, onKeyDown, ...props }: DrawerContentProps) {
   const drawer = useDrawer();

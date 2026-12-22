@@ -8,7 +8,10 @@ type Selection = { start: number; end: number };
 type OtpContext = { value: string; focused: ReadonlySignal<boolean>; selection: ReadonlySignal<Selection>; maxLength: number };
 const Context = createContext<OtpContext | null>(null);
 
-export type InputOTPProps = Omit<JSX.IntrinsicElements["input"], "value" | "defaultValue" | "onChange" | "type" | "children" | "maxLength" | "pattern" | "inputMode"> & {
+export type InputOTPProps = Omit<
+  Extract<JSX.IntrinsicElements["input"], { type?: "text" }>,
+  "value" | "defaultValue" | "onChange" | "type" | "children" | "maxLength" | "pattern" | "inputMode"
+> & {
   maxLength?: number;
   pattern?: string;
   inputMode?: "none" | "text" | "tel" | "url" | "email" | "numeric" | "decimal" | "search";

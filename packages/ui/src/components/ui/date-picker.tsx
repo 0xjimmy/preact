@@ -1,5 +1,5 @@
 import { useSignal, useSignalEffect, type ReadonlySignal } from "@preact/signals";
-import type { JSX } from "preact";
+import type { HTMLAttributes } from "preact";
 import { useId, useMemo } from "preact/hooks";
 import { ChevronDown } from "../../lib/icons";
 import { isWritableSignal } from "../../lib/writable-signal";
@@ -43,7 +43,7 @@ export type DatePickerProps = SelectionProps &
     "aria-label"?: string;
     "aria-describedby"?: string;
     "aria-labelledby"?: string;
-    "aria-invalid"?: JSX.HTMLAttributes<HTMLElement>["aria-invalid"];
+    "aria-invalid"?: HTMLAttributes<HTMLElement>["aria-invalid"];
   };
 
 function readValue(value: ReadValue<Date | DateRange> | undefined) {

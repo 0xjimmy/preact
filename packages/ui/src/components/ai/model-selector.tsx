@@ -2,7 +2,7 @@ import type { JSX } from "preact";
 import { NativeSelect } from "../ui/native-select";
 
 export type ModelOption = { id: string; name: string; group?: string; disabled?: boolean };
-type ModelSelectorProps = Omit<JSX.IntrinsicElements["select"], "children"> & { models: readonly ModelOption[] };
+type ModelSelectorProps = JSX.IntrinsicElements["select"] & { children?: never } & { models: readonly ModelOption[] };
 
 export function ModelSelector({ models, ...props }: ModelSelectorProps) {
   const groups = [...new Set(models.map((model) => model.group))];

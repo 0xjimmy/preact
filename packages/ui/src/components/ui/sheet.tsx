@@ -7,7 +7,7 @@ import type { Reactive } from "../../lib/reactive";
 import { X } from "../../lib/icons";
 import { Button, type ButtonProps } from "./button";
 
-type SheetContextValue = { open: boolean; setOpen: (open: boolean) => void; dialogRef: RefObject<HTMLDialogElement>; titleId: string; descriptionId: string };
+type SheetContextValue = { open: boolean; setOpen: (open: boolean) => void; dialogRef: RefObject<HTMLDialogElement | null>; titleId: string; descriptionId: string };
 
 const SheetContext = createContext<SheetContextValue | null>(null);
 

@@ -23,7 +23,7 @@ export function Command({ className, ...props }: JSX.IntrinsicElements["div"]) {
   );
 }
 
-export function CommandInput({ className, onInput, onKeyDown, ...props }: Omit<JSX.IntrinsicElements["input"], "value">) {
+export function CommandInput({ className, onInput, onKeyDown, ...props }: JSX.IntrinsicElements["input"] & { value?: never }) {
   const query = useCommand();
   return (
     <div data-slot="command-input-wrapper" className="flex h-9 items-center gap-2 border-b px-3">

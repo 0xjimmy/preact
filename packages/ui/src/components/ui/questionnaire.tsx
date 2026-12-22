@@ -331,7 +331,7 @@ export function QuestionnaireChoiceDescription({ class: classAttribute, classNam
   return <span {...props} data-slot="questionnaire-choice-description" class={cn("text-xs text-muted-foreground", classAttribute, className)} />;
 }
 
-export function QuestionnaireInput({ class: classAttribute, className, onInput, ...props }: Omit<JSX.IntrinsicElements["input"], "name">) {
+export function QuestionnaireInput({ class: classAttribute, className, onInput, ...props }: JSX.IntrinsicElements["input"] & { name?: never }) {
   const { name, multiple, invalid } = useItem();
   return (
     <input

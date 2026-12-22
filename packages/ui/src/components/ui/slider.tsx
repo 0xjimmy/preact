@@ -4,7 +4,7 @@ import { computed, useSignal, type ReadonlySignal } from "@preact/signals";
 import { useMemo } from "preact/hooks";
 import { isWritableSignal } from "../../lib/writable-signal";
 
-export type SliderProps = Omit<JSX.IntrinsicElements["input"], "type" | "value" | "onChange"> & {
+export type SliderProps = Omit<Extract<JSX.IntrinsicElements["input"], { type: "range" }>, "type" | "value" | "onChange"> & {
   value?: number | ReadonlySignal<number>;
   defaultValue?: number;
   onValueChange?: (value: number) => void;

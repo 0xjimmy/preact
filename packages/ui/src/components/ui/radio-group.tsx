@@ -22,7 +22,10 @@ export function RadioGroup({ class: classProp, className, value, defaultValue = 
   );
 }
 
-export type RadioGroupItemProps = Omit<JSX.IntrinsicElements["input"], "type" | "checked" | "onChange" | "name" | "value"> & { value: string; id?: string };
+export type RadioGroupItemProps = Omit<Extract<JSX.IntrinsicElements["input"], { type: "radio" }>, "type" | "checked" | "onChange" | "name" | "value"> & {
+  value: string;
+  id?: string;
+};
 
 export function RadioGroupItem({ value, id, ...props }: RadioGroupItemProps) {
   const group = useContext(RadioGroupContext);

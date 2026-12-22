@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { TargetedSubmitEvent } from "preact";
 import { useId } from "preact/hooks";
 import { GalleryVerticalEnd } from "lucide-preact";
 import { cn } from "../../lib/utils";
@@ -183,7 +183,7 @@ export function AuthForm({
       })}
     </div>
   );
-  const submit = (event: JSX.TargetedSubmitEvent<HTMLFormElement>) => {
+  const submit = (event: TargetedSubmitEvent<HTMLFormElement>) => {
     const form = event.currentTarget;
     if (signup && !emailOnly && !matchingPassword(form)) {
       event.preventDefault();

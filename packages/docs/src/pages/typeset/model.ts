@@ -1,4 +1,4 @@
-import type { JSX } from "preact";
+import type { CSSProperties } from "preact";
 
 type Option = { value: string; label: string };
 
@@ -146,7 +146,7 @@ export function typesetVariables(settings: TypesetSettings) {
     "--typeset-size": `${settings.scale}px`,
     "--typeset-leading": settings.leading,
     "--typeset-flow": settings.flow,
-  } satisfies JSX.CSSProperties;
+  } satisfies CSSProperties;
 }
 
 export function typesetWidth(measure: TypesetSettings["measure"]) {
