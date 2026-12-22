@@ -50,7 +50,7 @@ for (const [name, budget] of Object.entries(limits)) {
   }
   const counts: Record<string,number> = { elements: row.elements, handlers: row.handlers };
   for (const key of tracked) {
-    if (key !== "useContext" && key !== "batch") counts[key] = row.calls[key]?.length ?? 0;
+    if (key in budget || (key !== "useContext" && key !== "batch")) counts[key] = row.calls[key]?.length ?? 0;
   }
   const maximum: Record<string,number> = budget;
   for (const [key,count] of Object.entries(counts)) {

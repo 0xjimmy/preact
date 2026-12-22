@@ -4,10 +4,10 @@ Compare each candidate to the setup commit `d99d4fd`. Run `bun run dev` to use t
 
 ## First group
 
-- [ ] [Checkbox](http://localhost:5173/bench.html?name=checkbox) · [Examples](http://localhost:5173/docs/components/checkbox) · [Source](../ui/src/components/ui/checkbox.tsx). Click the label and press Space. Check disabled and invalid examples. Native input state replaces the internal signal. The input draws the check mark with CSS. The wrapper and icon elements are gone.
-- [ ] [Switch](http://localhost:5173/bench.html?name=switch) · [Examples](http://localhost:5173/docs/components/switch) · [Source](../ui/src/components/ui/switch.tsx). Check the thumb, keyboard focus, form reset and RTL. The signal binds to the input. The browser owns the unbound state.
+- [x] [Checkbox](http://localhost:5173/bench.html?name=checkbox) · [Examples](http://localhost:5173/docs/components/checkbox) · [Source](../ui/src/components/ui/checkbox.tsx). Click the label and press Space. Check disabled and invalid examples. Native input state replaces the internal signal. The input draws the check mark with CSS. The wrapper and icon elements are gone.
+- [x] [Switch](http://localhost:5173/bench.html?name=switch) · [Examples](http://localhost:5173/docs/components/switch) · [Source](../ui/src/components/ui/switch.tsx). Check the thumb, keyboard focus, form reset and RTL. The signal binds to the input. The browser owns the unbound state.
 - [ ] [Toggle](http://localhost:5173/bench.html?name=toggle) · [Examples](http://localhost:5173/docs/components/toggle) · [Source](../ui/src/components/ui/toggle.tsx). Press Space twice. Check the pressed style and focus. CSS follows aria-pressed. The cached binding keeps data-state current when callers replace the signal.
-- [ ] [Collapsible](http://localhost:5173/bench.html?name=collapsible) · [Examples](http://localhost:5173/docs/components/collapsible) · [Source](../ui/src/components/ui/collapsible.tsx). Check entry, exit, keyboard and rapid reversal. Native details owns disclosure. Context carries only the disabled flag.
+- [ ] [Collapsible](http://localhost:5173/bench.html?name=collapsible) · [Examples](http://localhost:5173/docs/components/collapsible) · [Source](../ui/src/components/ui/collapsible.tsx). Check entry, exit, keyboard and rapid reversal. Native details owns disclosure. The parent handles disabled activation without context. Check that custom triggers forward aria-disabled.
 - [ ] [Dialog](http://localhost:5173/docs/components/dialog) · [Source](../ui/src/components/ui/dialog.tsx). Check backdrop dismissal, Escape, focus return and rapid reopening. Native synchronization moved to the content. Signal updates are applied on the next animation frame. The benchmark below exercises this implementation through Alert Dialog.
 - [ ] [Alert Dialog](http://localhost:5173/bench.html?name=alert-dialog) · [Examples](http://localhost:5173/docs/components/alert-dialog) · [Source](../ui/src/components/ui/alert-dialog.tsx). Check Cancel focus and backdrop protection. The wrapper is unchanged.
 
@@ -29,3 +29,24 @@ The direct Checkbox action updates only the input’s checked property under the
 The landing page uses the native controls. The catalog and example pages use the public components and omit duplicate writes. Existing projects that copied the old theme need the new choice styles in [globals.css](../ui/src/styles/globals.css). Recheck Radio Group and Questionnaire with those styles.
 
 Use the [component rules](component-rules.md) and [benchmark guide](benchmarking.md). The fixtures do not cover every composition, upstream layout or browser engine.
+
+## Collapsible follow-up
+
+Against `1c8b798`, the component drops four lines and adds 38 source bytes. Its three copied files total 11,100 bytes. First activation still causes zero renders and one open attribute change. The disabled trigger receives its accessible state from the parent. The trigger must be the first child and must forward props. The Trace wrapper passes this check in server HTML.
+
+## Second group
+
+Compare with `1c8b798`. Use `bun run bench slider radio-group toggle-group --compare` with the local baseline. The three implementation files add 97 lines and remove 69. All three copy fewer dependencies. Each control retains the same node count and first-action DOM updates.
+
+| Fixture | First action renders | DOM records | Copied files | Source bytes | Main file lines added / removed |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Slider | 1 → 0 | 1 → 1 | 5 → 3 | 15,407 → 13,964 | +33 / −20 |
+| Radio Group | 4 → 0 | 2 → 2 | 5 → 3 | 12,427 → 10,949 | +36 / −32 |
+| Toggle Group | 7 → 0 | 4 → 4 | 6 → 5 | 19,214 → 18,244 | +28 / −17 |
+
+- [ ] [Slider](http://localhost:5173/bench.html?name=slider) · [Examples](http://localhost:5173/docs/components/slider) · [Source](../ui/src/components/ui/slider.tsx). ArrowRight changes only the native value from 25 to 26. Check the volume, progress and portfolio examples. The first two bind text directly. The portfolio callback clears the saved status.
+  - [ ] RangeSlider shares the Slider source file. The behavior check covers clamping, ARIA bounds and fill. Check dragging, track clicks and RTL manually. The table measures the single thumb only.
+- [ ] [Radio Group](http://localhost:5173/bench.html?name=radio-group) · [Examples](http://localhost:5173/docs/components/radio-group) · [Source](../ui/src/components/ui/radio-group.tsx). Only the Account and Billing inputs change their checked properties. The catalog and layout examples use native defaults. Check keyboard navigation and label activation.
+- [ ] [Toggle Group](http://localhost:5173/bench.html?name=toggle-group) · [Examples](http://localhost:5173/docs/components/toggle-group) · [Source](../ui/src/components/ui/toggle-group.tsx). The two affected buttons update aria-pressed and data-state. The catalog uses a default selection. Check multiple selections, deselection and RTL focus movement. A writable signal now receives changes directly. Use a computed value or plain value when the parent must approve a change.
+
+The three comparisons passed the original screenshot, DOM location and axe checks. Additional behavior tests cover native defaults, controlled rejection, writable values and replacement signals. The extra source lines handle controlled inputs and persistent DOM bindings. These measurements do not establish a CPU or memory improvement.

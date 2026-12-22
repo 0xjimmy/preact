@@ -226,6 +226,9 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - Source dependencies: button.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Collapsible](https://ui.shadcn.com/docs/components/base/collapsible)
+  - Source dependencies include native details, summary and writable signal detection.
+  - Showcase dependencies include the disclosure examples and Trace previews.
+  - [ ] Reverify custom trigger props and nested disclosures when the disabled behavior changes.
   - [x] Local route and preview exist.
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
@@ -389,6 +392,9 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - [x] Browse verified validation, shortcuts and native FormData.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Radio Group](https://ui.shadcn.com/docs/components/base/radio-group)
+  - Source dependencies include native radio inputs, choice styles and writable signal detection.
+  - Showcase dependencies include catalog, layout example and form fields.
+  - [ ] Reverify these callers after the [second group](component-review.md#second-group) changes.
   - [x] Local route and preview exist.
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
@@ -429,6 +435,9 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - Source dependencies: aspect-ratio, kbd, spinner.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Slider](https://ui.shadcn.com/docs/components/base/slider)
+  - Source dependencies include native range input, RangeSlider and writable signal detection.
+  - Showcase dependencies include catalog, volume, progress and portfolio previews.
+  - [ ] Reverify these callers after the [second group](component-review.md#second-group) changes.
   - [x] Local route and preview exist.
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
@@ -473,9 +482,11 @@ See the [route parity checklist](./experience-parity.md) for the landing, Typese
   - [x] Installer entry exists.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Toggle Group](https://ui.shadcn.com/docs/components/base/toggle-group)
+  - Source dependencies include Toggle, variants and writable signal detection.
+  - Showcase dependencies include catalog, formatting examples and Create appointment options.
+  - [ ] Reverify these callers after the [second group](component-review.md#second-group) changes.
   - [x] Local route and preview exist.
   - [x] Installer entry exists.
-  - Source dependencies: toggle.
   - [ ] Compare remaining docs, layout and interaction cases with the live reference.
 - [ ] [Tooltip](https://ui.shadcn.com/docs/components/base/tooltip)
   - [x] Local route and preview exist.

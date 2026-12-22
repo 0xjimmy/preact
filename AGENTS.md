@@ -6,6 +6,10 @@ Use the [benchmark guide](docs/benchmarking.md) to capture a baseline before a c
 
 For delegated iterations, use the assigned files only. The coordinator captures a common baseline and runs the browser benchmarks serially. Keep the change focused on one interaction at a time. Report the owner of each update, code removed and added, tradeoffs and outstanding checks. Leave approval boxes open for the user. Do not change the comparison criteria to accept your own patch.
 
+## Before using context
+
+Check native HTML behavior, a direct prop, scoped CSS selectors and parent event handling first. Keep one owner for each value. Avoid copying a prop into a signal. If context remains necessary, name the descendants that need it and explain why a simpler option fails. Test nested instances, keyboard and pointer activation, and accessible state in server HTML and after updates. See [context review](docs/component-rules.md#review-context).
+
 ## Keep the library and showcase in sync
 
 - Assign the implementation and its callers together. If a caller falls outside the assigned files, report its path and required change. The coordinator must resolve it before review.

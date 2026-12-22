@@ -8,9 +8,18 @@ Use these rules with [porting](porting.md), [visual review](visual-review.md) an
 2. Use Tailwind, semantic tokens and CSS selectors for visual state. Prefer checked, open, focus-visible, disabled and direction selectors. Use pseudo-elements for decoration. Keep accessible text in HTML. Test entry, exit, reversal and reduced motion.
 3. Where a prop supports reactive reads, use a plain value or ReadonlySignal<T>. Bind signals directly to supported DOM properties or text. Read .value in the smallest necessary consumer. Use a writable Signal<T> only for an explicit binding contract. Never cast a read-only input to a writable type. A controlled input requests a change through its callback. Test accepted and rejected changes.
 4. Use useSignal for internal reactive state. Derive values with computed or useComputed when a reactive computation is useful. Use ordinary expressions for simple local calculations. Avoid copying props into state, event handlers that duplicate native behavior, and subscriptions that mirror other signals.
-5. Use refs for element access and nonreactive storage. Use context when compound parts need coordination across nesting. Keep the shared object stable where possible. Avoid sending a new value to every consumer on each selection.
+5. Use refs for element access and nonreactive storage. Use context only after the [context review](#review-context). Keep the shared object stable where possible. Avoid sending a new value to every consumer on each selection.
 6. Avoid useState and useReducer. The audit fails on these calls. If a platform constraint requires an exception, document it with a test and scope the audit exception to that use. Prefer native events over effects. Justify each effect with the external API, dependency and cleanup. Use a signal effect for signal-driven external synchronization. A dialog can require showModal() and focus restoration. Setting open alone changes its behavior.
 7. Remove wrappers that only compensate for a layout mistake. Preserve native grouping, accessible names, styling boundaries and useful public composition. Avoid components that only rename markup. Keep reusable behavior in ui and fixtures in showcase. Keep product dependencies unchanged.
+
+## Review context
+
+1. Identify the owner and the exact consumer. Let the browser own native behavior. Use a direct prop when the parent constructs the child. Use a local signal for mutable state that needs reactive readers. A signal alone does not pass a value through the tree.
+2. For styling, put state on the owning element. Scope selectors to the intended child. For behavior, check whether one parent handler can cancel the native action. Verify that links, nested controls and siblings still work.
+3. For accessibility, put the ARIA attribute on the control that needs it. Check the server HTML and the result after enabling and disabling the control. CSS alone cannot describe or block an action.
+4. Keep context when independently composed descendants need shared data across arbitrary nesting. Document the consumers and a case that would fail without context. Avoid a tree walk or a chain of prop adapters merely to remove context.
+
+[Collapsible](../ui/src/components/ui/collapsible.tsx) uses the native first-child summary contract. The disabled parent adds `aria-disabled` to the first trigger for server rendering and styles only its own summary. A single capture handler cancels the summary click for pointer, Enter and Space. A custom trigger must forward its props to the summary. The nested disclosure test checks that an enabled child remains usable.
 
 ## Apply the same rules at every level
 

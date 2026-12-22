@@ -9,7 +9,7 @@ const modules: Record<string, Usage> = {};
 const violations: string[] = [];
 const bindings = new Map([
   ["checked", ["Checkbox", "Switch"]], ["pressed", ["Toggle"]], ["open", ["Collapsible", "Dialog", "AlertDialog"]],
-  ["value", ["Tabs", "Select", "Slider", "RangeSlider", "RadioGroup", "DropdownMenuRadioGroup", "ContextMenuRadioGroup", "MenubarRadioGroup"]],
+  ["value", ["ToggleGroup", "Tabs", "Select", "Slider", "RangeSlider", "RadioGroup", "DropdownMenuRadioGroup", "ContextMenuRadioGroup", "MenubarRadioGroup"]],
 ]);
 
 function checkBinding(node: ts.JsxOpeningElement | ts.JsxSelfClosingElement, component: string, path: string) {

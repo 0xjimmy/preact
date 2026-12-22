@@ -9,6 +9,9 @@ import type { Name } from "../showcase/bench/fixtures";
 import type axe from "axe-core";
 
 const selectors = {
+  slider: ["input", "input"],
+  "radio-group": ['input[value="Billing"]', 'input[value="Account"]'],
+  "toggle-group": ['button[data-case="Billing"]', 'button[data-case="Account"]'],
   checkbox: ["input", "input"], toggle: ["button", "button"], collapsible: ["summary","summary"],
   accordion: ["summary", "summary"], alert: ["button", "button"], switch: ["input", "input"],
   tabs: ['[role=tab]:nth-child(2)', '[role=tab]:first-child'], "alert-dialog": ["button", "dialog button"],
@@ -77,7 +80,11 @@ async function inspect(name: Name) {
     return page.evaluate(() => window.lab.snapshot());
   };
   const click = (index:number) => stage.locator(selectors[name][index]!).first().click();
-  const first = await trace("activate", () => click(0));
+  const first = await trace("activate", async () => {
+    if (name !== "slider") return click(0);
+    await stage.locator("input").focus();
+    await page.keyboard.press("ArrowRight");
+  });
   await capture("selected");
   violations.active = await scan(page);
   await page.evaluate(() => { document.documentElement.classList.add("dark"); document.querySelector("#stage")!.setAttribute("dir","rtl"); });
@@ -89,6 +96,25 @@ async function inspect(name: Name) {
   const key = (value:string) => page.keyboard.press(value);
   const traces = [first];
   switch (name) {
+    case "slider":
+      assert.equal(await stage.locator("input").inputValue(), "26");
+      traces.push(await trace("home", () => key("Home")));
+      assert.equal(await stage.locator("input").inputValue(), "0");
+      break;
+    case "radio-group":
+      assert.equal(await stage.locator(":checked").inputValue(), "Billing");
+      traces.push(await trace("label", () => stage.getByText("Account").click()));
+      assert.equal(await stage.locator(":checked").inputValue(), "Account");
+      assert(await stage.locator("input").last().isDisabled());
+      break;
+    case "toggle-group": {
+      const active = stage.locator("[aria-pressed=true]");
+      assert.equal(await active.textContent(), "Billing");
+      traces.push(await trace("home", async () => { await key("Home"); await key("Space"); }));
+      assert.equal(await active.textContent(), "Account");
+      assert(await stage.locator("button").last().isDisabled());
+      break;
+    }
     case "accordion": {
       assert.equal(first.renders.length,0);
       assert.equal(first.changes.length,1);
@@ -181,6 +207,87 @@ async function inspect(name: Name) {
       assert.equal(await stage.locator("dialog[open]").count(),0);
       break;
   }
+  if (name === "collapsible") {
+    await page.evaluate(() => window.lab.binding("locked"));
+    await settle(page);
+    const outer = stage.locator("summary").first();
+    const inner = stage.locator("summary").last();
+    assert.equal(await outer.getAttribute("aria-disabled"), "true");
+    assert.equal(await outer.evaluate(el => getComputedStyle(el).opacity), "0.5");
+    assert.equal(await inner.evaluate(el => getComputedStyle(el).opacity), "1");
+    const blocked = await trace("disabled trigger", async () => {
+      await stage.getByText("Outer").click({force:true});
+      await outer.press("Enter");
+      await outer.press("Space");
+    });
+    assert.deepEqual(blocked.changes, [], "Disabled activation must not toggle even briefly");
+    assert.equal(await stage.locator("output").textContent(), "");
+    assert.equal(await stage.locator("details[open]").count(), 1);
+    await inner.click();
+    await settle(page);
+    assert.equal(await stage.locator("details[open]").count(), 2);
+    await page.evaluate(() => window.lab.binding("unlocked"));
+    await settle(page);
+    assert.equal(await outer.getAttribute("aria-disabled"), null);
+    await outer.press("Enter");
+    await settle(page);
+    assert.equal(await stage.locator("output").textContent(), "false");
+  }
+  if (["slider","radio-group","toggle-group"].includes(name)) {
+    const slider = name === "slider";
+    const current = () => slider ? stage.locator("input").inputValue() : name === "radio-group"
+      ? stage.locator(":checked").inputValue() : stage.locator("[aria-pressed=true]").textContent();
+    const initial = slider ? "25" : "Account";
+    const requested = slider ? "100" : "Billing";
+    for (const mode of ["native","plain","readonly","writable","readonly"]) {
+      await page.evaluate(mode => window.lab.binding(mode), mode);
+      await settle(page);
+      assert.equal(await current(), initial, name + " replacement " + mode);
+      if (slider) await stage.locator("input").press("End");
+      else await stage.getByText("Billing", {exact:true}).click();
+      await settle(page);
+      assert.equal(await stage.locator("output").textContent(), requested);
+      assert.equal(await current(), mode === "native" || mode === "writable" ? requested : initial, name + " " + mode);
+      if (mode === "native") {
+        if (name === "toggle-group") {
+          await stage.getByRole("button", {name:"Billing"}).click();
+          await settle(page);
+          assert.equal(await stage.locator("[aria-pressed=true]").count(), 0);
+        } else {
+          await stage.locator("form").evaluate(form => (form as HTMLFormElement).reset());
+          assert.equal(await current(), initial, name + " reset");
+        }
+      } else if (mode !== "plain") {
+        await stage.locator("#external").click();
+        await settle(page);
+        assert.equal(await current(), slider ? "45" : "Security");
+        assert.equal(await stage.locator("output").textContent(), requested);
+      }
+    }
+    if (slider) {
+      await page.evaluate(() => window.lab.binding("range"));
+      const lower = stage.locator("input").first(), upper = stage.locator("input").last();
+      await lower.press("End");
+      await settle(page);
+      assert.equal(await lower.inputValue(), "80");
+      assert.equal(await upper.getAttribute("aria-valuemin"), "80");
+      await lower.press("Home");
+      await settle(page);
+      assert.equal(await upper.getAttribute("aria-valuemin"), "0");
+      await upper.press("Home");
+      await settle(page);
+      assert.equal(await lower.getAttribute("aria-valuemax"), "0");
+      assert.equal(await stage.locator("span").evaluate(el => el.style.insetInlineEnd), "100%");
+    } else if (name === "toggle-group") {
+      await page.evaluate(() => window.lab.binding("multiple"));
+      await stage.getByText("Billing").click();
+      await settle(page);
+      assert.equal(await stage.locator("[aria-pressed=true]").count(), 2);
+      await stage.getByText("Account").click();
+      await settle(page);
+      assert.equal(await current(), "Billing");
+    }
+  }
   if (["checkbox","switch","toggle","collapsible","alert-dialog"].includes(name)) {
     const active = stage.locator("input:checked, [aria-pressed=true], details[open], dialog:modal");
     for (const mode of ["plain","readonly","writable"]) {
@@ -229,7 +336,10 @@ async function measure(name: Name) {
     for (let i=0; i<count; i++) {
       const target = document.querySelector<HTMLElement>("#stage " + actions[i%2])!;
       const start = performance.now();
-      target.click();
+      if (target instanceof HTMLInputElement && target.type === "range") {
+        if (i % 2) target.stepDown(); else target.stepUp();
+        target.dispatchEvent(new Event("input", {bubbles:true}));
+      } else target.click();
       await Promise.resolve();
       const sync = performance.now() - start;
       await frame();
@@ -272,10 +382,14 @@ async function measure(name: Name) {
     const frame = () => new Promise<number>(done => requestAnimationFrame(done));
     await frame();
     const phases = [];
-    for (const selector of actions) {
+    for (const [index, selector] of actions.entries()) {
       let last = await frame();
       const start = last;
-      document.querySelector<HTMLElement>("#stage " + selector)!.click();
+      const target = document.querySelector<HTMLElement>("#stage " + selector)!;
+      if (target instanceof HTMLInputElement && target.type === "range") {
+        if (index) target.stepDown(); else target.stepUp();
+        target.dispatchEvent(new Event("input", {bubbles:true}));
+      } else target.click();
       let peakAnimations = 0;
       const gaps = [];
       do {

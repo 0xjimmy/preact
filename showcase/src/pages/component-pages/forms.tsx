@@ -1,5 +1,5 @@
 import { distribution } from "../../site/config";
-import { useSignal } from "@preact/signals";
+import { useComputed, useSignal } from "@preact/signals";
 import type { ComponentChildren, JSX } from "preact";
 import { Badge, Button, ButtonGroup, Checkbox, CodeBlock, Field, FieldContent, FieldDescription, FieldError, FieldGroup, FieldLabel, FieldLegend, FieldSet, Input, InputGroup, InputGroupAddon, InputGroupInput, Label, NativeSelect, NativeSelectOption, NativeSelectOptGroup, RadioGroup, RadioGroupItem, RangeSlider, type SliderRangeValue, Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue, Slider, Switch, Table, TableBody, TableCaption, TableCell, TableHead, TableHeader, TableRow, Textarea } from "@preact-shad/ui";
 import { ApiSection, ComponentPageLayout } from "../component-page-layout";
@@ -63,8 +63,7 @@ function NativeSelectPage() {
 }
 
 function RadioPage() {
-  const plan = useSignal("comfortable");
-  return <FormPage slug="radio-group" title="Radio Group" description="A set of checkable buttons where no more than one can be checked at a time." sections={radioSections} code={`import { RadioGroup, RadioGroupItem } from "${distribution.packageName}";\n\n<RadioGroup name="plan" defaultValue="comfortable">\n  <RadioGroupItem value="default" aria-label="Default" />\n  <RadioGroupItem value="comfortable" aria-label="Comfortable" />\n</RadioGroup>`} preview={<RadioGroup value={plan} name="layout" class="gap-3"><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="default" /> Default</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="comfortable" /> Comfortable</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="compact" /> Compact</label></RadioGroup>} rtlPreview={<RadioGroup dir="rtl" defaultValue="comfortable" name="plan-rtl" class="gap-3"><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="basic" /> أساسي</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="comfortable" /> مريح</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="compact" /> مضغوط</label></RadioGroup>} apis={[{ title: "RadioGroup", description: "The RadioGroup component groups native radio controls and exposes a controlled value.", rows: [["value", "string | ReadonlySignal<string>", "-"], ["defaultValue", "string", "\"\""], ["onValueChange", "(value: string) => void", "-"], ["name", "string", "radio-group"]] }, { title: "RadioGroupItem", description: "The RadioGroupItem component accepts native radio input props.", rows: [["value", "string", "required"], ["disabled", "boolean", "false"]] }]} />;
+  return <FormPage slug="radio-group" title="Radio Group" description="A set of checkable buttons where no more than one can be checked at a time." sections={radioSections} code={`import { RadioGroup, RadioGroupItem } from "${distribution.packageName}";\n\n<RadioGroup name="layout" aria-label="Layout" defaultValue="comfortable">\n  <label><RadioGroupItem value="default" /> Default</label>\n  <label><RadioGroupItem value="comfortable" /> Comfortable</label>\n  <label><RadioGroupItem value="compact" /> Compact</label>\n</RadioGroup>`} preview={<RadioGroup defaultValue="comfortable" aria-label="Layout" name="layout" class="gap-3"><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="default" /> Default</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="comfortable" /> Comfortable</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="compact" /> Compact</label></RadioGroup>} rtlPreview={<RadioGroup dir="rtl" aria-label="التخطيط" defaultValue="comfortable" name="plan-rtl" class="gap-3"><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="basic" /> أساسي</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="comfortable" /> مريح</label><label class="flex items-center gap-2 text-sm"><RadioGroupItem value="compact" /> مضغوط</label></RadioGroup>} apis={[{ title: "RadioGroup", description: "The RadioGroup component groups native radio controls and exposes a controlled value.", rows: [["value", "string | ReadonlySignal<string>", "-"], ["defaultValue", "string", "\"\""], ["onValueChange", "(value: string) => void", "-"], ["name", "string", "radio-group"]] }, { title: "RadioGroupItem", description: "The RadioGroupItem component accepts native radio input props.", rows: [["value", "string", "required"], ["disabled", "boolean", "false"]] }]} />;
 }
 
 function SelectPage() {
@@ -75,7 +74,16 @@ function SelectPage() {
 function SliderPage() {
   const amount = useSignal(50);
   const rtlAmount = useSignal(65);
-  return <FormPage slug="slider" title="Slider" description="An input where the user selects a value from within a given range." sections={sliderSections} code={`import { Slider } from "${distribution.packageName}";\n\n<Slider defaultValue={50} max={100} step={1} aria-label="Volume" />`} preview={<div class="grid w-full max-w-sm gap-3"><Slider value={amount} max={100} aria-label="Volume" /><output class="text-sm text-muted-foreground">{amount.value}%</output></div>} rtlPreview={<div dir="rtl" class="grid w-full max-w-sm gap-3"><Label for="volume-rtl">مستوى الصوت</Label><Slider id="volume-rtl" value={rtlAmount} max={100} aria-label="مستوى الصوت" /><output class="text-sm text-muted-foreground">{rtlAmount.value}%</output></div>} apis={[{ title: "Slider", description: "The Slider component follows native range input attributes and emits a numeric value.", rows: [["value", "number | ReadonlySignal<number>", "-"], ["defaultValue", "number", "0"], ["onValueChange", "(value: number) => void", "-"], ["min", "number", "0"], ["max", "number", "100"], ["step", "number", "1"]] }]} />;
+  return <FormPage slug="slider" title="Slider" description="An input where the user selects a value from within a given range." sections={sliderSections} code={`import { useSignal } from "@preact/signals";
+import { Slider } from "${distribution.packageName}";
+
+function Example() {
+  const amount = useSignal(50);
+  return <div class="grid w-full max-w-sm gap-3">
+    <Slider value={amount} aria-label="Volume" />
+    <output class="text-sm text-muted-foreground">{amount}%</output>
+  </div>;
+}`} preview={<div class="grid w-full max-w-sm gap-3"><Slider value={amount} aria-label="Volume" /><output class="text-sm text-muted-foreground">{amount}%</output></div>} rtlPreview={<div dir="rtl" class="grid w-full max-w-sm gap-3"><Label for="volume-rtl">مستوى الصوت</Label><Slider id="volume-rtl" value={rtlAmount} max={100} aria-label="مستوى الصوت" /><output class="text-sm text-muted-foreground">{rtlAmount}%</output></div>} apis={[{ title: "Slider", description: "The Slider component follows native range input attributes and emits a numeric value.", rows: [["value", "number | ReadonlySignal<number>", "-"], ["defaultValue", "number", "0"], ["onValueChange", "(value: number) => void", "-"], ["min", "number", "0"], ["max", "number", "100"], ["step", "number", "1"]] }]} />;
 }
 
 function SwitchPage() {
@@ -130,10 +138,11 @@ function ExampleForm({ children, submitLabel = "Submit" }: { children: Component
 
 function RangeBoundsExample() {
   const bounds = useSignal<SliderRangeValue>([25, 75]);
+  const summary = useComputed(() => bounds.value.join(" to "));
   return <FieldSet class="w-full max-w-sm">
     <FieldLegend>Price range</FieldLegend>
-    <RangeSlider aria-label="Price limits" min={0} max={100} value={bounds} />
-    <output class="text-sm text-muted-foreground">{bounds.value[0]} to {bounds.value[1]}</output>
+    <RangeSlider aria-label="Price limits" value={bounds} />
+    <output class="text-sm text-muted-foreground">{summary}</output>
   </FieldSet>;
 }
 
@@ -141,7 +150,7 @@ function ControlledSliderExample() {
   const value = useSignal(25);
   return <Field class="max-w-sm"><FieldLabel for="slider-controlled">Brightness</FieldLabel>
     <Slider id="slider-controlled" max={100} value={value} />
-    <output class="text-sm text-muted-foreground">{value.value}%</output>
+    <output class="text-sm text-muted-foreground">{value}%</output>
     <Button type="button" size="sm" variant="outline" class="w-fit" onClick={() => { value.value = 25; }}>Reset</Button>
   </Field>;
 }
@@ -149,7 +158,7 @@ function ControlledSliderExample() {
 const formRtlCode: Readonly<Record<string, string>> = {
   "native-select": formatExampleCode("<NativeSelect dir=\"rtl\" aria-label=\"اختر فاكهة\" defaultValue=\"apple\" class=\"max-w-sm\"><NativeSelectOption value=\"\">اختر فاكهة</NativeSelectOption><NativeSelectOption value=\"apple\">تفاح</NativeSelectOption><NativeSelectOption value=\"banana\">موز</NativeSelectOption><NativeSelectOption value=\"blueberry\">توت أزرق</NativeSelectOption></NativeSelect>"),
   "select": formatExampleCode("<div dir=\"rtl\" class=\"w-full max-w-sm\"><Select defaultValue=\"apple\" name=\"fruit-rtl\"><SelectTrigger><SelectValue placeholder=\"اختر فاكهة\" /></SelectTrigger><SelectContent><SelectGroup><SelectLabel>الفواكه</SelectLabel><SelectItem value=\"apple\">تفاح</SelectItem><SelectItem value=\"banana\">موز</SelectItem><SelectItem value=\"blueberry\">توت أزرق</SelectItem></SelectGroup></SelectContent></Select></div>"),
-  "slider": `import { useSignal } from \"@preact/signals\";\nimport { Label, Slider } from \"${distribution.packageName}\";\n\nfunction Example() {\n  const value = useSignal(65);\n  return (\n    <div dir=\"rtl\">\n      <Label for=\"volume-rtl\">مستوى الصوت</Label>\n      <Slider id=\"volume-rtl\" value={value} max={100} />\n      <output>{value.value}%</output>\n    </div>\n  );\n}`,
+  "slider": `import { useSignal } from \"@preact/signals\";\nimport { Label, Slider } from \"${distribution.packageName}\";\n\nfunction Example() {\n  const value = useSignal(65);\n  return (\n    <div dir=\"rtl\">\n      <Label for=\"volume-rtl\">مستوى الصوت</Label>\n      <Slider id=\"volume-rtl\" value={value} max={100} />\n      <output>{value}%</output>\n    </div>\n  );\n}`,
   "checkbox": formatExampleCode('<Label dir="rtl"><Checkbox defaultChecked /> أوافق على الشروط والأحكام</Label>'),
   "input": formatExampleCode("<div dir=\"rtl\" class=\"w-full max-w-sm\"><Input type=\"text\" placeholder=\"اكتب هنا\" aria-label=\"نص تجريبي\" /></div>"),
   "label": formatExampleCode("<div dir=\"rtl\" class=\"grid w-full max-w-sm gap-2\"><Label for=\"name-rtl\">الاسم</Label><Input id=\"name-rtl\" placeholder=\"الاسم الكامل\" /></div>"),
@@ -501,7 +510,18 @@ const formExamples: Readonly<Record<string, Readonly<Record<string, FormExample>
     },
     "Multiple Thumbs": {
       description: "Set a minimum and maximum on one track. Each thumb supports native range input keys. The values cannot cross.",
-      code: `import { useSignal } from "@preact/signals";\nimport { RangeSlider, type SliderRangeValue } from "@/components/ui/slider";\n\nconst bounds = useSignal<SliderRangeValue>([25, 75]);\n<RangeSlider aria-label="Price limits" value={bounds} />`,
+      code: `import { useComputed, useSignal } from "@preact/signals";
+import { FieldLegend, FieldSet, RangeSlider, type SliderRangeValue } from "${distribution.packageName}";
+
+function RangeBoundsExample() {
+  const bounds = useSignal<SliderRangeValue>([25, 75]);
+  const summary = useComputed(() => bounds.value.join(" to "));
+  return <FieldSet class="w-full max-w-sm">
+    <FieldLegend>Price range</FieldLegend>
+    <RangeSlider aria-label="Price limits" value={bounds} />
+    <output class="text-sm text-muted-foreground">{summary}</output>
+  </FieldSet>;
+}`,
       preview: <RangeBoundsExample />,
     },
     "Vertical": {
@@ -511,7 +531,7 @@ const formExamples: Readonly<Record<string, Readonly<Record<string, FormExample>
     },
     "Controlled": {
       description: "The Signal updates the slider and its displayed value. Reset restores the original value.",
-      code: `import { useSignal } from \"@preact/signals\";\nimport { Button, Field, FieldLabel, Slider } from \"${distribution.packageName}\";\n\nfunction ControlledSliderExample() {\n  const value = useSignal(25);\n  return <Field class=\"max-w-sm\"><FieldLabel for=\"slider-controlled\">Brightness</FieldLabel>\n    <Slider id=\"slider-controlled\" max={100} value={value} />\n    <output class=\"text-sm text-muted-foreground\">{value.value}%</output>\n    <Button type=\"button\" size=\"sm\" variant=\"outline\" class=\"w-fit\" onClick={() => { value.value = 25; }}>Reset</Button>\n  </Field>;\n}`,
+      code: `import { useSignal } from \"@preact/signals\";\nimport { Button, Field, FieldLabel, Slider } from \"${distribution.packageName}\";\n\nfunction ControlledSliderExample() {\n  const value = useSignal(25);\n  return <Field class=\"max-w-sm\"><FieldLabel for=\"slider-controlled\">Brightness</FieldLabel>\n    <Slider id=\"slider-controlled\" max={100} value={value} />\n    <output class=\"text-sm text-muted-foreground\">{value}%</output>\n    <Button type=\"button\" size=\"sm\" variant=\"outline\" class=\"w-fit\" onClick={() => { value.value = 25; }}>Reset</Button>\n  </Field>;\n}`,
       preview: <ControlledSliderExample />,
     },
     "Disabled": {

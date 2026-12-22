@@ -423,6 +423,7 @@ export function ProfileDialog() {
     code: `<ToggleGroup type="multiple" aria-label="Text formatting">
   <ToggleGroupItem value="bold" aria-label="Toggle bold"><Bold /></ToggleGroupItem>
   <ToggleGroupItem value="italic" aria-label="Toggle italic"><Italic /></ToggleGroupItem>
+  <ToggleGroupItem value="strikethrough" aria-label="Toggle strikethrough"><s aria-hidden="true">S</s></ToggleGroupItem>
 </ToggleGroup>`,
     sections: [
       { title: "Composition", body: "Set type to single or multiple. Each item must have a distinct value. Arrow keys move focus between enabled items." },

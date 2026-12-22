@@ -22,7 +22,7 @@ type Row = { start?: number; elapsed?: number; label: string; target: Element | 
 let renders: Row[] = [];
 let changes: Row[] = [];
 let action = "";
-const properties = new Map<HTMLInputElement, boolean>();
+const properties = new Map<HTMLInputElement, boolean | string>();
 function element(node?: Node) {
   return node instanceof Element ? node : node?.parentElement ?? null;
 }
@@ -80,9 +80,10 @@ function snapshot() {
   const records = observer.takeRecords();
   if (records.length) mutations(records);
   for (const input of stage.querySelectorAll("input")) {
-    if (properties.has(input) && properties.get(input) !== input.checked)
-      changes.push({ label: path(input) + " · .checked → " + input.checked, target: input });
-    properties.set(input, input.checked);
+    const property = input.type === "range" ? "value" : "checked";
+    if (properties.has(input) && properties.get(input) !== input[property])
+      changes.push({ label: path(input) + " · ." + property + " → " + input[property], target: input });
+    properties.set(input, input[property]);
   }
   for (const row of renders) if (!row.label.includes(" → ")) row.label += " → " + path(row.target);
   return { action, renders: renders.map(r => r.label), inclusiveMs: renders.map(r => r.elapsed), changes: changes.map(r => r.label) };
@@ -132,7 +133,9 @@ function mount(count = 1) {
   if (instrument) snapshot();
 }
 if (manual) {
-  stage.addEventListener("click", e => begin("Click · " + path(element(e.target as Node))), true);
+  if (name === "slider") {
+    stage.addEventListener("input", e => begin("Input · " + path(element(e.target as Node))), true);
+  } else stage.addEventListener("click", e => begin("Click · " + path(element(e.target as Node))), true);
   stage.addEventListener("keydown", e => { if (e.key === "Escape" || e.key.startsWith("Arrow")) begin(e.key); }, true);
   $("reset").onclick = () => mount();
   $("clear").onclick = () => { begin("Trace cleared"); $("history").textContent = ""; };

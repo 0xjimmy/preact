@@ -575,19 +575,13 @@ const entries = [{ title: "Button", slug: "button", description: "Trigger an act
     category: "Forms",
     description: "A set of checkable buttons where no more than one can be checked at a time.",
     exportName: "RadioGroup",
-    preview: () => {
-      const plan = useSignal("pro");
-      return (
-        <RadioGroup value={plan} name="docs-plan" class="flex flex-wrap gap-4">
-          {[["free", "Free"], ["pro", "Pro"], ["team", "Team"]].map(([value, label]) => (
-            <div key={value} class="flex items-center gap-2">
-              <RadioGroupItem value={value ?? ""} id={`docs-plan-${value}`} />
-              <Label for={`docs-plan-${value}`}>{label}</Label>
-            </div>
-          ))}
-        </RadioGroup>
-      );
-    },
+    preview: () => (
+      <RadioGroup defaultValue="pro" aria-label="Plan" class="flex flex-wrap gap-4">
+        <Label><RadioGroupItem value="free" /> Free</Label>
+        <Label><RadioGroupItem value="pro" /> Pro</Label>
+        <Label><RadioGroupItem value="team" /> Team</Label>
+      </RadioGroup>
+    ),
   },
   {
     slug: "select",
@@ -676,7 +670,7 @@ const entries = [{ title: "Button", slug: "button", description: "Trigger an act
       const volume = useSignal(40);
       return (
         <div class="flex w-full max-w-sm flex-col gap-2">
-          <Label for="docs-volume">Volume: {volume.value}</Label>
+          <Label for="docs-volume">Volume: {volume}</Label>
           <Slider id="docs-volume" value={volume} min={0} max={100} />
         </div>
       );
@@ -778,16 +772,13 @@ const entries = [{ title: "Button", slug: "button", description: "Trigger an act
     category: "Actions",
     description: "A set of two-state buttons that can be toggled on or off.",
     exportName: "ToggleGroup",
-    preview: () => {
-      const formats = useSignal<string[]>(["bold"]);
-      return (
-        <ToggleGroup type="multiple" value={formats.value} onValueChange={(value) => { formats.value = Array.isArray(value) ? value : [value]; }}>
-          <ToggleGroupItem value="bold" aria-label="Bold">B</ToggleGroupItem>
-          <ToggleGroupItem value="italic" aria-label="Italic">I</ToggleGroupItem>
-          <ToggleGroupItem value="underline" aria-label="Underline">U</ToggleGroupItem>
-        </ToggleGroup>
-      );
-    },
+    preview: () => (
+      <ToggleGroup type="multiple" defaultValue={["bold"]} aria-label="Text formatting">
+        <ToggleGroupItem value="bold" aria-label="Bold">B</ToggleGroupItem>
+        <ToggleGroupItem value="italic" aria-label="Italic">I</ToggleGroupItem>
+        <ToggleGroupItem value="underline" aria-label="Underline">U</ToggleGroupItem>
+      </ToggleGroup>
+    ),
   },
   {
     slug: "tooltip",

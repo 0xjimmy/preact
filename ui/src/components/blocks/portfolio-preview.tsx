@@ -87,7 +87,7 @@ export function PayoutThreshold() {
       <FieldGroup class="gap-5">
         <Field><FieldLabel for={`${id}-currency`}>Preferred Currency</FieldLabel><NativeSelect id={`${id}-currency`} defaultValue="usd" class="rounded-full border-transparent! bg-secondary! shadow-none"><NativeSelectOption value="usd">USD — United States Dollar</NativeSelectOption><NativeSelectOption value="eur">EUR — Euro</NativeSelectOption><NativeSelectOption value="gbp">GBP — British Pound</NativeSelectOption><NativeSelectOption value="jpy">JPY — Japanese Yen</NativeSelectOption></NativeSelect></Field>
         <Field><div class="flex flex-wrap items-baseline justify-between gap-2"><FieldLabel for={`${id}-payout`}>Minimum Payout Amount</FieldLabel><output class="text-2xl font-semibold tabular-nums">${amount.value.toFixed(2)}</output></div>
-          <Slider id={`${id}-payout`} min={50} max={10000} step={50} value={amount} onValueChange={(value) => { amount.value = value; saved.value = false; }} />
+          <Slider id={`${id}-payout`} min={50} max={10000} step={50} value={amount} onValueChange={() => { saved.value = false; }} />
           <div class="flex justify-between text-xs text-muted-foreground"><span>$50 (MIN)</span><span>$10,000 (MAX)</span></div>
         </Field>
         <Field><FieldLabel for={`${id}-notes`}>Notes</FieldLabel><Textarea id={`${id}-notes`} value={notes.value} onInput={(event) => { notes.value = event.currentTarget.value; saved.value = false; }} class="min-h-24 resize-none rounded-2xl border-transparent! bg-secondary! shadow-none" placeholder="Add any notes for this payout configuration..." /></Field>

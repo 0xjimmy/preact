@@ -1,5 +1,5 @@
 import { computed, signal } from "@preact/signals";
-import { Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertTitle, AlertDescription,
+import { RangeSlider, Slider, RadioGroup, RadioGroupItem, ToggleGroup, ToggleGroupItem, Accordion, AccordionContent, AccordionItem, AccordionTrigger, Alert, AlertTitle, AlertDescription,
   AlertDialog, AlertDialogTrigger, AlertDialogContent, AlertDialogTitle, AlertDialogDescription, AlertDialogCancel,
   Checkbox, Label, Collapsible, CollapsibleTrigger, CollapsibleContent, Toggle, Switch, Tabs, TabsList, TabsTrigger, TabsContent } from "@preact-shad/ui";
 
@@ -21,6 +21,13 @@ export function controlledTabs(mode: string, initial = "Account") {
 }
 
 export const fixtures = {
+    slider: () => <Slider defaultValue={25} aria-label="Volume" />,
+    "radio-group": () => <RadioGroup defaultValue="Account" aria-label="Settings">
+      {titles.map(title => <Label key={title}><RadioGroupItem data-case={title} value={title} disabled={title === "Security"} />{title}</Label>)}
+    </RadioGroup>,
+    "toggle-group": () => <ToggleGroup defaultValue="Account" aria-label="Settings">
+      {titles.map(title => <ToggleGroupItem key={title} data-case={title} value={title} disabled={title === "Security"}>{title}</ToggleGroupItem>)}
+    </ToggleGroup>,
     accordion: () => <Accordion>{titles.map((title, i) =>
       <AccordionItem data-case={title} key={title} value={title} disabled={i === 2}>
         <AccordionTrigger>{title}</AccordionTrigger>
@@ -49,6 +56,9 @@ export const fixtures = {
 };
 export type Name = keyof typeof fixtures;
 export const hints: Record<Name, string> = {
+  slider: "Press ArrowRight. Only the native range value should change.",
+  "radio-group": "Select Billing. Watch the two checked properties. Security is disabled.",
+  "toggle-group": "Select Billing. Only Account and Billing should change pressed state.",
   accordion: "Open Account, then Billing. The browser should update only the two details elements. Security is disabled.",
   alert: "Update the signal. Only the message text should change. The button belongs to the test fixture.",
   checkbox: "Click the label or press Space. The input should toggle with the native checked property.",
@@ -61,6 +71,46 @@ export const hints: Record<Name, string> = {
 
 // Keep external writes and callback requests observable independently.
 export function controlledFixture(name: Name, mode: string) {
+  if (name === "collapsible" && (mode === "locked" || mode === "unlocked")) {
+    const requests = signal("");
+    return <>
+      <Collapsible disabled={mode === "locked"} defaultOpen onOpenChange={next => { requests.value += String(next); }}>
+        <CollapsibleTrigger><span>Outer</span></CollapsibleTrigger>
+        <CollapsibleContent>
+          <Collapsible><CollapsibleTrigger>Inner</CollapsibleTrigger><CollapsibleContent>Nested</CollapsibleContent></Collapsible>
+        </CollapsibleContent>
+      </Collapsible>
+      <output>{requests}</output>
+    </>;
+  }
+  if (mode === "range") return <RangeSlider defaultValue={[20, 80]} />;
+  if (mode === "multiple") return <ToggleGroup type="multiple" defaultValue={["Account"]}>
+    {titles.map(title => <ToggleGroupItem value={title}>{title}</ToggleGroupItem>)}
+  </ToggleGroup>;
+  if (name === "slider" || name === "radio-group" || name === "toggle-group") {
+    const volume = signal(25);
+    const choice = signal("Account");
+    const selected = mode === "native" ? undefined : mode === "plain" ? "Account"
+      : mode === "readonly" ? computed(() => choice.value) : choice;
+    const level = mode === "native" ? undefined : mode === "plain" ? 25
+      : mode === "readonly" ? computed(() => volume.value) : volume;
+    const requests = signal("");
+    const notify = (next: string | string[] | number) => { requests.value += String(next); };
+    return <form>
+      {name === "slider" && <Slider {...(level === undefined ? {defaultValue: 25} : {value: level})} onValueChange={notify} aria-label="Volume" />}
+      {name === "radio-group" && <RadioGroup {...(selected === undefined ? {defaultValue: "Account"} : {value: selected})} onValueChange={notify}>
+        {titles.map(title => <Label><RadioGroupItem value={title} />{title}</Label>)}
+      </RadioGroup>}
+      {name === "toggle-group" && <ToggleGroup {...(selected === undefined ? {defaultValue: "Account"} : {value: selected})} onValueChange={notify}>
+        {titles.map(title => <ToggleGroupItem value={title}>{title}</ToggleGroupItem>)}
+      </ToggleGroup>}
+      <output>{requests}</output>
+      <button id="external" type="button" onClick={() => {
+        if (name === "slider") volume.value = 45;
+        else choice.value = "Security";
+      }}>Change externally</button>
+    </form>;
+  }
   if (mode === "native") return <form>
     {name === "checkbox" ? <Checkbox defaultChecked aria-label="Terms" /> : <Switch defaultChecked aria-label="Notifications" />}
   </form>;
