@@ -7,25 +7,28 @@ type Params<P extends string> = string extends P ? Record<string, string> : { [K
 export type StaticPaths<P extends string = string> = { params: () => readonly Params<P>[] | Promise<readonly Params<P>[]>; fallback?: "404" | "server" | "generate" };
 
 type Plan = boolean | StaticPaths;
-const plans = new WeakMap<object, Plan>();
-const builds = new WeakSet<Request>();
+// The bundle and build helper load separate module instances. Symbols carry metadata
+// on this handler and this local Request without sharing mutable process state.
+const planKey = Symbol.for("@0xjimmy/preact/plan");
+const buildKey = Symbol.for("@0xjimmy/preact/build");
 
 // The build and Hono share a Request object. Network headers cannot select build behavior.
 export function buildRequest(request: Request) {
-  builds.add(request);
+  Object.defineProperty(request, buildKey, { value: true });
   return request;
 }
 
 export function isBuild(request: Request) {
-  return builds.has(request);
+  return Object.hasOwn(request, buildKey);
 }
 
 export function getPrerender(handler: object): Plan {
-  return plans.get(typeof handler === "function" ? findTargetHandler(handler) : handler) ?? false;
+  const target = typeof handler === "function" ? findTargetHandler(handler) : handler;
+  return (target as { [planKey]?: Plan })[planKey] ?? false;
 }
 
 export function register<T extends object>(handler: T, plan: Plan) {
-  if (plan) plans.set(handler, plan);
+  if (plan) Object.defineProperty(handler, planKey, { value: plan });
   return handler;
 }
 

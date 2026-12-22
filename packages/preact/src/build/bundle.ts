@@ -1,3 +1,4 @@
+import { isBuiltin } from "node:module";
 import { resolve } from "node:path";
 
 export interface BundleOptions {
@@ -18,7 +19,8 @@ export interface Asset {
 
 export type AssetMap<T extends Record<string, string>> = { readonly [Key in keyof T]: string };
 
-function checkInputs(meta: Bun.BuildMetafile, browser: boolean) {
+function checkInputs(meta: Bun.BuildMetafile, target: "browser" | NonNullable<BundleOptions["target"]>) {
+  const browser = target === "browser";
   const runtimes = new Set<string>();
   for (const [path, input] of Object.entries(meta.inputs)) {
     const file = path.replaceAll("\\", "/");
@@ -30,7 +32,8 @@ function checkInputs(meta: Bun.BuildMetafile, browser: boolean) {
       const name = item.original ?? item.path;
       if (/^@0xjimmy\/preact\/(build|cloudflare|cache\/file)$/.test(name) || /^@cloudflare\/(build-output-utils|config)$/.test(name))
         throw new Error("Build input in application bundle: " + name);
-      if (browser && /^(?:node:|bun:|@0xjimmy\/preact\/(?:cache|server)$)/.test(name)) throw new Error("Server import in browser bundle: " + name);
+      if ((browser || target === "fetch") && (isBuiltin(name) || /^(?:node:|bun:)/.test(name))) throw new Error("Platform import in portable bundle: " + name);
+      if (browser && /^@0xjimmy\/preact\/(?:cache|server)$/.test(name)) throw new Error("Server import in browser bundle: " + name);
       if (!browser && name === "@0xjimmy/preact/client") throw new Error("Browser entry in server bundle: " + file);
     }
   }
@@ -44,7 +47,7 @@ export async function browserBundle(options: BundleOptions) {
   const assets: Record<string, string> = Object.create(null);
   const files = new Map<string, Bun.BuildArtifact>();
   const report: Asset[] = [];
-  const inputs: string[] = [];
+  if (options.publicPaths?.some((path) => !/^\/[a-zA-Z0-9_-]+\//.test(path))) throw new Error("Use root-relative public directories");
   if (entries.length) {
     const result = await Bun.build({
       target: "browser",
@@ -59,8 +62,7 @@ export async function browserBundle(options: BundleOptions) {
       entrypoints: [...new Set(entries.map(([, path]) => resolve(path)))],
     });
     const meta = result.metafile!;
-    checkInputs(meta, true);
-    for (const path of Object.keys(meta.inputs)) if (!path.includes("node_modules/")) inputs.push(resolve(path));
+    checkInputs(meta, "browser");
     for (const file of result.outputs) {
       const path = assetPath(file.path);
       files.set(path, file);
@@ -79,7 +81,7 @@ export async function browserBundle(options: BundleOptions) {
     }
     for (const [key, source] of entries) if (!assets[key]) throw new Error("Missing entry " + source);
   }
-  return { assets, files, report, inputs };
+  return { assets, files, report };
 }
 
 export async function serverBundle(options: BundleOptions, assets: Record<string, string>) {
@@ -98,7 +100,7 @@ export default typeof app === "function" ? app(${JSON.stringify(assets)}) : app;
     minify: options.minify ?? true,
     sourcemap: options.sourcemap ? "external" : "none",
   });
-  checkInputs(result.metafile!, false);
+  checkInputs(result.metafile!, target);
   const script = result.outputs.find((file) => file.kind === "entry-point");
   if (!script || result.outputs.some((file) => file !== script && file.kind !== "sourcemap")) throw new Error("The handler must build as one Fetch module");
   return { script, map: script.sourcemap };

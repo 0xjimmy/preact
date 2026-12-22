@@ -97,6 +97,9 @@ test("refuse unsafe output, private files, compatibility imports and server code
   await assert.rejects(build({ ...options, outDir: dir }), /separate/);
   await Bun.write(join(options.outDir, "keep"), "unrelated");
   await assert.rejects(build(options), /unrelated/);
+  await Bun.write(join(options.outDir, "manifest.json"), '{"assets":{}}');
+  await assert.rejects(build(options), /unrelated/);
+  expect(await Bun.file(join(options.outDir, "keep")).text()).toBe("unrelated");
   await rm(options.outDir, { recursive: true });
   await Bun.write(join(options.publicDir, ".env"), "hidden");
   await assert.rejects(build(options), /Private input/);
@@ -104,6 +107,51 @@ test("refuse unsafe output, private files, compatibility imports and server code
   await Bun.write(join(dir, "private.server.ts"), 'export const token="hidden"');
   await Bun.write(options.entries.client, 'import { token } from "./private.server";console.log(token)');
   await assert.rejects(build(options), /Server input/);
+  await Bun.write(options.entries.client, 'import { join } from "node:path"; console.log(join("a", "b"))');
+  await assert.rejects(build(options), /Platform import|resolve/);
   await Bun.write(options.entries.client, 'import {render} from "preact/compat";console.log(render)');
   await assert.rejects(build(options), /native Preact|resolve/);
+});
+
+test("the same process rebuilds a changed dependency for both static pages and live responses", async () => {
+  const options = await fixture();
+  const partial = join(dir, "message.ts");
+  await Bun.write(
+    options.entry,
+    `
+    import { Hono } from "hono";
+    import { page } from "@0xjimmy/preact/server";
+    import { message } from "./message";
+    const group = new Hono().get("/",page({prerender:true},()=>message)).get("/live",page(()=>message));
+    export default new Hono().route("/article",group);
+  `,
+  );
+  for (const text of ["First", "Second version"]) {
+    await Bun.write(partial, "export const message = " + JSON.stringify(text));
+    const { pages } = await build({ ...options, reuse: { key: "same-data", directory: join(dir, "cache") } });
+    expect(pages[0]?.reused).toBeFalse();
+    const host = await preview({ outDir: options.outDir, port: 0 });
+    try {
+      for (const path of ["/article", "/article/live"]) expect(await (await fetch(new URL(path, host.url))).text()).toContain(text);
+    } finally {
+      await host.stop(true);
+    }
+  }
+});
+
+test("a server that imports a host module needs an explicit runtime target", async () => {
+  const options = await fixture();
+  await Bun.write(
+    options.entry,
+    `
+    import { Hono } from "hono";
+    import { basename } from "node:path";
+    export default new Hono().get("/",c=>c.text(basename(c.req.path)));
+  `,
+  );
+  await assert.rejects(build(options), /Platform import|resolve/);
+  for (const target of ["bun", "node"] as const) {
+    const result = await build({ ...options, target });
+    expect(result.runtime).toEqual(["GET /"]);
+  }
 });

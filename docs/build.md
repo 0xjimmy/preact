@@ -21,7 +21,7 @@ Run the following calls in separate scripts. Use `bun --watch dev.ts` so Bun rel
 
 ## Inputs
 
-- `entry` is the default export of a Hono module or a synchronous factory that accepts asset URLs. Keep module initialization free of writes. The build imports the application and calls the selected GET handlers.
+- `entry` is the default export of a Hono module or a synchronous factory that accepts asset URLs. Keep module initialization free of writes. The build imports the new server bundle and calls its selected GET handlers. Each build sees changes in imported files.
 - `entries` maps names to browser scripts and styles. Omit it for a server-only project. `AssetMap<typeof entries>` gives the factory the same public keys. For a script named `client` that imports CSS, the additional key is `client.css`. Add that URL to the page's `styles`.
 - `publicPaths` lists public URL patterns that Bun must leave unchanged in browser imports. The docs use `["/fonts/*"]` for local fonts in CSS.
 - `publicDir` defaults to `public`. Use `false` to skip the copy. Only place public files there. The build follows links, including the project's shared Typeset stylesheet. Never link to private files.
@@ -35,6 +35,8 @@ Run the following calls in separate scripts. Use `bun --watch dev.ts` so Bun rel
 Serve files from `dist/public` before sending unmatched requests to the default export of `dist/server/index.js`.
 The Bun preview handles GET and HEAD for static files. It forwards other methods to Hono.
 A static URL always wins. Give an ISR page a live URL and a cache policy. Do not export a static file at that URL.
+Use an empty output directory for the first build. Later builds replace output only if its manifest has the framework format marker. A failed build leaves the last output in place.
+
 Read `dist/manifest.json` to see the script graph, compressed sizes, page dependencies, runtime routes and server size.
 Use the [Cloudflare instructions](cloudflare.md) for the optional prebuilt package.
 

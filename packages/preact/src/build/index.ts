@@ -15,6 +15,8 @@ export interface BuildOptions extends BundleOptions, Omit<PrerenderOptions, "out
   output?: "hybrid" | "static";
 }
 
+const format = "@0xjimmy/preact/1";
+
 function contains(base: string, path: string) {
   return (resolve(path) + sep).startsWith(resolve(base) + sep);
 }
@@ -27,11 +29,14 @@ async function prepare(options: BuildOptions) {
     contains(out, options.entry) ||
     Object.values(options.entries ?? {}).some((file) => contains(out, file)) ||
     (source && (contains(source, out) || contains(out, source))) ||
-    (options.reuse && contains(out, options.reuse.directory))
+    (options.reuse && (!options.reuse.key.trim() || contains(out, options.reuse.directory) || (source && contains(source, options.reuse.directory))))
   )
     throw new Error("Keep build output separate from source files");
   if (existsSync(out)) {
-    if (!(await lstat(out)).isDirectory() || ((await readdir(out)).length && !existsSync(join(out, "manifest.json"))))
+    const previous = await Bun.file(join(out, "manifest.json"))
+      .json()
+      .catch(() => undefined);
+    if (!(await lstat(out)).isDirectory() || ((await readdir(out)).length && previous?.format !== format))
       throw new Error("Refusing to replace an unrelated output directory: " + out);
   }
   await mkdir(dirname(out), { recursive: true });
@@ -61,12 +66,12 @@ export async function build(options: BuildOptions) {
       await Bun.write(target, file);
     }
     const { script, map } = await serverBundle(options, assets);
-    const hash = new Bun.CryptoHasher("sha256").update(new Uint8Array(await script.arrayBuffer()));
-    if (options.output !== "static") {
-      await Bun.write(join(stage, "server/index.js"), script);
-      if (map) await Bun.write(join(stage, "maps/server/index.js.map"), map);
-    }
-    const app = await application(options.entry, assets);
+    const body = new Uint8Array(await script.arrayBuffer());
+    const entry = join(stage, "server/index.js");
+    await Bun.write(entry, body);
+    if (map && options.output !== "static") await Bun.write(join(stage, "maps/server/index.js.map"), map);
+    // Render with the exact module that will serve live traffic, including transitive edits on a rebuild.
+    const app = await application(entry, assets);
     const runtime = new Set<string>();
     const declared = new Set<string>();
     for (const { method, path, handler } of app.routes) {
@@ -77,13 +82,20 @@ export async function build(options: BuildOptions) {
       } else if (method !== "ALL") runtime.add(method + " " + path);
     }
     for (const path of declared) runtime.delete("GET " + path);
-    const pages = await prerender(app, { ...options, outDir: root, ...(options.reuse ? { reuse: { ...options.reuse, key: hash.update(options.reuse.key).digest("hex") } } : {}) });
+    const { reuse } = options;
+    const pages = await prerender(app, {
+      ...options,
+      outDir: root,
+      ...(reuse ? { reuse: { ...reuse, key: new Bun.CryptoHasher("sha256").update(body).update(reuse.key).digest("hex") } } : {}),
+    });
+    if (options.output === "static") await rm(dirname(entry), { recursive: true });
     const manifest = {
+      format,
       assets,
       files: report,
       pages,
       runtime: [...runtime],
-      server: options.output === "static" ? null : { path: "server/index.js", bytes: script.size, gzip: Bun.gzipSync(new Uint8Array(await script.arrayBuffer())).length },
+      server: options.output === "static" ? null : { path: "server/index.js", bytes: script.size, gzip: Bun.gzipSync(body).length },
     };
     await Bun.write(join(stage, "manifest.json"), JSON.stringify(manifest, null, 2) + "\n");
     const backup = stage + ".old";
