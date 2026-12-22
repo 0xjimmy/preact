@@ -75,6 +75,30 @@ test("Bun uses the same hashed assets at build time and request time", async () 
   }
 });
 
+test("static output selects the same branches in HTML and browser code without changing a later hybrid build", async () => {
+  const options = await fixture();
+  await Bun.write(join(dir, "mode.ts"), 'import { feature } from "bun:bundle"; export const mode = feature("PREACT_STATIC") ? "files-only" : "server-enabled";');
+  await Bun.write(options.entries.client, 'import {mode} from "./mode"; document.title = mode;');
+  await Bun.write(
+    options.entry,
+    `
+    import { Hono } from "hono";
+    import { page } from "@0xjimmy/preact/server";
+    import { mode } from "./mode";
+    export default new Hono().get("/",page({prerender:true},()=>mode));
+  `,
+  );
+  for (const output of ["static", "hybrid"] as const) {
+    const { assets } = await build({ ...options, output });
+    const html = await Bun.file(join(options.outDir, "public/index.html")).text();
+    const code = await Bun.file(join(options.outDir, "public", assets["client"]!)).text();
+    const mode = output === "static" ? "files-only" : "server-enabled";
+    expect(html).toContain(mode);
+    expect(code).toContain(mode);
+    expect(code).not.toContain("bun:bundle");
+  }
+});
+
 test("dev serves the original Hono app and only enhances pages that use modules", async () => {
   const options = await fixture();
   const host = await dev({ ...options, port: 0, watch: [] });

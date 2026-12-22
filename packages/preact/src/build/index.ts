@@ -59,13 +59,15 @@ export async function build(options: BuildOptions) {
         },
       });
     }
-    const { assets, files, report } = await browserBundle(options);
+    // Keep the output mode local to this build, even when a dev server reads the same source.
+    const features = options.output === "static" ? ["PREACT_STATIC"] : [];
+    const { assets, files, report } = await browserBundle(options, features);
     for (const [path, file] of files) {
       const target = file.kind === "sourcemap" ? join(stage, "maps", path) : join(root, path);
       if (existsSync(target)) throw new Error("Asset collision " + path);
       await Bun.write(target, file);
     }
-    const { script, map } = await serverBundle(options, assets);
+    const { script, map } = await serverBundle(options, assets, features);
     const body = new Uint8Array(await script.arrayBuffer());
     const entry = join(stage, "server/index.js");
     await Bun.write(entry, body);

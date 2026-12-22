@@ -42,7 +42,7 @@ function checkInputs(meta: Bun.BuildMetafile, target: "browser" | NonNullable<Bu
 
 const assetPath = (path: string) => "/assets/" + path.replace(/^\.\//, "");
 
-export async function browserBundle(options: BundleOptions) {
+export async function browserBundle(options: BundleOptions, features: string[] = []) {
   const entries = Object.entries(options.entries ?? {});
   const assets: Record<string, string> = Object.create(null);
   const files = new Map<string, Bun.BuildArtifact>();
@@ -51,6 +51,7 @@ export async function browserBundle(options: BundleOptions) {
   if (entries.length) {
     const result = await Bun.build({
       target: "browser",
+      features,
       external: [...(options.publicPaths ?? [])],
       format: "esm",
       splitting: true,
@@ -84,13 +85,14 @@ export async function browserBundle(options: BundleOptions) {
   return { assets, files, report };
 }
 
-export async function serverBundle(options: BundleOptions, assets: Record<string, string>) {
+export async function serverBundle(options: BundleOptions, assets: Record<string, string>, features: string[]) {
   const entry = "./preact-fetch-entry.ts";
   const source = `import app from ${JSON.stringify(resolve(options.entry))};
 export default typeof app === "function" ? app(${JSON.stringify(assets)}) : app;`;
   const target = options.target ?? "fetch";
   const result = await Bun.build({
     entrypoints: [entry],
+    features,
     files: { [entry]: source },
     naming: "index.[ext]",
     metafile: true,

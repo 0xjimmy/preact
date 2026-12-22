@@ -19,6 +19,14 @@ Run the following calls in separate scripts. Use `bun --watch dev.ts` so Bun rel
 | `await build({ ...config, output: "static" })` | Omit the server. List the live routes that need another host.                            |
 | `await preview()`                              | Serve the last build on loopback port 4173. Call `server.stop()` to stop it.             |
 
+To show a fallback on a static host, use Bun's compile-time feature check. The build sets the same value for the HTML renderer and the browser. Development and hybrid builds select the live branch. No runtime import remains.
+
+```ts
+import { feature } from "bun:bundle";
+
+export const staticOnly = feature("PREACT_STATIC") ? true : false;
+```
+
 ## Inputs
 
 - `entry` is the default export of a Hono module or a synchronous factory that accepts asset URLs. Keep module initialization free of writes. The build imports the new server bundle and calls its selected GET handlers. Each build sees changes in imported files.
