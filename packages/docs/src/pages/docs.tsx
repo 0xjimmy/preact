@@ -60,6 +60,10 @@ export function InstallationPage() {
           . Choose CLI to add the component and its dependencies, or Manual to copy the files yourself. Try Button below.
         </p>
         <Installation slug="button" />
+        <p>
+          The UI registry is a local list of names and source paths in <code>packages/ui/registry.json</code>. The installer and the Manual tab use the same files. You can also
+          import a component from <code>@0xjimmy/preact/ui</code> if you installed the combined package.
+        </p>
         <CodeBlock label="src/app.tsx" code={'import { Button } from "./components/ui/button";\n\nexport function App() {\n  return <Button>Save</Button>;\n}'} />
         <p>
           In examples, <code>@/</code> refers to your source directory. Use relative paths if you have no alias. Imports from <code>{distribution.packageName}</code> refer to the

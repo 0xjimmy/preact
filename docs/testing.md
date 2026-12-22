@@ -6,7 +6,14 @@ Run `bun run check` for types, both applications, package staging, lint and test
 Run `bun run test:framework` for the isolated Chromium checks. Set `CHROME_PATH` to the Chromium executable if necessary.
 The [framework runner](../bench/framework.ts) checks native forms with scripts disabled, streaming and deferred HTML,
 activation modes, DOM identity, text changes, resource prefetch, history, typed search and client mounting.
-It saves the counter results and light and dark captures under `bench/results/framework`.
+It also checks hover and touch prefetch, download links, the request log, live signals, source files, route options and panel controls.
+It saves the counter results and light and dark captures under `bench/results/framework`. Check the guides and a component page at 390, 1024, 1280 and 2000 pixels.
+Verify that dragging or hiding the panel keeps the current document, counter and form input. Check the divider and file controls with the keyboard.
+
+The [theme test](../bench/theme.ts) blocks CSS and browser modules during the first load. It checks the root color scheme as the body appears and the computed background before CSS loads.
+It then tests the saved choice, system changes, blocked storage, cross-tab updates, navigation and reload. The production tests also check the order of tags in every docs document.
+
+For static hosting, run `bun run build:static` and then `bun bench/framework.ts`. The runner uses the output manifest to choose the static checks. It verifies disabled live controls, access to source and config, and the working starter counter. Run `bun run build` to restore the hybrid output.
 Run the commands serially. The [release checks](implementation.md) distinguish local cache behavior from edge behavior.
 
 ## Component inspector

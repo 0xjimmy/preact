@@ -27,6 +27,7 @@ export {
   MoveVertical,
   Minus,
   Moon,
+  PanelRight,
   Plus,
   Search,
   Settings,

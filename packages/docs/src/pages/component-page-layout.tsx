@@ -1,3 +1,4 @@
+import { outlineClass } from "../site/article";
 import type { ComponentChildren } from "preact";
 import {
   Button,
@@ -37,7 +38,7 @@ export function ComponentPageLayout({ collection: links, slug, title, descriptio
   const catalog = useContext(CatalogLinks);
   const collection = links ?? catalog;
   return (
-    <DocsArticle className="component-doc" outline={<OnThisPage sections={sections} sectionIdOverrides={sectionIdOverrides} />}>
+    <DocsArticle className="site-article component-doc" outline={<OnThisPage sections={sections} sectionIdOverrides={sectionIdOverrides} />}>
       <div class="relative">
         <PageHeader title={title} description={description} />
         <ComponentPageActions collection={collection} slug={slug} />
@@ -127,12 +128,7 @@ export function ApiSection({ id, title, description, rows }: { id: string; title
 export function OnThisPage({ sections, sectionIdOverrides }: Pick<ComponentPageLayoutProps, "sections" | "sectionIdOverrides">) {
   const api = sections.indexOf("API Reference");
   const items = sections.map((label, index) => ({ id: sectionIdOverrides?.[label] ?? label.toLowerCase().replaceAll(" ", "-"), label, nested: api >= 0 && index > api }));
-  return (
-    <DocsTableOfContents
-      items={items}
-      className="sticky top-20 hidden h-fit max-h-[calc(100dvh-6rem)] overflow-y-auto scrollbar-none min-[900px]:block xl:fixed xl:end-8 xl:top-24 xl:z-20 xl:w-60 xl:px-6"
-    />
-  );
+  return <DocsTableOfContents items={items} className={outlineClass} />;
 }
 
 function pageMarkdown() {

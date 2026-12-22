@@ -1,4 +1,5 @@
 import { join } from "node:path";
+import ts from "typescript";
 import ui from "../ui/package.json";
 import installer from "../../scripts/installer.json";
 
@@ -8,11 +9,63 @@ async function save(name: string, value: unknown) {
   if (!(await Bun.file(path).exists()) || (await Bun.file(path).text()) !== text) await Bun.write(path, text);
 }
 
+type Excerpt = { start: number; end: number; line: number };
+type Settings = Excerpt & { name: string };
+
+// Index the literal Hono calls once. The browser slices the original files and never loads the compiler.
+function handlers(files: Record<string, string>) {
+  const routes: Record<string, Excerpt & { file: string; settings: Settings[] }> = {};
+  for (const file of ["src/app.tsx", "examples/pages.tsx", "examples/streams.tsx", "examples/search-api.ts"]) {
+    const source = ts.createSourceFile(file, files[file]!, ts.ScriptTarget.Latest);
+    const objects = new Map<string, ts.ObjectLiteralExpression>();
+    const excerpt = (start: number, end: number) => ({ start, end, line: source.getLineAndCharacterOfPosition(start).line + 1 });
+
+    // Keep page and stream options next to the build files. Include referenced policies.
+    function settings(route: ts.CallExpression) {
+      const parts = new Map<string, Excerpt>();
+      function find(node: ts.Node) {
+        if (ts.isCallExpression(node) && ts.isIdentifier(node.expression)) {
+          const name = node.expression.text;
+          const options = ["page", "staticRoute"].includes(name) ? node.arguments[0] : ["html", "stream", "progressive"].includes(name) ? node.arguments[2] : undefined;
+          if (options && ts.isObjectLiteralExpression(options)) {
+            parts.set(name + " options", excerpt(options.getStart(source), options.end));
+            for (const property of options.properties) {
+              const ref = ts.isPropertyAssignment(property) ? property.initializer : ts.isSpreadAssignment(property) ? property.expression : undefined;
+              const value = ref && ts.isIdentifier(ref) && objects.get(ref.text);
+              if (value) parts.set(ref.getText(source), excerpt(value.getStart(source), value.end));
+            }
+          }
+        }
+        ts.forEachChild(node, find);
+      }
+      route.arguments.forEach(find);
+      return Array.from(parts, ([name, value]) => ({ name, ...value }));
+    }
+
+    function visit(node: ts.Node) {
+      if (ts.isVariableDeclaration(node) && ts.isIdentifier(node.name) && node.initializer && ts.isObjectLiteralExpression(node.initializer))
+        objects.set(node.name.text, node.initializer);
+      if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression)) {
+        const method = node.expression.name.text;
+        const path = node.arguments[0];
+        if ((method === "get" || method === "post") && path && ts.isStringLiteral(path) && path.text.startsWith("/")) {
+          const key = method.toUpperCase() + " " + path.text;
+          if (routes[key]) throw new Error("Duplicate example " + key);
+          const start = node.expression.name.getStart(source) - 1;
+          routes[key] = { file, ...excerpt(start, node.end), settings: settings(node) };
+        }
+      }
+      ts.forEachChild(node, visit);
+    }
+    visit(source);
+  }
+  return routes;
+}
+
 // Only these public settings and display sources can enter the examples.
 export async function prepare() {
   const setting = (key: string) => Bun.env["SITE_" + key] ?? Bun.env["VITE_" + key];
   await save("distribution", {
-    staticOnly: Bun.argv.includes("--static"),
     repository: (setting("REPOSITORY_URL") ?? ui.repository.replace("github:", "https://github.com/")).replace(/\/+$/, ""),
     ref: setting("REPOSITORY_REF") || "main",
     sources: (setting("SOURCE_URL") || "/r").replace(/\/+$/, ""),
@@ -26,11 +79,13 @@ export async function prepare() {
   await save("blocks", sources);
   await save("typeset", { css: await Bun.file(join(import.meta.dir, "src/pages/typeset/typeset.css")).text() });
   const examples: Record<string, string> = {};
-  for (const name of ["build.ts", "dev.ts", "cloudflare.config.ts", "src/app.tsx", "src/client.ts", "src/counter.tsx"])
+  for (const name of ["build.ts", "dev.ts", "cloudflare.config.ts", "src/app.tsx", "src/client.ts", "src/counter.tsx", "src/style.css"])
     examples[name] = await Bun.file(join(import.meta.dir, "../starter", name)).text();
   for (const name of ["article.tsx", "pages.tsx", "interactive.ts", "editor.tsx", "fragments.ts", "streams.tsx", "search.tsx", "search-api.ts", "search-client.tsx"])
     examples["examples/" + name] = await Bun.file(join(import.meta.dir, "src/examples", name)).text();
+  for (const name of ["build.ts", "cloudflare.config.ts", "src/server.tsx"]) examples["docs/" + name] = await Bun.file(join(import.meta.dir, name)).text();
   await save("examples", examples);
+  await save("handlers", handlers(examples));
   for (const font of ["geist", "geist-mono"]) {
     const directory = join(import.meta.dir, "node_modules/@fontsource-variable", font);
     const output = join(import.meta.dir, "public/fonts", font);

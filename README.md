@@ -65,6 +65,10 @@ Follow [Installation](http://localhost:5173/docs/installation) to copy the theme
 
 Choose Manual on a component page and copy each missing file under `src`. The CLI copies the same files, including type imports, re-exports and CSS dependencies. It preserves existing files and configuration.
 
+The [UI registry](packages/ui/registry.json) is a local list of component names and source paths. The build follows each file's imports to create the installer and the Manual files under `/r`. No registry service is required.
+
+For a theme toggle, put [`ThemeScript`](packages/ui/src/components/theme.tsx) first in the root [document head](docs/api.md#set-the-theme-before-the-first-paint). It applies the saved mode before the stylesheet and the application load.
+
 Until publication, use Manual or run `bun run build:cli` here and then `bun ../preact-ui/dist/cli/add.js add styles accordion` in a sibling app. The published command format is `bunx @0xjimmy/preact-ui add accordion`.
 
 ## Showcase configuration

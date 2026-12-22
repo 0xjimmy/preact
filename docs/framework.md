@@ -188,19 +188,36 @@ Check shared cache behavior on a deployed preview when a deployment is authorize
 
 ## Existing docs and acceptance
 
-Keep the current article layout, sidebar, theme, registry, and inspector.
-Add framework and rendering guides with the actual example source and config.
-Serve examples at independent URLs. A script in the outer guide must not affect a zero-script test.
-Use the same build and render functions in the starter and the docs.
+Use the shared article, sidebar, tabs, file tree, code block and resizable panels from the UI package. Keep prose at a readable width and let examples use the full article.
+The [UI registry](../packages/ui/registry.json) maps local component names to files for the installer and Manual tab. It has no role in request routing.
 
-| Action                   | State owner                  | Expected change                        | Unaffected sibling                        |
-| ------------------------ | ---------------------------- | -------------------------------------- | ----------------------------------------- |
-| Open an accordion        | Browser                      | One native disclosure changes          | Another group                             |
-| Select a tab             | Tabs signal                  | Selection, focus, and panel visibility | Adjacent tab group                        |
-| Increment an island      | Local counter signal         | Count text only                        | Second counter and article                |
-| Load a deferred fragment | Its slot                     | Replace the fallback once              | Article and page title                    |
-| Refresh a product        | Cache entry for that product | Replace a successful response          | A different product                       |
-| Navigate by keyboard     | Anchor and browser           | Correct URL, heading, and focus        | Controls outside a selected update target |
+Put [`ThemeScript`](api.md#set-the-theme-before-the-first-paint) immediately after the character encoding in the docs head. Apply the color scheme and canvas background before styles load.
+Keep the theme optional in the framework. Serve each example at its own URL so a script in the guide cannot change a zero-script test.
+
+Use the starter and the docs application as the source of the examples. Keep the preview mounted while a reader resizes or hides the tools.
+Place the tools on the right when the card is at least 42 rem wide and below the preview on smaller cards. Let readers resize with a pointer or the arrow keys.
+
+| Tab     | Evidence                                                                                                                                                                                                                                                               |
+| ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Network | Show same-origin requests in the preview, including hover prefetch. Show the status when available, elapsed time and transferred bytes. A zero transfer can indicate a local cache. Only **Inspect response** sends a separate GET. Omit cookies and query parameters. |
+| Signals | Show the public initial props, current bound outputs and activation state for the example. Keep private server state and unrelated form values out of the panel.                                                                                                       |
+| Source  | Show the Hono handler and its TSX files. The preparation script finds source ranges in the actual files.                                                                                                                                                               |
+| Config  | Show the route options, referenced policies and build files. Use a file tree when it fits and a select control in narrow panels.                                                                                                                                       |
+
+Open Network for navigation, streams and caching. Open Signals for counters and search. For static HTML, lead with Config or Source.
+When a static host cannot run an example, show its source and configuration. Disable the live controls and omit the iframe for that example.
+
+| Action                   | State owner                    | Expected change                             | Unaffected sibling                        |
+| ------------------------ | ------------------------------ | ------------------------------------------- | ----------------------------------------- |
+| Open an accordion        | Browser                        | One native disclosure changes               | Another group                             |
+| Select a tab             | Tabs signal                    | Selection, focus, and panel visibility      | Adjacent tab group                        |
+| Increment an island      | Local counter signal           | Count text only                             | Second counter and article                |
+| Load a deferred fragment | Its slot                       | Replace the fallback once                   | Article and page title                    |
+| Refresh a product        | Cache entry for that product   | Replace a successful response               | A different product                       |
+| Navigate by keyboard     | Anchor and browser             | Correct URL, heading, and focus             | Controls outside a selected update target |
+| Resize or hide the tools | Panel size and sidebar signals | Change available preview space              | Preview document, counter and form draft  |
+| Select a file            | Local file selection           | Update the code, selection and source link  | Open folders and live preview             |
+| Change the color mode    | Theme signal                   | Root class, color scheme and pressed choice | Header identity and keyboard focus        |
 
 ## Exclusions
 

@@ -35,6 +35,18 @@ built("the docs publish the source that runs and keep live routes outside public
   const starter = await Bun.file("packages/starter/src/client.ts").text();
   const sources = await Bun.file("packages/docs/.generated/examples.json").json();
   expect(sources["src/client.ts"]).toBe(starter);
+  const routes = await Bun.file("packages/docs/.generated/handlers.json").json();
+  const home = routes["GET /"];
+  expect(sources[home.file].slice(home.start, home.end)).toContain('<Count props={{ id: "total", initial: 0 }} when="interaction" />');
+  const cached = routes["GET /cached/:item"];
+  const policy = cached.settings.find((item: { name: string }) => item.name === "policy");
+  expect(sources[cached.file].slice(policy.start, policy.end)).toContain("revalidate: 10, stale: 15");
+  expect(sources["docs/cloudflare.config.ts"]).toBe(await Bun.file("packages/docs/cloudflare.config.ts").text());
+  for (const page of manifest.pages as { path: string }[]) {
+    if (page.path.startsWith("/examples")) continue;
+    const html = await file((page.path === "/" ? "" : page.path.slice(1) + "/") + "index.html").text();
+    expect(html, page.path).toStartWith('<!doctype html><html lang="en"><head><meta charset="utf-8"/><script data-theme-init>');
+  }
   expect(sources["examples/streams.tsx"]).toBe(await Bun.file("packages/docs/src/examples/streams.tsx").text());
   expect(manifest.runtime).toContain("GET /examples/cached/:item");
   for (const path of ["examples/live/index.html", "examples/cached/one/index.html", "examples/stream/index.html", "bench/index.html", "manifest.json", "server/index.js"])

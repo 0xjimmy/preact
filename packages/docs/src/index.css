@@ -48,6 +48,32 @@ body {
   min-height: 100dvh;
 }
 
+/* Keep the article and outline in the same grid as the preview grows. */
+.site-article {
+  max-inline-size: 92rem;
+  padding-inline: clamp(1rem, 3vw, 4rem);
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.site-article > article > p,
+.site-article > article > .relative > header > p,
+.site-article > article > section > p {
+  max-inline-size: 74ch;
+}
+
+@media (min-width: 48rem) {
+  .site-article > article > .relative > header > h1 {
+    max-inline-size: calc(100% - 15rem);
+  }
+}
+
+@media (min-width: 80rem) {
+  .site-article:has(> nav) {
+    grid-template-columns: minmax(0, 1fr) clamp(11rem, 14vw, 15rem);
+    gap: clamp(2rem, 3.5vw, 4rem);
+  }
+}
+
 @layer components {
   .component-doc :where([data-doc-heading] + *),
   .component-doc > article > :where(p, [data-slot="code-block"]) + :where(p, [data-slot="code-block"]) {
@@ -58,4 +84,71 @@ body {
 /* Native details/summary polish used across components. */
 summary::-webkit-details-marker {
   display: none;
+}
+
+/* The split depends on the card width. A sidebar can leave a tablet-sized card on a desktop. */
+[data-endpoint],
+.source-files {
+  container-type: inline-size;
+}
+
+.endpoint-panes {
+  height: 26rem;
+  flex-direction: row;
+}
+
+.endpoint-panes > [data-slot="resizable-handle"] > span {
+  flex-shrink: 0;
+  border-color: var(--border);
+  background: var(--muted);
+  box-shadow: 0 0 0 1px var(--background);
+}
+
+.endpoint-panes:has(> [hidden]) > :first-child {
+  flex: auto !important;
+}
+
+@container (width < 42rem) {
+  .endpoint-toggle {
+    rotate: 90deg;
+    scale: 1;
+  }
+
+  .endpoint-panes {
+    height: clamp(34rem, 82svh, 46rem);
+    flex-direction: column;
+  }
+
+  .endpoint-panes:has(> [hidden]) {
+    height: 24rem;
+  }
+}
+
+/* Offer a tree when both columns fit, including after the reader drags the divider. */
+.source-files > [data-slot="file-tree"] {
+  display: none;
+}
+
+@container (min-width: 31rem) {
+  .source-files > [data-slot="file-tree"] {
+    display: block;
+    flex: 0 0 clamp(9rem, 30cqi, 13rem);
+    max-height: 30rem;
+  }
+
+  .source-files > [data-slot="native-select"] {
+    display: none;
+  }
+
+  .source-files > :last-child {
+    flex: 1 1 0;
+  }
+}
+
+.endpoint-panes [data-slot="code-block-content"] {
+  max-height: 18rem;
+}
+
+.endpoint-panes [data-slot="file-tree"] {
+  max-height: 21rem;
 }

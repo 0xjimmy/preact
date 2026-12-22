@@ -2,7 +2,7 @@ import { CodeBlock } from "@0xjimmy/preact-ui-components";
 import type { ComponentChildren } from "preact";
 import examples from "../../../.generated/examples.json";
 import { ArticlePage } from "../../site/article";
-import { distribution } from "../../site/config";
+import { staticOnly } from "../../site/config";
 import { framework } from "../../site/navigation";
 import { SectionHeading } from "../../site/page";
 import { Example } from "./preview";
@@ -25,6 +25,10 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           <CodeBlock mode="terminal" code={"bun install\nbun run --cwd packages/starter dev"} />
           <p>Open the address that Bun prints. Use the counter. Then submit the form with JavaScript disabled. The form still opens a server-rendered greeting.</p>
           <Example path="" title="Preact and Hono starter" />
+          <p>
+            Press <strong>Add one</strong>. Compare the initial value with the live count in <strong>Signals</strong>. Drag the divider to resize the preview. Use the panel button
+            to hide the tools.
+          </p>
         </>,
       ],
       [
@@ -46,9 +50,9 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "Read the application",
         <>
           <p>
-            The following source is the actual starter. The docs mount the same app under <code>/examples</code>. Its default base is the site root.
+            Open <strong>Source</strong> to see the Hono handler and the counter. Choose <code>src/app.tsx</code> for the full application. The docs mount it under{" "}
+            <code>/examples</code>. The standalone starter uses the site root.
           </p>
-          <Source file="src/app.tsx" />
         </>,
       ],
     ],
@@ -76,8 +80,6 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             topic. With scripts disabled the same form submits to an HTML endpoint.
           </p>
           <Example path="/search" title="Hydrated topic search" live />
-          <Source file="examples/search-api.ts" />
-          <Source file="examples/search.tsx" />
         </>,
       ],
       [
@@ -86,9 +88,8 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         <>
           <p>
             Check the origin and validate a write on the server. The starter sends a 303 response after a valid submission. Invalidate affected keys after a successful data change.
-            Redirects and validation errors retain their HTTP status.
+            Redirects and validation errors retain their HTTP status. In the server time example, open Source and select <code>POST /hello</code>.
           </p>
-          <Source file="src/app.tsx" />
         </>,
       ],
     ],
@@ -101,7 +102,8 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "Static HTML",
         <>
           <p>
-            Use <code>prerender: true</code> for a public document that changes on the next build. Inspect the response to check for script tags. This page has none.
+            Use <code>prerender: true</code> for a public document that changes on the next build. In Network, select Inspect response. Check the HTML for script tags. This page
+            has none.
           </p>
           <Example path="/about" title="Static HTML without scripts" />
         </>,
@@ -123,7 +125,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         <>
           <p>
             The detail arrives before the summary. The browser replaces only the matching placeholder. In the{" "}
-            {distribution.staticOnly ? "failure example" : <a href="/examples/progressive?fail=1">failure example</a>} the detail keeps its original text.
+            {staticOnly ? "failure example" : <a href="/examples/progressive?fail=1">failure example</a>} the detail keeps its original text.
           </p>
           <Example path="/progressive" title="Progressive sections" live />
         </>,
@@ -137,8 +139,6 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             unsigned visitors, so the second slot keeps the sign-in message.
           </p>
           <Example path="/deferred" title="Live fragments in a static article" live />
-          <Source file="examples/streams.tsx" />
-          <Source file="examples/fragments.ts" />
         </>,
       ],
       [
@@ -146,11 +146,10 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "Client rendering",
         <>
           <p>
-            Use <code>render</code> for an empty root. Compare the original HTML below with the <a href="/docs/framework/routing#search">hydrated search</a>. Both examples use the
-            same component.
+            Use <code>render</code> for an empty root. Compare the original HTML in Network with the <a href="/docs/framework/routing#search">hydrated search</a>. Both examples use
+            the same component.
           </p>
           <Example path="/client" title="Browser-only search" live />
-          <Source file="examples/search-client.tsx" />
         </>,
       ],
     ],
@@ -171,8 +170,6 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             Each instance owns its signal and a unique ID. A signal bound directly to an output updates that text. Other counters retain their values. Pass only plain JSON values
             to an island.
           </p>
-          <Source file="src/counter.tsx" />
-          <Source file="examples/editor.tsx" />
         </>,
       ],
       [
@@ -184,19 +181,18 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             settings disable prefetch.
           </p>
           <p>
-            The example also opts into <code>data-navigate</code>. Only the main region changes. Type in the header, follow the link, then go back. Both documents share the same
-            styles and browser entry.
+            Watch Network as you hover over the link. A fetch for the next article appears before you click. The link uses <code>data-navigate</code>. Type in the header, follow
+            the link, then go back. Both documents share the same styles and browser entry.
           </p>
           <Example path="/articles/one" title="Two articles with a persistent header" />
-          <Source file="examples/interactive.ts" />
         </>,
       ],
       [
         "markup",
         "Register the islands",
         <>
-          <p>Render matching HTML on the server. Register browser modules by name. Keep a full application root separate from island roots.</p>
-          <Source file="examples/pages.tsx" />
+          <p>Render matching HTML on the server. Map each island name to a loader. Keep a full application root separate from island roots.</p>
+          <Source file="examples/interactive.ts" />
         </>,
       ],
     ],
@@ -214,7 +210,8 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           </p>
           <Example path="/cached/one" title="On-demand page cache" live />
           <p>
-            Inspect the response twice. A local hit carries an Age header. Open the second page to check that its key is independent. Use the live server to test this behavior.
+            Open Network, select Inspect response, then Run again. A local hit carries an Age header. Open the second page to check that its key is independent. Use the live server
+            to test this behavior.
           </p>
         </>,
       ],
@@ -229,7 +226,6 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           <p>
             The example caches a complete response in memory. Do not place a static file at a URL that must regenerate. A file served first prevents the request from reaching Hono.
           </p>
-          <Source file="examples/pages.tsx" />
         </>,
       ],
       [
@@ -280,7 +276,6 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             The guide loads local fonts and preloads the regular face in the head.
           </p>
           <Example path="/article" title="Responsive image and native disclosure" />
-          <Source file="examples/article.tsx" />
         </>,
       ],
       [
@@ -349,7 +344,7 @@ export function FrameworkPage({ path }: { path: keyof typeof guides }) {
       {...(index + 1 < framework.length && { next: link(framework[index + 1]!) })}
     >
       {sections.map(([id, title, content]) => (
-        <section key={id} class="grid min-w-0 gap-4 text-[0.9375rem] leading-7 [&_a]:underline [&_a]:underline-offset-4">
+        <section key={id} class="grid min-w-0 grid-cols-1 gap-4 text-[0.9375rem] leading-7 [&>p_a]:underline [&>p_a]:underline-offset-4">
           <SectionHeading id={id}>{title}</SectionHeading>
           {content}
         </section>
