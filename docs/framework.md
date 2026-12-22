@@ -3,9 +3,38 @@
 A page is a Hono response. A request for an article can return useful HTML without a script.
 A counter on that article needs its own browser code. The counter must work without a second request for its initial value.
 
-This document defines the target. The [API examples](api.md) show the intended calls.
+This specification defines the supported behavior. The [API examples](api.md) show the public calls.
 The [implementation plan](implementation.md) tracks the checks and the current status.
 The [component rules](design.md) and [test guide](testing.md) apply to each example.
+
+## Renderer and compiler decision
+
+The checked workspace uses Preact 11.3.0, Signals 2.12.0, preact-render-to-string 6.8.4, Hono 5.0.4 and Bun 1.5.0.
+Use Hono for HTTP and Preact for the entire component tree. The two JSX runtimes create different node types.
+A Hono handler can pass the string from Preact to `c.html()` without converting a single component.
+
+| Task                    | Hono JSX                                                                              | Native Preact in this project                                                                                                                            |
+| ----------------------- | ------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Compile TSX             | Set the JSX import source to `hono/jsx` or its DOM runtime                            | Set it to `preact`. Bun imports `preact/jsx-runtime` and removes types                                                                                   |
+| Produce HTML            | Use Hono JSX and its renderer middleware                                              | Render Preact nodes with `renderToString`. Await data in the handler before rendering                                                                    |
+| Attach browser behavior | Hono 5.0.4 declares `hydrateRoot` as equivalent to render                             | `hydrate` attaches to matching server HTML. Use `render` for an empty root                                                                               |
+| Track state             | `hono/jsx/signal` keeps calls made inside a component in call order                   | `useSignal` and `useComputed` own state and derived values for each instance                                                                             |
+| Update text             | A signal can bind to text. A tracked `.value` read can rerender a component           | Bind the signal to a text node or DOM property. Read `.value` in a component when its structure must change                                              |
+| Stream                  | Hono provides a JSX streaming renderer and general Fetch primitives                   | Use a Web Stream for ordered sections or explicit asynchronous slots. Each section uses Preact's renderer                                                |
+| Generate static paths   | [Hono SSG](https://hono.dev/docs/helpers/ssg) supports selected routes and parameters | Call the same Hono handlers through the [Bun build](build.md) to enforce a single public path list, privacy checks, artifact mapping and failure cleanup |
+
+See the [Hono Signals guide](https://hono.dev/docs/guides/jsx-signal), [Hono DOM API](https://hono.dev/docs/guides/jsx-dom),
+[Hono 5 DOM client source](https://github.com/honojs/hono/blob/v5.0.4/src/jsx/dom/client.ts), [Preact Signals guide](https://preactjs.com/guide/v11/signals/)
+and [Preact rendering guide](https://preactjs.com/guide/v11/server-side-rendering/).
+
+Preact's renderer also provides asynchronous and streaming APIs. A handler can use those directly.
+Here the ordered API must work with scripts disabled. The progressive API uses one external module and an explicit fallback for each slot.
+Keep async work in handlers or section functions. A server component is an ordinary Preact component that stays on the server.
+Only modules reachable from a browser entry enter its bundle.
+
+Bun still transforms TSX during development. There is no separate application compilation step for server changes.
+Run TypeScript separately to check types. Production builds split browser entries, hash assets and build one portable Fetch handler.
+Do not add a compiler plugin to optimize a state write that a direct Signals binding can already handle.
 
 ## Owners and target structure
 
