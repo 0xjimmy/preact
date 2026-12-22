@@ -4,14 +4,7 @@ import { join } from "node:path";
 export const { values: flags, positionals: selection } = parseArgs({
   args: Bun.argv.slice(2),
   allowPositionals: true,
-  options: {
-    cdp: { type: "string" },
-    visual: { type: "boolean" },
-    save: { type: "boolean" },
-    compare: { type: "boolean" },
-    axe: { type: "boolean" },
-    page: { type: "boolean" },
-  },
+  options: { cdp: { type: "string" }, visual: { type: "boolean" }, save: { type: "boolean" }, compare: { type: "boolean" }, axe: { type: "boolean" }, page: { type: "boolean" } },
 });
 export const results = "bench/results";
 export const endpoint = flags.cdp ?? process.env["CDP_URL"];
@@ -22,17 +15,8 @@ export async function metrics(view: Bun.WebView) {
 }
 
 export async function unnamedControls(view: Bun.WebView) {
-  const { nodes } = await view.cdp<{
-    nodes: { role?: { value: string }; name?: { value: string }; ignored: boolean }[];
-  }>("Accessibility.getFullAXTree");
-  return nodes
-    .filter(
-      (n) =>
-        !n.ignored &&
-        !n.name?.value &&
-        /^(button|checkbox|radio|switch|textbox|slider|combobox|tab)$/.test(n.role?.value ?? ""),
-    )
-    .map((n) => n.role!.value);
+  const { nodes } = await view.cdp<{ nodes: { role?: { value: string }; name?: { value: string }; ignored: boolean }[] }>("Accessibility.getFullAXTree");
+  return nodes.filter((n) => !n.ignored && !n.name?.value && /^(button|checkbox|radio|switch|textbox|slider|combobox|tab)$/.test(n.role?.value ?? "")).map((n) => n.role!.value);
 }
 
 async function backend(): Promise<Bun.WebView.Backend> {
@@ -49,7 +33,7 @@ async function backend(): Promise<Bun.WebView.Backend> {
   return { type: "chrome", url: webSocketDebuggerUrl };
 }
 
-// Only serve files from the chosen Vite build, on an ephemeral loopback port.
+// Only serve files from the chosen Bun build, on an ephemeral loopback port.
 export function serve(root: string, inspector = false) {
   return Bun.serve({
     hostname: "127.0.0.1",
@@ -59,9 +43,7 @@ export function serve(root: string, inspector = false) {
       const path = inspector && route.startsWith("/view/new-york-v4/") ? "/" : route;
       const file = Bun.file(join(root, path, /\.[\w]+$/.test(path) ? "" : "index.html"));
       if (!(await file.exists())) return new Response(null, { status: 404 });
-      return new Response(file, {
-        headers: { "Content-Security-Policy": "default-src 'self' data: blob: 'unsafe-inline'" },
-      });
+      return new Response(file, { headers: { "Content-Security-Policy": "default-src 'self' data: blob: 'unsafe-inline'" } });
     },
   });
 }
@@ -71,7 +53,7 @@ export async function browser() {
   try {
     await view.navigate("about:blank");
     view.addEventListener("Runtime.exceptionThrown", (event) => {
-      console.error("Browser exception", event);
+      console.error("Browser exception", JSON.stringify("data" in event ? event.data : event));
       process.exitCode = 1;
     });
     await view.cdp("Runtime.enable");
@@ -84,12 +66,7 @@ export async function browser() {
 }
 
 export async function viewport(view: Bun.WebView, width = 1024, theme = "light", motion = "reduce") {
-  await view.cdp("Emulation.setDeviceMetricsOverride", {
-    width,
-    height: width === 390 ? 844 : 720,
-    deviceScaleFactor: 1,
-    mobile: false,
-  });
+  await view.cdp("Emulation.setDeviceMetricsOverride", { width, height: width === 390 ? 844 : 720, deviceScaleFactor: 1, mobile: false });
   await view.cdp("Emulation.setEmulatedMedia", {
     features: [
       { name: "prefers-reduced-motion", value: motion },
@@ -108,11 +85,7 @@ export async function screenshot(view: Bun.WebView, selector: string) {
     const r = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect();
     return {x:Math.floor(r.x+scrollX), y:Math.floor(r.y+scrollY), width:Math.ceil(r.right)-Math.floor(r.left), height:Math.ceil(r.bottom)-Math.floor(r.top), scale:1};
   })()`);
-  const { data } = await view.cdp<{ data: string }>("Page.captureScreenshot", {
-    clip,
-    captureBeyondViewport: true,
-    format: "png",
-  });
+  const { data } = await view.cdp<{ data: string }>("Page.captureScreenshot", { clip, captureBeyondViewport: true, format: "png" });
   return Buffer.from(data, "base64");
 }
 

@@ -30,17 +30,15 @@
   },
   "include": [
     "packages/docs/src",
-    "packages/docs/vite.config.ts",
     "packages/ui/src",
     "scripts/*.ts",
     "packages/docs/bench",
     "bench/*.ts",
-    "packages/docs/build.ts",
     "tests/*.ts",
     "packages/preact/src",
     "packages/starter/src",
     "packages/starter/*.ts",
     "tests/*.tsx",
-    "packages/docs/cloudflare.config.ts"
+    "packages/docs/*.ts"
   ]
 }

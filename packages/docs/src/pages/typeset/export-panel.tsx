@@ -1,16 +1,7 @@
 import type { ReadonlySignal } from "@preact/signals";
-import {
-  Badge,
-  Button,
-  CodeBlock,
-  CodeBlockCopyButton,
-  Tabs,
-  TabsContent,
-  TabsList,
-  TabsTrigger,
-} from "@0xjimmy/preact-ui-components";
+import { Badge, Button, CodeBlock, CodeBlockCopyButton, Tabs, TabsContent, TabsList, TabsTrigger } from "@0xjimmy/preact-ui-components";
 import { typesetClass, typesetFonts, typesetPreset, type TypesetSettings } from "./model";
-import stylesheet from "./typeset.css?raw";
+import { css as stylesheet } from "../../../.generated/typeset.json";
 
 export const typesetImport = '@import "tailwindcss";\n@import "./typeset.css";';
 
@@ -47,13 +38,19 @@ Keep interactive components outside the Typeset styles or add data-not-typeset.`
           <p class="text-sm text-muted-foreground">Copy the stylesheet beside your main CSS file. Import it after Tailwind.</p>
           <div class="flex items-center gap-1">
             <CodeBlockCopyButton value={stylesheet} label="Copy typeset.css" variant="outline" size="sm" class="h-7 text-xs text-foreground" />
-            <Button asChild size="sm" variant="ghost"><a href={downloadStylesheet} download="typeset.css">Download</a></Button>
+            <Button asChild size="sm" variant="ghost">
+              <a href={downloadStylesheet} download="typeset.css">
+                Download
+              </a>
+            </Button>
           </div>
           <CodeBlock code={typesetImport} variant="muted" syntaxHighlighting={false} copyable={false} />
         </section>
         <section class="flex min-w-0 flex-col gap-2">
           <h3 class="text-sm font-semibold">2. Add the fonts</h3>
-          <p class="text-sm text-muted-foreground">Load the font files you use, or put this link in the head of <code>index.html</code>.</p>
+          <p class="text-sm text-muted-foreground">
+            Load the font files you use, or put this link in the head of <code>index.html</code>.
+          </p>
           <CodeBlock code={fonts} variant="muted" codeClassName="pe-12" wrap syntaxHighlighting={false} />
         </section>
         <section class="flex min-w-0 flex-col gap-2">

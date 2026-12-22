@@ -15,3 +15,13 @@ export const navigation = [
   ["Typeset", "/typeset"],
   ["Create", "/create"],
 ] as const;
+
+export const framework = [
+  ["Getting started", "/docs/framework"],
+  ["Routing and data", "/docs/framework/routing"],
+  ["Rendering", "/docs/framework/rendering"],
+  ["Islands and navigation", "/docs/framework/islands"],
+  ["Caching and ISR", "/docs/framework/cache"],
+  ["Build settings", "/docs/framework/build"],
+  ["Deployment", "/docs/framework/deployment"],
+] as const;

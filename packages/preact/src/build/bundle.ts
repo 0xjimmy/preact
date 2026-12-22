@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 export interface BundleOptions {
   entry: string;
   entries?: Readonly<Record<string, string>>;
+  publicPaths?: readonly string[];
   minify?: boolean;
   sourcemap?: boolean;
   target?: "fetch" | "bun" | "node";
@@ -47,6 +48,7 @@ export async function browserBundle(options: BundleOptions) {
   if (entries.length) {
     const result = await Bun.build({
       target: "browser",
+      external: [...(options.publicPaths ?? [])],
       format: "esm",
       splitting: true,
       env: "disable",

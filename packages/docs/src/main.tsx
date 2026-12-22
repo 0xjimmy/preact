@@ -1,13 +1,8 @@
-/// <reference types="vite/client" />
-import { LocationProvider, hydrate } from "preact-iso";
-import { App } from "./app";
-import "./index.css";
+import { hydrate } from "preact";
+import { prefetchLinks } from "@0xjimmy/preact/client";
+import { view } from "./app";
 
 const root = document.getElementById("app");
-if (root === null) throw new Error("Missing #app root element");
-hydrate(
-  <LocationProvider>
-    <App />
-  </LocationProvider>,
-  root,
-);
+if (!root) throw new Error("Missing #app root element");
+hydrate(await view(location.pathname.replace(/\/$/, "") || "/"), root);
+prefetchLinks();

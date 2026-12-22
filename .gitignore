@@ -9,3 +9,5 @@ coverage/
 /bench/results/
 
 .cloudflare/
+/packages/docs/.generated/
+/packages/docs/public/fonts/

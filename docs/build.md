@@ -23,6 +23,7 @@ Run the following calls in separate scripts. Use `bun --watch dev.ts` so Bun rel
 
 - `entry` is the default export of a Hono module or a synchronous factory that accepts asset URLs. Keep module initialization free of writes. The build imports the application and calls the selected GET handlers.
 - `entries` maps names to browser scripts and styles. Omit it for a server-only project. `AssetMap<typeof entries>` gives the factory the same public keys. For a script named `client` that imports CSS, the additional key is `client.css`. Add that URL to the page's `styles`.
+- `publicPaths` lists public URL patterns that Bun must leave unchanged in browser imports. The docs use `["/fonts/*"]` for local fonts in CSS.
 - `publicDir` defaults to `public`. Use `false` to skip the copy. Only place public files there. The build follows links, including the project's shared Typeset stylesheet. Never link to private files.
 - `outDir` defaults to `dist`. Use a dedicated directory. A rebuild replaces it after the last page succeeds. Keep deployment configuration outside it.
 - `target` defaults to `fetch`, a portable ESM bundle. Use `bun` or `node` for a host-specific server bundle. On Node, connect the exported Fetch handler to your HTTP server. Browser entries always target browsers.

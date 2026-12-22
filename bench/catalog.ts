@@ -1,17 +1,12 @@
 import registry from "../packages/ui/registry.json";
 import { browser, evaluate, results, screenshot, selection, serve, viewport } from "./browser";
 
-const dist = "packages/docs/dist";
+const dist = "packages/docs/dist/public";
 const output = results + "/catalog" + (selection.length ? "/selected" : "");
 const panel = 'div.p-6:has(+ [data-slot="code-block"])';
 function preview(name: string) {
-  if (/^(sidebar|login|signup|dashboard)-\d+$/.test(name))
-    return { route: "/view/new-york-v4/" + name, selector: "#app > main" };
-  if (name === "theme")
-    return {
-      route: "/docs/theming",
-      selector: '[data-slot="site-header"] button[aria-label="Toggle light or dark theme"]',
-    };
+  if (/^(sidebar|login|signup|dashboard)-\d+$/.test(name)) return { route: "/view/new-york-v4/" + name, selector: "#app > main" };
+  if (name === "theme") return { route: "/docs/theming", selector: '[data-slot="site-header"] button[aria-label="Toggle light or dark theme"]' };
   if (name === "scroll-fade" || name === "shimmer") return { route: "/docs/utils/" + name, selector: panel };
   if (name.startsWith("ai-")) return { route: "/docs/ai-elements/" + name.slice(3), selector: panel };
   const slug = name === "sonner" ? "toast" : name === "styles" ? "theme-swatches" : name;
@@ -22,9 +17,7 @@ const requested = selection.map((slug) => (names.has(slug) ? slug : "ai-" + slug
 for (const name of requested) {
   if (!names.has(name)) throw Error("Unknown catalog entry " + name);
 }
-const rows = [...names]
-  .filter((name) => !requested.length || requested.includes(name))
-  .map((name) => ({ name, ...preview(name), pictures: [] as string[] }));
+const rows = [...names].filter((name) => !requested.length || requested.includes(name)).map((name) => ({ name, ...preview(name), pictures: [] as string[] }));
 const variants = [390, 1024].flatMap((width) => ["light", "dark"].map((theme) => ({ width, theme })));
 const issues: string[] = [];
 const page = await browser();
@@ -39,8 +32,7 @@ try {
       async (selector) => {
         const panel = document.querySelector(selector);
         if (!panel?.checkVisibility()) return false;
-        if (!panel.closest('[data-slot="site-header"]'))
-          document.querySelector<HTMLElement>('[data-slot="site-header"]')?.style.setProperty("visibility", "hidden");
+        if (!panel.closest('[data-slot="site-header"]')) document.querySelector<HTMLElement>('[data-slot="site-header"]')?.style.setProperty("visibility", "hidden");
         panel.scrollIntoView({ block: "center" });
         for (const img of panel.querySelectorAll("img")) {
           img.loading = "eager";
@@ -76,13 +68,10 @@ try {
             })
           )
             problems.push("preview overflow");
-          for (const img of el.querySelectorAll("img"))
-            if (!img.naturalWidth) problems.push("missing image " + img.src);
-          for (const frame of el.querySelectorAll("iframe"))
-            if (!frame.contentDocument?.body?.childElementCount) problems.push("missing frame content");
+          for (const img of el.querySelectorAll("img")) if (!img.naturalWidth) problems.push("missing image " + img.src);
+          for (const frame of el.querySelectorAll("iframe")) if (!frame.contentDocument?.body?.childElementCount) problems.push("missing frame content");
           for (const layer of el.querySelectorAll("[popover]:not(:popover-open)")) {
-            if (layer.checkVisibility({ opacityProperty: true }))
-              problems.push("visible closed popover " + layer.getAttribute("data-slot"));
+            if (layer.checkVisibility({ opacityProperty: true })) problems.push("visible closed popover " + layer.getAttribute("data-slot"));
           }
           return problems;
         },
@@ -99,8 +88,7 @@ try {
     const cards = [];
     for (const row of rows.slice(i, i + 8)) {
       cards.push("<header>" + Bun.escapeHTML(row.name + " · " + row.route) + "</header>");
-      for (const path of row.pictures)
-        cards.push('<img src="data:image/png;base64,' + (await Bun.file(path).bytes()).toBase64() + '">');
+      for (const path of row.pictures) cards.push('<img src="data:image/png;base64,' + (await Bun.file(path).bytes()).toBase64() + '">');
     }
     await evaluate(
       page,

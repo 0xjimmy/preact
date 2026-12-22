@@ -5,27 +5,29 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 0.0.0.0 --port 5173",
+    "dev": "bun --watch dev.ts",
     "build": "bun build.ts",
-    "preview": "vite preview --host 0.0.0.0 --port 4173"
+    "build:static": "bun build.ts --static",
+    "preview": "bun dev.ts --preview",
+    "build:cf": "bun run build && node --input-type=module -e \"import { packageCloudflare } from '@0xjimmy/preact/cloudflare'; await packageCloudflare()\"",
+    "check": "tsc --noEmit && bun run build",
+    "prepare:site": "bun prepare.ts"
   },
   "dependencies": {
     "@0xjimmy/preact-ui-components": "workspace:*",
     "preact": "11.3.0",
-    "preact-iso": "2.12.2",
     "@preact/signals": "2.12.0",
     "@0xjimmy/preact": "workspace:*",
     "hono": "5.0.4",
     "preact-render-to-string": "6.8.4"
   },
   "devDependencies": {
-    "@preact/preset-vite": "2.10.6",
-    "@tailwindcss/vite": "4.3.5",
     "tailwindcss": "4.3.5",
-    "vite": "7.3.8",
     "@tailwindcss/cli": "4.3.5",
     "cf": "1.3.0",
     "@cloudflare/build-output-utils": "1.0.5",
-    "@cloudflare/config": "1.3.1"
+    "@cloudflare/config": "1.3.1",
+    "@fontsource-variable/geist": "5.3.1",
+    "@fontsource-variable/geist-mono": "5.3.1"
   }
 }

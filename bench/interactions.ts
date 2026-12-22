@@ -7,20 +7,7 @@ import { cpus } from "node:os";
 import { sources as collect } from "../scripts/registry";
 import registry from "../packages/ui/registry.json";
 import type { Name } from "../packages/docs/bench/fixtures";
-import {
-  metrics,
-  unnamedControls,
-  browser,
-  endpoint,
-  evaluate,
-  flags,
-  results,
-  screenshot,
-  selection,
-  serve,
-  settle,
-  viewport,
-} from "./browser";
+import { metrics, unnamedControls, browser, endpoint, evaluate, flags, results, screenshot, selection, serve, settle, viewport } from "./browser";
 
 const compositions: Partial<Record<Name, string[]>> = {
   field: ["field", "input", "textarea", "native-select", "label", "button"],
@@ -53,22 +40,14 @@ const names = registry.map((item) => item.name);
 function repeated(name: string): name is Name {
   return Object.hasOwn(selectors, name);
 }
-assert.deepEqual(
-  [...Object.keys(selectors), ...scenarios.keys()].sort(),
-  [...names].sort(),
-  "Assign exactly one scenario per registry entry",
-);
+assert.deepEqual([...Object.keys(selectors), ...scenarios.keys()].sort(), [...names].sort(), "Assign exactly one scenario per registry entry");
 for (const arg of selection) assert(names.includes(arg), "Unknown fixture " + arg);
 const revision = (await Bun.$`git rev-parse --short HEAD`.text()).trim();
 const axe = flags.axe ? await Bun.file(Bun.resolveSync("axe-core/axe.min.js", import.meta.dir)).text() : null;
 using build = mkdtempDisposableSync(resolve("node_modules/bench-"));
-await Bun.$`bun --bun run --cwd packages/docs vite build --mode bench --outDir ${build.path}`;
+await Bun.$`bun run --cwd packages/docs bench/build.ts ${build.path}`;
 const page = await browser();
-const environment = {
-  chromium: (await page.cdp<{ product: string }>("Browser.getVersion")).product.split("/")[1],
-  cpu: cpus()[0]?.model,
-  platform: process.platform,
-};
+const environment = { chromium: (await page.cdp<{ product: string }>("Browser.getVersion")).product.split("/")[1], cpu: cpus()[0]?.model, platform: process.platform };
 
 const server = serve(build.path, true);
 async function load(name: string, clean = false) {
@@ -107,12 +86,7 @@ async function load(name: string, clean = false) {
 type Finding = { rule: string; impact: string; nodes: string[][]; help: string };
 async function scan() {
   if (!axe) {
-    return (await unnamedControls(page)).map((role) => ({
-      rule: "unnamed-" + role,
-      impact: "serious",
-      nodes: [],
-      help: "Supply an accessible name",
-    }));
+    return (await unnamedControls(page)).map((role) => ({ rule: "unnamed-" + role, impact: "serious", nodes: [], help: "Supply an accessible name" }));
   }
   return page.evaluate<Finding[]>(`axe.run("#stage").then(result => result.violations.map(v => ({
     rule:v.id,impact:v.impact,nodes:v.nodes.map(n => n.target),help:v.helpUrl
@@ -124,16 +98,12 @@ async function inspect(name: string) {
   const read = <T>(selector: string, fn: (el: HTMLElement) => T) =>
     page.evaluate<Awaited<T>>(`(${fn})(document.querySelector("#stage").querySelector(${JSON.stringify(selector)}))`);
   const all = <T>(selector: string, fn: (els: HTMLElement[]) => T) =>
-    page.evaluate<Awaited<T>>(
-      `(${fn})(Array.from(document.querySelector("#stage").querySelectorAll(${JSON.stringify(selector)})))`,
-    );
+    page.evaluate<Awaited<T>>(`(${fn})(Array.from(document.querySelector("#stage").querySelectorAll(${JSON.stringify(selector)})))`);
   const count = (selector: string) => all(selector, (els) => els.length);
   const text = (selector: string) => read(selector, (el) => el.textContent);
   const value = (selector: string) => read(selector, (el) => (el as HTMLInputElement).value);
   const attr = (selector: string, key: string) =>
-    page.evaluate<string | null>(
-      `document.querySelector(${JSON.stringify("#stage " + selector)}).getAttribute(${JSON.stringify(key)})`,
-    );
+    page.evaluate<string | null>(`document.querySelector(${JSON.stringify("#stage " + selector)}).getAttribute(${JSON.stringify(key)})`);
   const visible = (selector: string) => read(selector, (el) => !!el?.checkVisibility({ visibilityProperty: true }));
   const hit = async (selector: string) => {
     await read(selector, (el) => el.scrollIntoView({ block: "nearest" }));
@@ -179,9 +149,7 @@ async function inspect(name: string) {
       );
       assert.equal(boxes.length, 3);
       assert(
-        boxes.every(
-          (box) => box.width > 0 && box.left === boxes[0]!.left && box.width === boxes[0]!.width && box.gap >= 4,
-        ),
+        boxes.every((box) => box.width > 0 && box.left === boxes[0]!.left && box.width === boxes[0]!.width && box.gap >= 4),
         state + " field alignment or label gap " + JSON.stringify(boxes),
       );
     }
@@ -208,11 +176,7 @@ ${axe}
     );
     await evaluate(page, () => document.querySelector<HTMLElement>("#stage")!.lastElementChild!.remove());
   }
-  const violations = {
-    light: await scan(),
-    active: [] as Awaited<ReturnType<typeof scan>>,
-    dark: [] as Awaited<ReturnType<typeof scan>>,
-  };
+  const violations = { light: await scan(), active: [] as Awaited<ReturnType<typeof scan>>, dark: [] as Awaited<ReturnType<typeof scan>> };
   const trace = async (action: string, run: () => Promise<void>) => {
     await evaluate(page, (label) => window.lab.begin(label), action);
     await run();
@@ -269,11 +233,7 @@ ${axe}
         el.dispatchEvent(new Event("input", { bubbles: true }));
       });
       await click(0);
-      assert.deepEqual(await all("[role=option][aria-selected=true]", (els) => els.map((el) => el.textContent)), [
-        "12",
-        "05",
-        "AM",
-      ]);
+      assert.deepEqual(await all("[role=option][aria-selected=true]", (els) => els.map((el) => el.textContent)), ["12", "05", "AM"]);
       break;
     }
     case "carousel": {
@@ -290,10 +250,7 @@ ${axe}
           await new Promise((resolve) => setTimeout(resolve, 65));
         }
         await new Promise((resolve) => setTimeout(resolve, 350));
-        return [
-          viewport.hasAttribute("data-animating"),
-          Math.round(viewport.lastElementChild!.getBoundingClientRect().left - viewport.getBoundingClientRect().left),
-        ];
+        return [viewport.hasAttribute("data-animating"), Math.round(viewport.lastElementChild!.getBoundingClientRect().left - viewport.getBoundingClientRect().left)];
       });
       assert.deepEqual(result, [false, 0], "Rapid clicks should reach slide five in one animation");
       break;
@@ -309,17 +266,8 @@ ${axe}
       await read("textarea", (el) => el.focus());
       await page.type("Review");
       await key("End", "select");
-      assert.deepEqual(
-        await all("input, textarea, select", (els) =>
-          els.map((el) => el.closest("label")?.firstChild?.textContent?.trim()),
-        ),
-        ["Name", "Notes", "Plan"],
-      );
-      assert.deepEqual(await read("form", (form) => Object.fromEntries(new FormData(form as HTMLFormElement))), {
-        name: "Grace",
-        notes: "Review",
-        plan: "pro",
-      });
+      assert.deepEqual(await all("input, textarea, select", (els) => els.map((el) => el.closest("label")?.firstChild?.textContent?.trim())), ["Name", "Notes", "Plan"]);
+      assert.deepEqual(await read("form", (form) => Object.fromEntries(new FormData(form as HTMLFormElement))), { name: "Grace", notes: "Review", plan: "pro" });
       break;
     }
     case "button-group":
@@ -379,10 +327,7 @@ ${axe}
       const transform = () => read(".meter-fill", (el) => (el as HTMLElement).style.transform);
       for (const mode of ["plain", "empty", "signal"]) {
         await bind(mode);
-        assert.equal(
-          await transform(),
-          mode === "plain" ? "translateX(-75%)" : mode === "empty" ? "translateX(-100%)" : "translateX(-50%)",
-        );
+        assert.equal(await transform(), mode === "plain" ? "translateX(-75%)" : mode === "empty" ? "translateX(-100%)" : "translateX(-50%)");
         if (mode === "plain") continue;
         await hit("button");
         assert.equal(await attr(bar, "aria-valuenow"), "30");
@@ -531,8 +476,7 @@ ${axe}
   }
   if (["slider", "radio-group", "toggle-group"].includes(name)) {
     const slider = name === "slider";
-    const current = () =>
-      slider ? value("input") : name === "radio-group" ? value(":checked") : text("[aria-pressed=true]");
+    const current = () => (slider ? value("input") : name === "radio-group" ? value(":checked") : text("[aria-pressed=true]"));
     const initial = slider ? "25" : "Account";
     const requested = slider ? "100" : "Billing";
     for (const mode of ["native", "plain", "readonly", "writable", "readonly"]) {
@@ -697,12 +641,7 @@ async function measure(name: string) {
           last = now;
           peakAnimations = Math.max(peakAnimations, document.getAnimations().length);
         } while (last - start < 500);
-        phases.push({
-          peakAnimations,
-          frames: gaps.length,
-          worstGapMs: Math.max(...gaps),
-          gapsOver25ms: gaps.filter((g) => g > 25).length,
-        });
+        phases.push({ peakAnimations, frames: gaps.length, worstGapMs: Math.max(...gaps), gapsOver25ms: gaps.filter((g) => g > 25).length });
       }
       return phases;
     },
@@ -733,12 +672,7 @@ try {
       const perf = await measure(name);
       const violations = Object.values(inspection.violations).flat();
       const first = inspection.traces[0]!;
-      const counts = {
-        nodes: inspection.nodes,
-        renders: first.renders.length,
-        updates: first.changes.length,
-        violations: violations.length,
-      };
+      const counts = { nodes: inspection.nodes, renders: first.renders.length, updates: first.changes.length, violations: violations.length };
       const sources: Record<string, string> = {};
       for (const entry of (repeated(name) && compositions[name]) || [name]) {
         Object.assign(sources, collect(registry.find((item) => item.name === entry)!.file));
@@ -763,17 +697,9 @@ try {
       if (flags.compare) {
         const old = await Bun.file(baseline).json();
         assert.equal(old.kind ?? "interaction", kind, "Baseline uses a different check type");
-        assert.equal(
-          old.axe ?? true,
-          !!axe,
-          "Use the same accessibility mode as the baseline. Legacy baselines require --axe.",
-        );
+        assert.equal(old.axe ?? true, !!axe, "Use the same accessibility mode as the baseline. Legacy baselines require --axe.");
         for (const [state, hash] of Object.entries(old.images)) {
-          assert.equal(
-            inspection.images[state],
-            hash,
-            "Review " + name + "-" + state + ".png in bench/results and baseline",
-          );
+          assert.equal(inspection.images[state], hash, "Review " + name + "-" + state + ".png in bench/results and baseline");
         }
         assert.deepEqual(environment, old.environment, "Different benchmark environment");
         for (const [key, value] of Object.entries(counts)) {
@@ -799,8 +725,7 @@ try {
             }
           }
         }
-        if ((old.perf.framesPerAction ?? 1) === perf.framesPerAction)
-          console.log("task ms/action (advisory)", old.perf.taskMs, "→", perf.taskMs);
+        if ((old.perf.framesPerAction ?? 1) === perf.framesPerAction) console.log("task ms/action (advisory)", old.perf.taskMs, "→", perf.taskMs);
         else console.log("Timing protocol changed. Capture a matching baseline before comparing task time.");
       }
     } catch (error) {
@@ -815,18 +740,6 @@ try {
   server.stop(true);
   await Bun.write(
     results + "/report.json",
-    JSON.stringify(
-      {
-        revision,
-        attached: !!endpoint,
-        axe: !!axe,
-        complete,
-        passed: complete && !process.exitCode,
-        failures,
-        reports,
-      },
-      null,
-      2,
-    ),
+    JSON.stringify({ revision, attached: !!endpoint, axe: !!axe, complete, passed: complete && !process.exitCode, failures, reports }, null, 2),
   );
 }

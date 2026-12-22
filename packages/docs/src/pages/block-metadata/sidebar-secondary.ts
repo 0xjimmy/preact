@@ -1,6 +1,6 @@
 import type { FileTreeNode } from "@0xjimmy/preact-ui-components";
 import { secondarySidebarIds, type SecondarySidebarVariant } from "@0xjimmy/preact-ui-components";
-import sidebarSource from "../../../../ui/src/components/blocks/sidebar-secondary.tsx?raw";
+import sources from "../../../.generated/blocks.json";
 
 const descriptions = {
   "sidebar-09": "Collapsible nested sidebars.",
@@ -20,7 +20,7 @@ export const secondarySidebarFiles: readonly FileTreeNode[] = [
   { type: "folder", name: "components", path: "components", children: [{ type: "file", name: "sidebar-secondary.tsx", path: sourcePath }] },
 ];
 
-export const secondarySidebarSources = { [sourcePath]: sidebarSource };
+export const secondarySidebarSources = { [sourcePath]: sources["sidebar-secondary.tsx"] };
 
 export const secondarySidebarExamples = secondarySidebarIds.map((id) => ({
   id,

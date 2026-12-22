@@ -1,4 +1,3 @@
-import "../src/index.css";
 import { render } from "preact";
 import { StandaloneBlock } from "../src/pages/blocks";
 

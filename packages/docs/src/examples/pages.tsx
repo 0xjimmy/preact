@@ -1,0 +1,130 @@
+import { Hono } from "hono";
+import { html, island, page, staticRoute, type Activation } from "@0xjimmy/preact/server";
+import { createCache } from "@0xjimmy/preact/cache";
+import Counter from "../../../starter/src/counter";
+import { Article } from "./article";
+import Editor from "./editor";
+import { Search } from "./search";
+import { api, search } from "./search-api";
+
+const Count = island("counter", Counter);
+const Edit = island("editor", Editor);
+const modes: Activation[] = ["interaction", "visible", "load", "idle", "hover", "focus", { media: "(min-width: 30rem)" }];
+
+export function examples(assets: { exampleStyle: string; interactive: string; search: string }, refresh: (request: Request) => Response | Promise<Response>) {
+  const styles = [assets.exampleStyle];
+  const interactive = { styles, script: assets.interactive };
+  const cache = createCache({ version: "example-1" });
+  const policy = { revalidate: 10, stale: 15, staleIfError: 60, tags: ["example"] };
+  const app = new Hono();
+  // Cloudflare uses the HTTP policy at the edge. The standalone preview owns its memory store.
+  const local = cache.response(policy, refresh);
+  app.use("/cached/:item", (c, next) => ("cf" in c.req.raw ? next() : local(c, next)));
+  return app
+    .route("/", api)
+    .get(
+      "/article",
+      page({ title: "Workspace", styles, prerender: true }, () => <Article />),
+    )
+    .get(
+      "/cached/:item",
+      page<"/cached/:item">({ title: "On-demand generation", styles, cache: policy, prerender: { params: () => [], fallback: "generate" } }, (c) => {
+        const item = c.req.param("item");
+        if (!["one", "two"].includes(item)) return c.notFound();
+        const time = new Date().toISOString();
+        return (
+          <main>
+            <h1>Cached page {item}</h1>
+            <p>
+              Generated at <time dateTime={time}>{time}</time>
+            </p>
+            <p>Follow the first link again within ten seconds. The timestamp should stay the same.</p>
+            <a href={"/examples/cached/" + item}>Read again</a>
+            {" · "}
+            <a href={"/examples/cached/" + (item === "one" ? "two" : "one")}>Other page</a>
+          </main>
+        );
+      }),
+    )
+    .get(
+      "/islands",
+      page({ ...interactive, title: "Independent counters", prerender: true }, () => (
+        <main>
+          <h1>Independent counters</h1>
+          <p id="article">Each button changes one number.</p>
+          {modes.map((when, index) => {
+            const label = typeof when === "string" ? when : "media";
+            return (
+              <section key={label}>
+                <h2>{label}</h2>
+                <Count when={when} props={{ id: "count-" + label, initial: index * 10 }} />
+              </section>
+            );
+          })}
+          <h2>Browser only</h2>
+          <Count clientOnly when="load" fallback={<p>Enable JavaScript to use this counter.</p>} props={{ id: "client", initial: 2 }} />
+          <h2>Manual activation</h2>
+          <p>Change the draft, then activate the editor. The field keeps your text.</p>
+          <Edit when="manual" props={{ initial: "First draft" }} />
+          <button id="activate" type="button">
+            Activate editor
+          </button>
+        </main>
+      )),
+    )
+    .get("/articles/:slug", staticRoute({ params: () => [{ slug: "one" }, { slug: "two" }] }), (c) => {
+      const slug = c.req.param("slug");
+      const other = slug === "one" ? "two" : "one";
+      const title = "Article " + slug;
+      return html(
+        c,
+        <>
+          <header>
+            <label>
+              Reading note <input name="note" />
+            </label>
+          </header>
+          <main>
+            <h1>{title}</h1>
+            <p>Type a note. Follow the link and check that your note stays in the header.</p>
+            <Count props={{ id: "article-count", initial: slug === "one" ? 0 : 10 }} />
+            <a href={"/examples/articles/" + other} data-prefetch="intent" data-navigate>
+              Read article {other}
+            </a>
+          </main>
+        </>,
+        { ...interactive, title },
+      );
+    })
+    .get(
+      "/search",
+      page({ title: "Hydrated search", styles, script: assets.search, prerender: true }, () => (
+        <div id="search">
+          <Search />
+        </div>
+      )),
+    )
+    .get(
+      "/client",
+      page({ title: "Client search", styles, script: assets.search, prerender: true }, () => (
+        <>
+          <div id="search" data-client-only />
+          <noscript>
+            <a href="/examples/search">Use the HTML form</a>
+          </noscript>
+        </>
+      )),
+    )
+    .get("/results", (c) => {
+      const q = c.req.query("q")?.slice(0, 60) ?? "";
+      return html(
+        c,
+        <main>
+          <h1>Search results</h1>
+          <p>{search(q).join(", ") || "No matches"}</p>
+          <a href="/examples/search">Search again</a>
+        </main>,
+        { styles, title: "Search results" },
+      );
+    });
+}

@@ -1,6 +1,17 @@
-# Test a component
+# Test the framework and components
 
-Use Bun 1.5 and Chromium. Set `CHROME_PATH` if required. Vite builds the same Preact inspector used in development. The runner uses Bun.WebView with the Chrome backend.
+## Framework
+
+Run `bun run check` for types, both applications, package staging, lint and tests against production output.
+Run `bun run test:framework` for the isolated Chromium checks. Set `CHROME_PATH` to the Chromium executable if necessary.
+The [framework runner](../bench/framework.ts) checks native forms with scripts disabled, streaming and deferred HTML,
+activation modes, DOM identity, text changes, resource prefetch, history, typed search and client mounting.
+It saves the counter results and light and dark captures under `bench/results/framework`.
+Run the commands serially. The [release checks](implementation.md) distinguish local cache behavior from edge behavior.
+
+## Component inspector
+
+Use Bun 1.5 and Chromium. Set `CHROME_PATH` if required. Bun builds the Preact inspector in a temporary directory. The bundle keeps component names for render traces. The runner uses Bun.WebView with the Chrome backend.
 
 ## Source and build checks
 
@@ -28,7 +39,9 @@ bun bench --visual tabs
 bun bench --visual
 ```
 
-Open the [inspector](http://localhost:5173/bench?name=tabs). Choose a fixture, interact, then click a trace row to outline its target. Purple shows renders and green shows DOM changes. Use Remount to reset. Expand Latest benchmark report to see the last run, individual reports and PNGs.
+Open the [inspector](http://localhost:5173/bench?name=tabs). Reload after a fixture edit to get the latest module and stylesheet. Choose a fixture, interact, then click a trace row to outline its target. Purple shows renders and green shows DOM changes. Use Remount to reset. Expand Latest benchmark report to see the last run, individual reports and PNGs.
+
+The development server supplies the inspector and local reports under `/bench`. The interaction runner uses its own isolated copy. The page and catalog checks use `packages/docs/dist/public`, which excludes the inspector and reports.
 
 ## Browser selection
 

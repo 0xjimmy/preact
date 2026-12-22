@@ -23,5 +23,10 @@ bun run workerd serve . --experimental -s http=127.0.0.1:8787
 ```
 
 Request a static file, a live route and a missing path on the local port.
+The starter sets `worker.cache.enabled` to false. The docs enable Workers Cache for the public ISR example.
+Set explicit freshness on public routes and `Cache-Control: private, no-store` on personalized data.
+[Workers Cache](https://developers.cloudflare.com/workers/cache/configuration/) can assign a lifetime to a response with no caching directives.
+The docs use the memory store in Bun and the HTTP policy on Cloudflare requests.
+
 Static files take priority. The Worker handles paths without a matching file and must return 404 for missing pages.
 These checks do not test the deployed CDN or shared cache.

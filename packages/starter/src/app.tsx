@@ -56,10 +56,11 @@ export default function createApp(assets: AssetMap<typeof entries>, base = "") {
         { title: "Server time", styles },
       );
     })
-    .get("/api/greet/:name", (c) => c.json({ greeting: "Hello, " + c.req.param("name") }))
+    .get("/api/greet/:name", (c) => c.json({ greeting: "Hello, " + c.req.param("name") }, 200, { "Cache-Control": "private, no-store" }))
     .post(
       "/hello",
       validator("form", (form, c) => {
+        c.header("Cache-Control", "private, no-store");
         if (c.req.header("Origin") !== new URL(c.req.url).origin) return c.text("Invalid origin", 403);
         const name = form["name"];
         return typeof name === "string" && name.trim() && name.length <= 60 ? { name: name.trim() } : c.text("Enter a name", 400);

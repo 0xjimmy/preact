@@ -73,6 +73,7 @@ export async function build(options: BuildOptions) {
       const plan = getPrerender(handler);
       if (method === "GET" && plan) {
         if (plan === true || !plan.fallback || plan.fallback === "404") declared.add(path);
+        else runtime.add("GET " + path);
       } else if (method !== "ALL") runtime.add(method + " " + path);
     }
     for (const path of declared) runtime.delete("GET " + path);

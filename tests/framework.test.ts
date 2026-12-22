@@ -1,0 +1,71 @@
+import { expect, test } from "bun:test";
+import { hc } from "hono/client";
+import { preview } from "@0xjimmy/preact/build";
+import type { App } from "../packages/starter/src/app";
+
+const built = test.if(!!process.env["CHECK_BUILD"]);
+
+built("a standalone Hono client, CSP-free documents and the native form use the production starter", async () => {
+  const server = await preview({ outDir: "packages/starter/dist", port: 0 });
+  try {
+    const client = hc<App>(server.url.href);
+    const result = await client.api.greet[":name"].$get({ param: { name: "Casey" } });
+    expect(await result.json()).toEqual({ greeting: "Hello, Casey" });
+    const post = (name: string, origin = server.url.origin) =>
+      fetch(new URL("/hello", server.url), { method: "POST", body: new URLSearchParams({ name }), headers: { Origin: origin }, redirect: "manual" });
+    expect((await post("", "https://other.test")).status).toBe(403);
+    expect((await post(" ")).status).toBe(400);
+    const response = await post("<b>Casey</b>");
+    expect(response.status).toBe(303);
+    const live = await fetch(new URL(response.headers.get("location")!, server.url));
+    expect(live.headers.get("cache-control")).toBe("private, no-store");
+    const html = await live.text();
+    expect(html).toContain("Hello, &lt;b");
+    expect(html).not.toContain("<b>Casey");
+    expect(html).not.toContain("<script");
+  } finally {
+    await server.stop(true);
+  }
+});
+
+built("the docs publish the source that runs and keep live routes outside public output", async () => {
+  const root = "packages/docs/dist";
+  const manifest = await Bun.file(root + "/manifest.json").json();
+  const file = (path: string) => Bun.file(root + "/public/" + path);
+  const starter = await Bun.file("packages/starter/src/client.ts").text();
+  const sources = await Bun.file("packages/docs/.generated/examples.json").json();
+  expect(sources["src/client.ts"]).toBe(starter);
+  expect(sources["examples/streams.tsx"]).toBe(await Bun.file("packages/docs/src/examples/streams.tsx").text());
+  expect(manifest.runtime).toContain("GET /examples/cached/:item");
+  for (const path of ["examples/live/index.html", "examples/cached/one/index.html", "examples/stream/index.html", "bench/index.html", "manifest.json", "server/index.js"])
+    expect(await file(path).exists()).toBeFalse();
+  expect(await file("examples/about/index.html").text()).not.toContain("<script");
+  expect(await file("examples/client/index.html").text()).not.toContain("<form");
+  expect(await file("examples/search/index.html").text()).toContain("<form");
+  expect(await file("docs/framework/rendering/index.html").text()).toContain("Ordered streaming");
+  expect(await file("fonts/geist.woff2").exists()).toBeTrue();
+  const server = await preview({ outDir: root, port: 0 });
+  try {
+    const get = (path: string, init?: RequestInit) => fetch(new URL("/examples/" + path, server.url), init);
+    const open = await get("cached/one");
+    const hit = await get("cached/one");
+    expect(await open.text()).toBe(await hit.text());
+    expect(hit.headers.get("Age")).toBeTruthy();
+    expect(hit.headers.get("CDN-Cache-Control")).toContain("stale-while-revalidate=15");
+    for (const headers of [{ cookie: "a=1" }, { authorization: "test" }]) {
+      const bypass = await get("cached/one", { headers });
+      expect(bypass.headers.get("Age")).toBeNull();
+      expect(bypass.headers.get("Cache-Control")).toBe("private, no-store");
+    }
+    expect((await get("cached/unknown")).status).toBe(404);
+    expect((await get("articles/missing")).status).toBe(404);
+    expect((await get("fragment/private")).status).toBe(401);
+    expect((await get("api/search")).status).toBe(400);
+    expect(await (await get("api/search?q=server")).json()).toEqual({ topics: ["Server rendering", "Server fragments"] });
+    const progressive = await (await get("progressive")).text();
+    expect(progressive.indexOf('data-resolved="details"')).toBeGreaterThan(-1);
+    expect(progressive.indexOf('data-resolved="details"')).toBeLessThan(progressive.indexOf('data-resolved="summary"'));
+  } finally {
+    await server.stop(true);
+  }
+});

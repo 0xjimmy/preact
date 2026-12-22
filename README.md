@@ -1,12 +1,15 @@
 # [preact-ui](https://github.com/0xjimmy/preact-ui)
 
-Copy Preact, Signals and Tailwind v4 components into your app. The [UI library](packages/ui/src) uses Lucide Preact icons. The [showcase](packages/docs/src) uses Vite and preact-iso.
+Copy Preact, Signals and Tailwind v4 components into your app. The [UI library](packages/ui/src) uses Lucide Preact icons. The [showcase](packages/docs/src) is a Preact 11 application on Hono. Bun builds its browser modules and serves the same Fetch handler locally.
 
-The workspaces are `@0xjimmy/preact-ui-components` and `@0xjimmy/preact-ui-docs`. The installer uses `@0xjimmy/preact-ui`.
+Use `@0xjimmy/preact` for framework subpaths, UI and styles. The existing `@0xjimmy/preact-ui-components` workspace and `@0xjimmy/preact-ui` installer remain available.
 
 ## Application framework
 
 Read the [native Preact specification](docs/framework.md), [API examples](docs/api.md), and [implementation plan](docs/implementation.md).
+
+Start with the [standalone app](packages/starter) or [open the framework guides](http://localhost:5173/docs/framework) after starting the docs.
+The [build guide](docs/build.md) explains the output. See [packaging](docs/package.md) for the local `create` and `add` commands.
 
 ## Develop
 
@@ -26,6 +29,9 @@ Open [Components](http://localhost:5173/docs/components), [AI Elements](http://l
 | Format a file                                             | `bun fmt path/to/file.tsx`               |
 | Delete builds and generated source lists                  | `bun run clean`                          |
 | Typecheck, rebuild site and CLI, verify routes and copies | `bun run check`                          |
+| Run the standalone starter                                | `bun run --cwd packages/starter dev`     |
+| Run framework browser checks                              | `bun run test:framework`                 |
+| Serve the last docs build                                 | `bun run preview`                        |
 | Check every registry entry and run scripted interactions  | `bun bench`                              |
 | Measure page load and rendering                           | `bun bench --page /docs/components/tabs` |
 | Capture the primary previews                              | `bun bench --visual`                     |
@@ -34,17 +40,20 @@ Read the [design rules](docs/design.md), [test guide](docs/testing.md) and [comp
 
 ## Build outputs
 
-- `bun run build` creates the static site in `packages/docs/dist`. Vite builds the client. Bun runs a temporary SSR bundle to write HTML for each route. Deploy only the static site.
-- `bun run build:cli` creates the installer in `dist/cli`. The installer and manual docs use the same source lists. Use `bun run registry` to refresh `packages/docs/public/r`.
-- `bun bench` builds the inspector separately to keep component names in traces. The SSR and inspector bundles are temporary. Cleanup preserves reports and baselines under `bench/results`.
+- `bun run build` creates the docs app. Serve `packages/docs/dist/public` as static files and send other requests to `packages/docs/dist/server/index.js`. The manifest stays outside public output.
+- `bun run build:static` produces files only and lists the live endpoints that need a server.
+- `bun run build:cf` prepares [Cloudflare Build Output](docs/cloudflare.md) for the docs. Use Node.js 24 for the Cloudflare tools.
+- `bun run build:starter` builds the small reference app in `packages/starter/dist`.
+- `bun run build:cli` creates the standalone installer in `dist/cli` and the combined package in `dist/package`. Run `bun run registry` to refresh the public copies.
+- `bun bench` builds the inspector separately. Cleanup preserves reports and baselines under `bench/results`.
 
 ## Copy components
 
-Install missing dependencies with your package manager. For a Vite project, add `tailwindcss()` from `@tailwindcss/vite` to the plugins.
+Install missing dependencies with your package manager. The docs use the Tailwind CLI to produce a CSS entry.
 
 ```sh
 bun add preact @preact/signals lucide-preact
-bun add -d tailwindcss @tailwindcss/vite
+bun add -d tailwindcss @tailwindcss/cli
 ```
 
 Follow [Installation](http://localhost:5173/docs/installation) to copy the theme. Keep local overrides after these imports.
@@ -60,14 +69,14 @@ Until publication, use Manual or run `bun run build:cli` here and then `bun ../p
 
 ## Showcase configuration
 
-Set optional public values in `packages/docs/.env.local`. Restart Vite or rebuild after editing. See [site config](packages/docs/src/site/config.ts).
+Set optional public values in `packages/docs/.env.local`. Restart the dev server or rebuild after editing. The [docs preparation script](packages/docs/prepare.ts) also accepts the previous `VITE_` prefix for these five settings. Use `SITE_ORIGIN` to generate a sitemap with absolute URLs.
 
 | Setting                | Default                                          |
 | ---------------------- | ------------------------------------------------ |
-| VITE_REPOSITORY_URL    | https://github.com/0xjimmy/preact-ui             |
-| VITE_REPOSITORY_REF    | main                                             |
-| VITE_SOURCE_URL        | /r                                               |
-| VITE_UI_PACKAGE        | Name in packages/ui/package.json                 |
-| VITE_INSTALLER_PACKAGE | Name in [installer.json](scripts/installer.json) |
+| SITE_REPOSITORY_URL    | https://github.com/0xjimmy/preact-ui             |
+| SITE_REPOSITORY_REF    | main                                             |
+| SITE_SOURCE_URL        | /r                                               |
+| SITE_UI_PACKAGE        | Name in packages/ui/package.json                 |
+| SITE_INSTALLER_PACKAGE | Name in [installer.json](scripts/installer.json) |
 
 [MIT](LICENSE)

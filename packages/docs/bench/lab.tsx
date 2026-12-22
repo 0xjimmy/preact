@@ -1,13 +1,9 @@
 import { scenarios } from "./actions";
 import registry from "../../ui/registry.json";
 import { previews } from "./previews";
-import "../src/index.css";
 import { Button, NativeSelect, NativeSelectOption } from "@0xjimmy/preact-ui-components";
 import { Fragment, options, render, type VNode } from "preact";
-import * as examples from "./fixtures";
-import type { Name } from "./fixtures";
-
-let { controlledFixture, controlledTabs, fixtures, hints } = examples;
+import { controlledFixture, controlledTabs, fixtures, hints, type Name } from "./fixtures";
 
 const $ = (id: string) => document.getElementById(id)!;
 const params = new URLSearchParams(location.search);
@@ -57,10 +53,7 @@ function Inspector() {
         <h1 class="text-[1.6rem] font-semibold">Component inspector</h1>
         <a href="/docs/components">Documentation</a>
       </header>
-      <nav
-        aria-label="Inspector"
-        class="my-4 flex flex-wrap items-center gap-2 sm:gap-4 [&_[data-slot=native-select]]:w-full sm:[&_[data-slot=native-select]]:w-48"
-      >
+      <nav aria-label="Inspector" class="my-4 flex flex-wrap items-center gap-2 sm:gap-4 [&_[data-slot=native-select]]:w-full sm:[&_[data-slot=native-select]]:w-48">
         <NativeSelect
           id="fixture"
           aria-label="Component"
@@ -181,8 +174,7 @@ function Inspector() {
             render(
               <>
                 <p>
-                  {report.revision} · {report.complete ? (report.passed ? "Passed" : "Failed") : "Incomplete"} ·{" "}
-                  {report.axe ? "axe" : "Accessible names"} ·{" "}
+                  {report.revision} · {report.complete ? (report.passed ? "Passed" : "Failed") : "Incomplete"} · {report.axe ? "axe" : "Accessible names"} ·{" "}
                   {report.attached ? "Attached browser" : "Isolated browser"}
                 </p>
                 {!!report.failures?.length && <p>Failed checks · {report.failures.join(", ")}</p>}
@@ -192,9 +184,8 @@ function Inspector() {
                       {title(name)}
                     </a>
                     <p>
-                      {kind === "presentation" ? "Presentation" : kind === "mount" ? "Mount" : "Interaction"} ·{" "}
-                      {traces[0]?.action} · {counts.renders} renders · {counts.updates} DOM updates ·{" "}
-                      {counts.violations} findings · {perf.taskMs.toFixed(2)} ms/
+                      {kind === "presentation" ? "Presentation" : kind === "mount" ? "Mount" : "Interaction"} · {traces[0]?.action} · {counts.renders} renders · {counts.updates}{" "}
+                      DOM updates · {counts.violations} findings · {perf.taskMs.toFixed(2)} ms/
                       {kind === "mount" ? "mount" : scenarios.has(name) ? "scenario" : "action"}
                     </p>
                     <div class="flex flex-wrap gap-3 text-xs">
@@ -258,9 +249,7 @@ function mutations(records: MutationRecord[]) {
   for (const r of records) {
     const target = element(r.target);
     const detail = r.attributeName
-      ? r.attributeName +
-        " → " +
-        (target?.hasAttribute(r.attributeName) ? target.getAttribute(r.attributeName) || "present" : "removed")
+      ? r.attributeName + " → " + (target?.hasAttribute(r.attributeName) ? target.getAttribute(r.attributeName) || "present" : "removed")
       : r.type === "characterData"
         ? "text → " + r.target.textContent
         : "children +" + r.addedNodes.length + " −" + r.removedNodes.length;
@@ -279,11 +268,7 @@ if (instrument) {
     before?.(node);
     if (typeof node.type !== "function" || node.type === Fragment) return;
     if ("Provider" in node.type && node.type.Provider === node.type) return;
-    const row = {
-      start: performance.now(),
-      label: node.type.displayName || node.type.name || "anonymous",
-      target: null,
-    };
+    const row = { start: performance.now(), label: node.type.displayName || node.type.name || "anonymous", target: null };
     pending.set(node, row);
     renders.push(row);
   };
@@ -315,12 +300,7 @@ function snapshot() {
     properties.set(field, value);
   }
   for (const row of renders) if (!row.label.includes(" → ")) row.label += " → " + path(row.target);
-  return {
-    action,
-    renders: renders.map((r) => r.label),
-    inclusiveMs: renders.map((r) => r.elapsed),
-    changes: changes.map((r) => r.label),
-  };
+  return { action, renders: renders.map((r) => r.label), inclusiveMs: renders.map((r) => r.elapsed), changes: changes.map((r) => r.label) };
 }
 function highlight(target: Element | null, color: string) {
   if (!target?.isConnected || target === stage) return;
@@ -354,9 +334,7 @@ function refresh() {
 function begin(label: string) {
   if (manual && action) {
     const previous = snapshot();
-    $("history").textContent = [previous.action, ...previous.renders, ...previous.changes, "", $("history").textContent]
-      .join("\n")
-      .slice(0, 8000);
+    $("history").textContent = [previous.action, ...previous.renders, ...previous.changes, "", $("history").textContent].join("\n").slice(0, 8000);
   }
   observer.takeRecords();
   renders = [];
@@ -379,12 +357,6 @@ function mount(count = 1) {
 }
 if (manual) {
   window.addEventListener("popstate", switchFixture);
-  if (import.meta.hot)
-    import.meta.hot.accept("./fixtures", (next) => {
-      if (!next) return;
-      ({ controlledFixture, controlledTabs, fixtures, hints } = next);
-      switchFixture();
-    });
   stage.addEventListener("beforeinput", (event) => begin("Edit · " + path(element(event.target as Node))), true);
   stage.addEventListener(
     "input",

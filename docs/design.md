@@ -11,26 +11,28 @@
 ## Ownership
 
 - Put reusable controls in `packages/ui/src/components/ui`, AI elements in `packages/ui/src/components/ai` and reusable layouts in `packages/ui/src/components/blocks`. Keep demo data in `packages/docs`.
-- Use Preact, Signals, Tailwind v4 and Lucide Preact. Use preact-iso for routing and Vite for the showcase. Keep provider SDKs and external primitive libraries out of copied components.
+- Use Preact, Signals, Tailwind v4 and Lucide Preact. Use Hono routes and native Preact rendering for the showcase. Build browser modules with Bun. Keep provider SDKs and external primitive libraries out of copied components.
 - Compose existing controls in the showcase. Add a reusable variant in UI when the same need recurs. Apply these rules to blocks and AI components too.
 - Use typed native props. Keep a subcomponent when it owns distinct interaction, semantic markup, public composition or a smaller reactive consumer. Remove pass-through wrappers and single-use prop adapters.
 
 ## State
 
-| Need | Use | Verify |
-| --- | --- | --- |
-| Browser-owned behavior | Native input, button, details, dialog, form or popover | Keyboard, reset and submission |
-| Local reactive state | `useSignal(initial)` | Two instances stay independent |
-| Shared application state | Export a module signal for intentional sharing, such as theme | Isolate per-user state during SSR |
-| Derived state from stable signals | `useComputed` and direct DOM bindings | Only the dependent DOM changes |
-| Plain or replaceable props | Render an expression. For a persistent binding, cache `computed` with `useMemo` keyed by every plain value and signal identity | Replace the prop, then update the replacement signal |
-| Related writes | `batch` in the owning event | Observers see one consistent result |
-| DOM access or nonreactive storage | A ref | Cleanup on unmount |
+| Need                              | Use                                                                                                                            | Verify                                               |
+| --------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------- |
+| Browser-owned behavior            | Native input, button, details, dialog, form or popover                                                                         | Keyboard, reset and submission                       |
+| Local reactive state              | `useSignal(initial)`                                                                                                           | Two instances stay independent                       |
+| Shared application state          | Export a module signal for intentional sharing, such as theme                                                                  | Isolate per-user state during SSR                    |
+| Derived state from stable signals | `useComputed` and direct DOM bindings                                                                                          | Only the dependent DOM changes                       |
+| Plain or replaceable props        | Render an expression. For a persistent binding, cache `computed` with `useMemo` keyed by every plain value and signal identity | Replace the prop, then update the replacement signal |
+| Related writes                    | `batch` in the owning event                                                                                                    | Observers see one consistent result                  |
+| DOM access or nonreactive storage | A ref                                                                                                                          | Cleanup on unmount                                   |
 
 Prefer native state when no other consumer needs the value.
 
 ```tsx
-<Label><Checkbox name="terms" defaultChecked /> Accept terms</Label>
+<Label>
+  <Checkbox name="terms" defaultChecked /> Accept terms
+</Label>
 ```
 
 When something else needs the value, pass the writable signal directly.
@@ -38,10 +40,14 @@ When something else needs the value, pass the writable signal directly.
 ```tsx
 const accepted = useSignal(false);
 const blocked = useComputed(() => !accepted.value);
-return <>
-  <Label><Checkbox checked={accepted} /> Accept terms</Label>
-  <Button disabled={blocked}>Continue</Button>
-</>;
+return (
+  <>
+    <Label>
+      <Checkbox checked={accepted} /> Accept terms
+    </Label>
+    <Button disabled={blocked}>Continue</Button>
+  </>
+);
 ```
 
 - Bind supported attributes and text directly. Read `.value` in the smallest component that needs to change structure. Avoid constructing computed signals on each render.

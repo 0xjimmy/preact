@@ -1,26 +1,12 @@
 import assert from "node:assert/strict";
-import {
-  browser,
-  endpoint,
-  evaluate,
-  flags,
-  metrics,
-  results,
-  selection,
-  serve,
-  unnamedControls,
-  viewport,
-} from "./browser";
+import { browser, endpoint, evaluate, flags, metrics, results, selection, serve, unnamedControls, viewport } from "./browser";
 
 const route = selection[0] ?? "/docs/components/accordion";
 assert(selection.length <= 1 && /^\/(?:[a-z0-9-]+\/)*[a-z0-9-]*$/.test(route), "Expected one local showcase path");
-assert(
-  await Bun.file("packages/docs/dist" + route.replace(/\/$/, "") + "/index.html").exists(),
-  "Unknown showcase route " + route,
-);
+assert(await Bun.file("packages/docs/dist/public" + route.replace(/\/$/, "") + "/index.html").exists(), "Unknown showcase route " + route);
 
 const view = await browser();
-const server = serve("packages/docs/dist");
+const server = serve("packages/docs/dist/public");
 try {
   await viewport(view, 1024, "light", "no-preference");
   await view.cdp("Network.enable");
@@ -73,9 +59,7 @@ try {
   const after = await metrics(view);
   const ms = (key: string) => (after[key]! - before[key]!) * 1000;
   const { usedSize } = await view.cdp<{ usedSize: number }>("Runtime.getHeapUsage");
-  const { nodes, jsEventListeners } = await view.cdp<{ nodes: number; jsEventListeners: number }>(
-    "Memory.getDOMCounters",
-  );
+  const { nodes, jsEventListeners } = await view.cdp<{ nodes: number; jsEventListeners: number }>("Memory.getDOMCounters");
   const values = {
     ...timing,
     taskMs: ms("TaskDuration"),
@@ -87,29 +71,11 @@ try {
     jsEventListeners,
   };
   const { product } = await view.cdp<{ product: string }>("Browser.getVersion");
-  const report = {
-    route,
-    product,
-    attached: !!endpoint,
-    revision: (await Bun.$`git rev-parse --short HEAD`.text()).trim(),
-    values,
-    unnamedControls: await unnamedControls(view),
-  };
+  const report = { route, product, attached: !!endpoint, revision: (await Bun.$`git rev-parse --short HEAD`.text()).trim(), values, unnamedControls: await unnamedControls(view) };
   const baseline = Bun.file(results + "/baseline/page" + route.replace(/\/$/, "") + "/metrics.json");
   const previous = flags.compare ? await baseline.json() : null;
-  if (previous)
-    assert(
-      previous.product === product && previous.attached === report.attached,
-      "Different browser or connection mode",
-    );
-  const delta =
-    previous &&
-    Object.fromEntries(
-      Object.entries(values).map(([key, n]) => [
-        key,
-        n == null || previous.values[key] == null ? null : n - previous.values[key],
-      ]),
-    );
+  if (previous) assert(previous.product === product && previous.attached === report.attached, "Different browser or connection mode");
+  const delta = previous && Object.fromEntries(Object.entries(values).map(([key, n]) => [key, n == null || previous.values[key] == null ? null : n - previous.values[key]]));
   await Bun.write(results + "/page.json", JSON.stringify({ ...report, delta }, null, 2) + "\n");
   console.log(route, values, report.unnamedControls, delta ?? "");
   if (report.unnamedControls.length) process.exitCode = 1;
