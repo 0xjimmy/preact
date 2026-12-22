@@ -1,7 +1,7 @@
 # Implement the native Preact application
 
 Follow the [specification](framework.md), [API examples](api.md), and [component rules](design.md).
-Keep the current layout. Update this record when the implementation or the checks change.
+Use the existing controls for the wider article and example panels. Update this record when the implementation or the checks change.
 
 ## Delivery record
 
@@ -9,7 +9,11 @@ Keep the current layout. Update this record when the implementation or the check
 - `f79fa94` sets Bun formatting to 180 columns. `b3b025e` switches the workspace to Preact 11.
 - `2a91d5c` adds document rendering, streams, islands, caching, static generation and Cloudflare output.
 - `b147e21` adds the build, local server, starter, distribution and commands.
-- The remaining checks concern the framework and its examples. A full review of the existing UI catalog is outside this change.
+- `17d114a` serves the showcase through Hono and adds the framework guides. `5f57a65` fixes rebuilds and protects unrelated output.
+- `6109a3a` adds early theme selection. `86f849d` keeps the static build independent of a running development server.
+- `4226f63` widens the article and adds the preview panels and shared file viewer.
+- `b19c921` keeps forms and tools inside the narrowest panels and adds separate script transfer measurements.
+- Local verification covers the framework, the application shell and representative controls. A full review of the existing UI catalog is outside this change.
 
 The standalone test installed a local archive in a clean directory and used the generated application.
 The Bun build, TypeScript check and Cloudflare dry run succeeded. Both local workerd and the Bun container returned 200 for the home page, the script-free page, the live page and JSON. A missing URL returned 404.
@@ -45,7 +49,7 @@ They are observations for comparison. The test runner's accepted baselines stay 
 - [x] Exercise groups, middleware, dynamic parameters, redirects, form validation, JSON, files, 404, and errors.
 - [x] Run concurrent requests with different URLs, users, and delays. Check that no data or state crosses requests.
 - [x] Implement ordered streams and progressive slots. Test first-byte delivery, failed sections, abort, and timeout.
-- [ ] Test an independently protected fragment in a static shell and ordered output with scripts disabled.
+- [x] Test an independently protected fragment in a static shell and ordered output with scripts disabled.
 
 ## 3. Build browser entries, a starter, and Cloudflare output
 
@@ -62,12 +66,12 @@ They are observations for comparison. The test runner's accepted baselines stay 
 
 ## 4. Implement hydration and navigation
 
-- [x] Add typed island definitions, JSON checks, stable instance identity, a closed module registry, and deterministic server markup.
-- [ ] Test immediate, idle, visible, media, manual, hover, focus, and interaction triggers. Test duplicate activation and cancelled navigation.
-- [ ] Compare DOM identity before and after hydration. Preserve focus, edited values, and the first action. Check two instances for duplicate IDs.
-- [ ] Test native forms and disclosures without JavaScript. Test full hydration and client-only mounting separately.
-- [ ] Add opt-in prefetch, limited concurrency, reduced-data checks, and deduplication. Test pointer, keyboard, touch, and download links.
-- [ ] Support explicit enhanced navigation with cancellation, persistent content, scroll, history, focus, reduced motion, and native fallback.
+- [x] Add typed island definitions, JSON checks, stable instance identity, a fixed list of island loaders, and deterministic server markup.
+- [x] Test immediate, idle, visible, media, manual, hover, focus, and interaction triggers. Test duplicate activation and cancelled navigation.
+- [x] Compare DOM identity before and after hydration. Preserve focus, edited values, and the first action. Check two instances for duplicate IDs.
+- [x] Test native forms and disclosures without JavaScript. Test full hydration and client-only mounting separately.
+- [x] Add opt-in prefetch, limited concurrency, reduced-data checks, and deduplication. Test pointer, keyboard, touch, and download links.
+- [x] Support explicit enhanced navigation with cancellation, persistent content, scroll, history, focus, reduced motion, and native fallback.
 
 ## 5. Implement caching and regeneration
 
@@ -82,25 +86,74 @@ They are observations for comparison. The test runner's accepted baselines stay 
 
 ## 6. Use the framework in the showcase
 
-- [ ] Keep each existing URL and the UI, AI, blocks, Create, Typeset, and registry workflows.
+- [x] Keep each existing URL and the UI, AI, blocks, Create, Typeset, and registry workflows.
 - [x] Replace Vite-only raw imports, globs, environment reads, CSS, development routes, and inspector builds.
 - [x] Remove the global URL stub. Pass request data to the page and use native Preact hydration.
-- [x] Keep the existing sidebar, article layout, code blocks, installation tabs, and component inspector.
-- [ ] Add guides for setup, routing, data, configuration, build, deployment, and rendering. Read example source from the implementing files.
-- [ ] Provide independent previews for no-script HTML, SSR, cached output, streaming, a client application, islands, typed search, and prefetch.
-- [ ] Show original HTML, request activity, loaded assets, timing, and cache evidence where the browser exposes them.
-- [ ] Cover missing data, delayed data, failed fragments, JavaScript disabled, reload, and history. Keep guides usable on a static host.
-- [ ] Offer responsive images, local fonts, and resource hints through native HTML. Keep optional image conversion outside the base install.
+- [x] Keep the existing sidebar, code blocks, installation tabs and component inspector. Give the article and preview more room.
+- [x] Set the root color scheme before styles and modules load. Test the saved choice, system preference, unavailable storage, navigation, reload and cross-window changes.
+- [x] Keep the preview mounted when the reader resizes or hides the panel. Change the divider axis on narrow screens and check pointer and keyboard input.
+- [x] Show Network, Signals, Source and Config. Select the initial tab for the route. Share the file viewer with Manual installation.
+- [x] Add guides for setup, routing, data, configuration, build, deployment, and rendering. Read example source from the implementing files.
+- [x] Provide independent previews for no-script HTML, SSR, cached output, streaming, a client application, islands, typed search, and prefetch.
+- [x] Show original HTML, request activity, loaded assets, timing, and cache evidence where the browser exposes them.
+- [x] Cover missing data, delayed data, failed fragments, JavaScript disabled, reload, and history. Keep guides usable on a static host.
+- [x] Offer responsive images, local fonts, and resource hints through native HTML. Keep optional image conversion outside the base install.
 
 ## 7. Verify distribution and behavior
 
 - [x] Exercise the `create` and `add` commands in a new directory and in a nonempty project. Preserve existing files.
-- [ ] Pack the library. Install the actual artifact outside the workspace and check subpath resolution and type inference.
-- [ ] Format edited files with `bun fmt`. Run `bun lint` before regeneration and `bun run check` after it.
-- [ ] Run builds and measurements serially. Use the [test commands](testing.md). Keep the previous reports separate.
-- [ ] Run framework scenarios and inspect representative framework views at 390 and 1024 pixels in light and dark themes.
-- [ ] Check disabled controls, keyboard focus, RTL, reduced motion, narrow screens, and unaffected siblings.
-- [ ] Record source size, script transfer, render counts, DOM changes, regressions, and missing evidence. Keep the working tree clean.
+- [x] Pack the library. Install the actual artifact outside the workspace and check subpath resolution and type inference.
+- [x] Format edited files with `bun fmt`. Run `bun lint` before regeneration and `bun run check` after it.
+- [x] Run builds and measurements serially. Use the [test commands](testing.md). Keep the previous reports separate.
+- [x] Run framework scenarios and inspect representative framework views at 390 and 1024 pixels in light and dark themes.
+- [x] Check disabled controls, keyboard focus, RTL, reduced motion, narrow screens, and unaffected siblings.
+- [x] Record source size, script transfer, render counts, DOM changes, regressions, and missing evidence. Keep the working tree clean.
+
+## Verification results
+
+The full check passed 51 tests and 975 assertions. It built 248 public HTML documents, including all 232 previous paths. The manifest also listed 10 live routes.
+Both the static and hybrid browser tests passed. The static build used the same working directory as the live development server.
+A local package install checked the exported types and Hono client inference. The installed `add theme` command copied the exact UI source.
+
+### First paint and interaction
+
+All 239 site documents put the 321-byte theme script after the charset declaration. The nine independent example documents control their own scripts.
+With stylesheets and client modules blocked, Chromium selected the stored or system mode before the body appeared. It used a white or near-black background as appropriate.
+The toggle changed the root class and style. The header kept its identity and the button kept focus.
+
+| Fixture          | Source bytes | Renders on action | Observed DOM changes                                                      |
+| ---------------- | -----------: | ----------------: | ------------------------------------------------------------------------- |
+| Accordion        |       12,331 |                 0 | One disclosure update                                                     |
+| Tabs             |       15,450 |                 0 | Ten updates to selection, focus and panel state                           |
+| Theme            |        2,118 |                 0 | No change inside the fixture. Two attribute changes on the document root. |
+| Hydrated counter |          355 |                 0 | One text node. The article and second counter kept their identity.        |
+
+The Accordion source list includes the shared icon file. Its new export adds 14 bytes. The theme module grew from 1,335 bytes to 2,118 bytes.
+The three UI fixtures reported no violations. The counter measurement covers the increment after activation. The first click also ran once.
+The example panel, request and signal views, file mapping and shared source viewer use 22,241 bytes of TSX source in the docs app.
+
+At viewport widths of 390, 1024, 1280 and 2000 pixels, the guide measured 358, 739, 691 and 1048 pixels respectively. The page outline appears at 1280 pixels.
+The guide and Tabs page had no horizontal overflow in either theme. The divider moved 22 pixels in the horizontal test and in the vertical test. Hiding the panel preserved the counter and unsent form text.
+At both divider limits, all 12 examples fit the available width. The keyboard checks included right-to-left tabs, the file tree and disabled controls on a static host.
+
+### Transfer and caching
+
+These measurements use uncompressed loopback responses, a cold cache and Chromium 159 at 1024 × 720. Each row covers one top-level page load.
+The comparison uses a separate build of the original revision `a81732a` and the Bun build at `b19c921`. Both use the same page measurement code.
+The script column includes transfer overhead. It excludes inline code and the contents of child documents.
+
+| Page                       | Requests | Script requests | Script transfer in bytes | Total transfer in bytes | CLS |
+| -------------------------- | -------: | --------------: | -----------------------: | ----------------------: | --: |
+| Tabs, original Vite build  |        5 |               1 |                  946,161 |               1,528,050 |   0 |
+| Tabs, Bun build            |       45 |              40 |                  849,979 |               1,510,208 |   0 |
+| Getting started, Bun build |       32 |              26 |                  179,859 |                 757,923 |   0 |
+
+The Tabs page transferred 96,182 fewer bytes of JavaScript. Splitting the modules added 39 script requests. This result does not establish a speed gain on a remote network.
+The standalone starter has two JavaScript files. Together they contain 30,080 bytes or 12,234 bytes with gzip. A script-free page requests neither file.
+
+In a local HTTP test, the cache served the original timestamp with an age of 10 seconds and refreshed it in the background. The next request returned the new timestamp with an age of zero.
+Cookie and authorization requests returned `private, no-store`. The local Worker returned 401 for the protected fragment and 404 for an unknown path.
+The local Cloudflare dry runs checked both applications. Shared edge hits, refresh and purge require a deployed preview.
 
 ## Release boundaries
 
