@@ -42,6 +42,7 @@ Use the [starter TypeScript settings](../packages/starter/tsconfig.json). The JS
 In a starter app (or after downloading `scripts/ui.ts`), copy the theme stylesheet and any controls into `src/`. Use relative imports such as `./components/ui/button` from `src/app.tsx`, or `@/` when configured in `tsconfig.json`.
 
 ```sh
+bun scripts/ui.ts list
 bun run add styles button
 ```
 
@@ -66,7 +67,3 @@ bunx --no-install @tailwindcss/cli -i ./src/index.css -o ./src/ui.css --minify
 ```
 
 In the starter, set the `style` entry in `build.ts` to `"./src/ui.css"`. Pass `styles: [assets.style]` to the page. See the [combined example](http://localhost:5173/docs/structure#example).
-
-## Legacy local archive
-
-`bun run build:cli` still stages the legacy combined package in `dist/package` and `dist/cli`, and `bun run create:app ../my-app` remains usable while transitioning from `preact.tgz`. New apps should use the standalone starter above.

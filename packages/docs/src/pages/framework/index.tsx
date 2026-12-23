@@ -31,6 +31,15 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           <CodeBlock mode="terminal" code={createProject} />
           <p>Open the address that Bun prints. Use the counter. Then submit the form with JavaScript disabled. The starter server returns a greeting after a valid submission.</p>
           <Example path="" title="Preact and Hono starter" />
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/client.ts"
+            code={`import { hydrateIslands, prefetchLinks } from "../lib/preact/client";
+
+hydrateIslands({ counter: () => import("./counter") });
+prefetchLinks();`}
+          />
           <p>
             Press <strong>Add one</strong>. Compare the initial value with the live count in <strong>Signals</strong>. The starter uses <code>IslandClicks</code> to keep early
             clicks while the browser entry loads. Drag the divider to resize the preview. Use the panel button to hide the tools.
@@ -76,6 +85,19 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             the handler and pass only public props to islands. This clock changes on every request. See <a href="/framework/cache">Caching and ISR</a> for the cached clock.
           </p>
           <Example path="/live" title="Live server time" live compact />
+          <p>
+            In these snippets, <code>app</code> is your Hono instance. Add the routes inside the starter’s <code>createApp</code> function.
+          </p>
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { html } from "../lib/preact/server";
+
+app.get("/live", (c) =>
+  html(c, <time>{new Date().toISOString()}</time>, { title: "Server time" }),
+);`}
+          />
         </>,
       ],
       [
@@ -87,6 +109,20 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             topic. With scripts disabled the same form submits to an HTML endpoint.
           </p>
           <Example path="/search" title="Hydrated topic search" live defer />
+          <p>
+            For a standalone app, mount the example’s <code>api</code> at the root and import only its type.
+          </p>
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/client.ts"
+            code={`import { hc } from "hono/client";
+import type { api as App } from "./search-api";
+
+const client = hc<App>("/");
+const response = await client.api.search.$get({ query: { q: "server" } });
+if (response.status === 200) console.log((await response.json()).topics);`}
+          />
         </>,
       ],
       [
@@ -97,6 +133,19 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             Check the origin and validate a write on the server. The starter sends a 303 response after a valid submission. Invalidate affected keys after a successful data change.
             Redirects and validation errors retain their HTTP status. In the server time example, open Source and select <code>POST /hello</code>.
           </p>
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { validator } from "hono/validator";
+
+app.post("/hello", validator("form", (form, c) => {
+  if (c.req.header("Origin") !== new URL(c.req.url).origin) return c.text("Invalid origin", 403);
+  const name = form["name"];
+  return typeof name === "string" && name.trim() && name.length <= 60
+    ? { name: name.trim() } : c.text("Enter a name", 400);
+}), (c) => c.redirect("/live?" + new URLSearchParams(c.req.valid("form")), 303));`}
+          />
         </>,
       ],
     ],
@@ -113,6 +162,17 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             request to see its timing and size.
           </p>
           <Example path="/about" title="Static HTML without scripts" />
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { page } from "../lib/preact/server";
+
+app.get("/about", page({ prerender: true }, () => <h1>About</h1>));
+app.get("/posts/:slug", page({
+  prerender: { params: () => [{ slug: "one" }], fallback: "server" },
+}, (c) => <h1>{c.req.param("slug")}</h1>));`}
+          />
         </>,
       ],
       [
@@ -124,6 +184,19 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             script.
           </p>
           <Example path="/stream" title="Ordered stream" live defer compact />
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { stream } from "../lib/preact/server";
+
+app.get("/stream", (c) => stream(c, async function* (signal) {
+  yield <h1>Ordered stream</h1>;
+  await Bun.sleep(600);
+  signal.throwIfAborted();
+  yield <p>Second section</p>;
+}, { timeout: 4000 }));`}
+          />
         </>,
       ],
       [
@@ -135,6 +208,25 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             {staticOnly ? "failure example" : <a href="/examples/progressive?fail=1">failure example</a>} the detail keeps its original text.
           </p>
           <Example path="/progressive" title="Progressive sections" live defer compact />
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { progressive } from "../lib/preact/server";
+
+app.get("/progressive", (c) => progressive(c, [
+  { id: "summary", fallback: <p>Loading…</p>, render: async () => <h1>Report</h1> },
+  { id: "details", fallback: <p>No details</p>, render: async () => <p>Ready</p> },
+], { script: assets.client }));`}
+          />
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/client.ts"
+            code={`import { activateFragments } from "../lib/preact/client";
+
+activateFragments();`}
+          />
         </>,
       ],
       [
@@ -146,6 +238,20 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             second slot. Without credentials, the endpoint returns 401 and the sign-in message stays in place.
           </p>
           <Example path="/deferred" title="Live fragments in a static article" live defer />
+          <p>
+            Use the same <code>activateFragments()</code> entry as the progressive page.
+          </p>
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { Deferred, page } from "../lib/preact/server";
+
+app.get("/deferred", page({ prerender: true, script: assets.client }, () =>
+  <Deferred src="/fragment/time" fallback={<a href="/live">Check time</a>} />
+));
+app.get("/fragment/time", (c) => c.html("<p>" + new Date().toISOString() + "</p>"));`}
+          />
         </>,
       ],
       [
@@ -157,6 +263,27 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             same component. Only the hydrated version sends the form in the initial HTML.
           </p>
           <Example path="/client" title="Browser-only search" live defer />
+          <p>The preview mounts the form directly. To use an island for the same form, register the search component in both files.</p>
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { island, page } from "../lib/preact/server";
+import { Search as SearchForm } from "./search";
+
+const Search = island("search", SearchForm);
+app.get("/client", page({ script: assets.client, prerender: true }, () =>
+  <Search clientOnly fallback={<a href="/search">HTML form</a>} props={{}} />
+));`}
+          />
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/client.ts"
+            code={`import { hydrateIslands } from "../lib/preact/client";
+
+hydrateIslands({ search: async () => ({ default: (await import("./search")).Search }) });`}
+          />
         </>,
       ],
     ],
@@ -173,6 +300,30 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             until you press its button. Edit its draft before activation.
           </p>
           <Example path="/islands" title="Island activation modes" />
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { island, IslandClicks, page } from "../lib/preact/server";
+import Counter from "./counter";
+
+const Count = island("counter", Counter);
+app.get("/islands", page({ head: <IslandClicks />, script: assets.client }, () =>
+  <Count when="interaction" props={{ id: "total", initial: 0 }} />
+));`}
+          />
+          <p>
+            Set <code>when</code> to <code>load</code>, <code>visible</code>, <code>idle</code>, <code>interaction</code>, <code>hover</code>, <code>focus</code>,{" "}
+            <code>{"{ media: '(min-width: 30rem)' }"}</code> or <code>manual</code>.
+          </p>
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/client.ts"
+            code={`import { hydrateIslands } from "../lib/preact/client";
+
+hydrateIslands({ counter: () => import("./counter") });`}
+          />
           <p>
             Each instance owns its signal and a unique ID. A signal bound directly to an output updates that text. Other counters retain their values. Pass only plain JSON values
             to an island.
@@ -195,8 +346,16 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             The docs pass a public URL check to <code>prefetchLinks</code>. A hover must last 80 ms. Keyboard focus and touch start immediately. In the production build,{" "}
             <code>staticMaxAge: 30</code> lets the browser reuse a fresh response for 30 seconds. A transfer of zero bytes can indicate a cache hit.
           </p>
-          <CodeBlock code={'prefetchLinks({\n  intent: (url) => !url.search && url.pathname.startsWith("/docs/"),\n  hoverDelay: 80,\n});'} />
           <Example path="/articles/one" title="Two articles with a persistent header" defer />
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/client.ts"
+            code={`import { hydrateIslands, prefetchLinks } from "../lib/preact/client";
+
+const islands = hydrateIslands({ counter: () => import("./counter") });
+prefetchLinks({ target: "main", islands, hoverDelay: 80 });`}
+          />
         </>,
       ],
       [
@@ -221,6 +380,19 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             fifteen seconds, a <strong>Stale</strong> response returns the old page while Bun refreshes it. A later request waits for new HTML.
           </p>
           <Example path="/cached/one" title="On-demand page cache" live />
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { createCache } from "../lib/preact/cache";
+import { page } from "../lib/preact/server";
+
+const cache = createCache({ version: "v1" });
+const policy = { revalidate: 10, stale: 15, staleIfError: 60, tags: ["example"] };
+app.get("/cached/:item", cache.response(policy, (request) => app.fetch(request)),
+  page({ cache: policy }, () => <time>{new Date().toISOString()}</time>),
+);`}
+          />
           <p>
             A cookie, a hard reload or <strong>Disable cache</strong> in browser tools can cause a <strong>Bypass</strong>. The page explains why. Select{" "}
             <strong>Compare the data cache</strong> to see a public value stay fixed while the server renders new HTML on each request.
@@ -236,6 +408,19 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             disabled.
           </p>
           <Example path="/data" title="Public data inside fresh HTML" live defer compact />
+          <p>Reuse the cache instance from the page example.</p>
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { page } from "../lib/preact/server";
+
+app.get("/data", page(async () => {
+  const load = async () => new Date().toISOString();
+  const time = await cache.data("public-clock", { revalidate: 10 }, load);
+  return <p>Cached {time} · Live {new Date().toISOString()}</p>;
+}));`}
+          />
         </>,
       ],
       [
@@ -277,8 +462,20 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           <Source file="dev.ts" />
           <p>
             Bun can share code and load dynamic imports on demand. Use <code>splitting: false</code> to keep each entry in one script. Group entries that share a runtime with{" "}
-            <code>splitting: [["starter", "interactive"], ["gallery"]]</code>. The gallery can load more examples without adding requests to the starter.
+            <code>splitting: [["client", "interactive"], ["gallery"]]</code>. The gallery can load more examples without adding requests to the starter.
           </p>
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="build.ts"
+            code={`import { build } from "./lib/preact/build";
+
+await build({
+  entry: "./src/app.tsx",
+  entries: { client: "./src/client.ts", style: "./src/style.css", interactive: "./src/interactive.ts", gallery: "./src/gallery.ts" },
+  splitting: [["client", "interactive"], ["gallery"]],
+});`}
+          />
           <p>
             A route without a <code>script</code> option sends no application JavaScript. A guide hydrates its navigation and controls. Each preview has its own document and loads
             only the modules its route selects. Scroll to a later example to load its preview.
@@ -293,6 +490,17 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             Use <code>staticRoute()</code> before a Hono handler or set <code>prerender</code> on a page. For dynamic paths, return decoded parameters from <code>params()</code>.
             Choose 404, server rendering or generation on demand for unlisted values.
           </p>
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { staticRoute } from "../lib/preact/server";
+
+app.get("/articles/:slug", staticRoute({
+  params: () => [{ slug: "one" }, { slug: "two" }],
+  fallback: "server",
+}), (c) => c.text(c.req.param("slug")));`}
+          />
           <p>
             Use <code>include</code> and <code>exclude</code> to narrow the list. Set <code>concurrency</code>, <code>timeout</code> and <code>retries</code> for builds with remote
             data. A static export lists routes that require a server.
@@ -308,6 +516,22 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
             The guide preloads its text and code fonts in the head. Both files are local.
           </p>
           <Example path="/article" title="Responsive image and native disclosure" defer />
+          <CodeBlock
+            wrap
+            syntaxHighlighting={false}
+            label="src/app.tsx"
+            code={`import { page } from "../lib/preact/server";
+
+app.get("/article", page({ prerender: true }, () => (
+  <main>
+    <picture>
+      <source media="(max-width: 30rem)" srcSet="/small.jpg" />
+      <img src="/office.jpg" width={320} height={214} alt="Office interior" />
+    </picture>
+    <details><summary>How does this work?</summary>The browser selects the image.</details>
+  </main>
+)));`}
+          />
         </>,
       ],
       [
@@ -330,6 +554,20 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "cf",
         "Cloudflare",
         <>
+          <ul class="list-disc ps-5">
+            <li>
+              <strong>Bun</strong> serves files and live routes in one process.
+            </li>
+            <li>
+              <strong>Fetch hosts</strong> need a static file service and the server entry.
+            </li>
+            <li>
+              <strong>Static hosts</strong> serve only the files from <code>bun run build:static</code>.
+            </li>
+            <li>
+              <strong>Cloudflare</strong> serves assets first and sends other requests to a Worker.
+            </li>
+          </ul>
           <p>
             Use Node.js 24 for the Cloudflare tools. Choose a Worker name, then run the local dry run in the starter directory. The commands below do not upload the application.
           </p>

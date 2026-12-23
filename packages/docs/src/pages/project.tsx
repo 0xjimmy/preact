@@ -1,4 +1,5 @@
 import { CodeBlock } from "@0xjimmy/preact/ui";
+import agents from "../../.generated/agents.json";
 import { ArticlePage } from "../site/article";
 import { addUiCommand, bootstrapUi, createProject } from "../site/commands";
 import { Prose, SectionHeading } from "../site/page";
@@ -69,6 +70,7 @@ export function Structure() {
       title="Project structure"
       description="No framework or UI package to install. Every piece lives as typed source inside your project."
       previous={{ href: "/docs/setup", label: "Project setup" }}
+      next={{ href: "/docs/agents", label: "Agents" }}
       sections={[
         { id: "layout", label: "Starter layout" },
         { id: "example", label: "Combine routes and UI" },
@@ -115,6 +117,38 @@ export default function app(assets: { style: string }) {
         <p>
           See <a href="/framework">Framework getting started</a> for a counter that activates on interaction and a form that submits to Hono.
         </p>
+      </Prose>
+    </ArticlePage>
+  );
+}
+
+export function Agents() {
+  return (
+    <ArticlePage
+      title="AI agents"
+      description="Give your coding agent the starter rules and the route you want to change."
+      previous={{ href: "/docs/structure", label: "Project structure" }}
+      sections={[
+        { id: "workflow", label: "Work on a route" },
+        { id: "instructions", label: "Starter instructions" },
+      ]}
+    >
+      <Prose>
+        <SectionHeading id="workflow">Work on a route</SectionHeading>
+        <p>
+          Ask the agent to read <code>AGENTS.md</code> at the app root. Use <a href="/llms.txt">llms.txt</a> to find guides and the <a href="/r/index.json">UI registry</a> to check
+          component names and dependencies.
+        </p>
+        <CodeBlock
+          wrap
+          mode="terminal"
+          code={`bun scripts/ui.ts list
+${addUiCommand("styles button")}
+bun run check`}
+        />
+        <SectionHeading id="instructions">Starter instructions</SectionHeading>
+        <p>New apps include this file. For an existing app, merge these rules with your project instructions.</p>
+        <CodeBlock wrap label="AGENTS.md" code={agents} syntaxHighlighting={false} />
       </Prose>
     </ArticlePage>
   );

@@ -11,9 +11,12 @@ export default new Hono().get("/",
 );`;
 
 const topics = [
-  ["Render a page", "/framework/rendering", "Compare static HTML, server rendering and streaming."],
-  ["Add interaction", "/framework/islands", "Hydrate a counter on demand and prefetch a link on hover."],
-  ["Deploy the app", "/framework/deployment", "Run on Bun, export static files or build a Cloudflare Worker."],
+  ["Prerender with 0 KB JS", "/framework/rendering#static", "page({ prerender: true })"],
+  ["Live SSR and streaming", "/framework/rendering#ordered", "stream() · progressive()"],
+  ["Selective islands and prefetch", "/framework/islands", "island() · prefetchLinks()"],
+  ["Edge ISR and SWR cache", "/framework/cache", "createCache()"],
+  ["Tree-shaking builds", "/framework/build", 'splitting: [["starter", "interactive"]]'],
+  ["Copy-only Tailwind v4 UI", "/docs/setup", "bun run add styles button"],
 ] as const;
 
 export function HomePage() {
@@ -42,13 +45,14 @@ export function HomePage() {
           <CodeBlock wrap mode="terminal" label="Create a standalone app" code={createProject} />
         </div>
       </section>
-      <nav class="grid border-y sm:grid-cols-3 sm:gap-8 sm:py-3" aria-label="Framework guides">
+      <h2 class="pb-3 text-xl font-semibold tracking-tight">TL;DR</h2>
+      <nav class="grid border-y sm:grid-cols-2 sm:gap-x-8 lg:grid-cols-3" aria-label="Framework guides">
         {topics.map(([label, href, description]) => (
           <a key={href} class="group flex flex-col gap-1 border-b py-5 last:border-b-0 sm:border-0" href={href}>
             <span class="flex items-center gap-2 font-medium group-hover:underline group-hover:underline-offset-4">
               {label} <ArrowRight class="size-4 rtl:rotate-180" aria-hidden="true" />
             </span>
-            <span class="max-w-sm text-sm leading-6 text-muted-foreground">{description}</span>
+            <code class="text-sm wrap-anywhere text-muted-foreground">{description}</code>
           </a>
         ))}
       </nav>

@@ -7,6 +7,7 @@ const pages = [
   "/docs",
   "/docs/setup",
   "/docs/structure",
+  "/docs/agents",
   ...roots,
   "/framework/examples",
   "/components/gallery",

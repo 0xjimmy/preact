@@ -38,6 +38,8 @@ test("the component index matches the registry", () => {
 });
 
 test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/public"))("static docs, links and installation examples", () => {
+  const index = readFileSync("packages/docs/dist/public/llms.txt", "utf8");
+  for (const path of ["/docs/setup", "/docs/agents", "/r/index.json"]) assert.ok(index.includes(path), "Missing " + path);
   const routes = [
     "/",
     "/blocks",
@@ -50,6 +52,7 @@ test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/publi
     "/docs",
     "/docs/setup",
     "/docs/structure",
+    "/docs/agents",
     "/framework",
     "/framework/routing",
     "/framework/rendering",

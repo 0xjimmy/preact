@@ -13,6 +13,8 @@ bun dev
 
 If you already have the starter directory, run `bun install` and `bun dev` there. Edit `src/app.tsx` to add a route and `src/client.ts` to register an island.
 
+See [AGENTS.md](AGENTS.md) for coding rules and the [guide index](https://preact.0xjimmy.xyz/llms.txt) for examples. Run `bun scripts/ui.ts list` to find components.
+
 Run `bun run add styles button` to copy the styles and button into the app. The `@/` alias points to `src/`.
 
 - `/` contains a server-rendered counter. The first click loads its module.

@@ -1,4 +1,4 @@
-import { useSignal } from "@preact/signals";
+import { useSignal, type Signal } from "@preact/signals";
 import type { ComponentChildren, TargetedMouseEvent, JSX } from "preact";
 import { useId } from "preact/hooks";
 import {
@@ -86,17 +86,19 @@ const dialogCopy = {
   he: ["פתח דיאלוג", "ערוך פרופיל", "בצע שינויים בפרופיל שלך כאן. לחץ על שמור כשתסיים.", "שם", "שם משתמש", "בטל", "שמור שינויים"],
 } as const;
 
+function closeOnSubmit(open: Signal<boolean>) {
+  return (event: Event) => {
+    event.preventDefault();
+    open.value = false;
+  };
+}
+
 function ProfileDialog({ language = "en" }: { language?: keyof typeof dialogCopy } = {}) {
   const open = useSignal(false);
   const [trigger, title, description, name, username, cancel, save] = dialogCopy[language];
   return (
     <Dialog open={open}>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault();
-          open.value = false;
-        }}
-      >
+      <form onSubmit={closeOnSubmit(open)}>
         <DialogTrigger variant="outline" size="sm">
           {trigger}
         </DialogTrigger>
@@ -211,13 +213,7 @@ function ProfileSheet({ hideIcon = false, rtl = false }: { hideIcon?: boolean; r
           <SheetTitle>{rtl ? "تعديل الملف الشخصي" : "Edit profile"}</SheetTitle>
           <SheetDescription>{rtl ? "غيّر بيانات ملفك الشخصي." : "Make changes to your profile here. Click save when you are done."}</SheetDescription>
         </SheetHeader>
-        <form
-          class="flex flex-1 flex-col gap-4"
-          onSubmit={(event) => {
-            event.preventDefault();
-            open.value = false;
-          }}
-        >
+        <form class="flex flex-1 flex-col gap-4" onSubmit={closeOnSubmit(open)}>
           <ProfileFields rtl={rtl} />
           <SheetFooter class="mt-auto">
             <Button type="submit">{rtl ? "حفظ التغييرات" : "Save changes"}</Button>
@@ -301,19 +297,9 @@ function Confirmation({
 const commands = ["Calendar", "Search Emoji", "Calculator", "Profile", "Billing", "Settings"];
 const longCommands = [...commands, "Projects", "Notifications", "Users", "Create document", "View activity", "New note", "Change view", "Open settings"];
 
-function CommandMenu({
-  shortcuts = false,
-  scroll = false,
-  rtl = false,
-  grouped = true,
-  choose,
-}: {
-  shortcuts?: boolean;
-  scroll?: boolean;
-  rtl?: boolean;
-  grouped?: boolean;
-  choose?: (value: string) => void;
-}) {
+type CommandMenuProps = { shortcuts?: boolean; scroll?: boolean; rtl?: boolean; grouped?: boolean; choose?: (value: string) => void };
+
+function CommandMenu({ shortcuts = false, scroll = false, rtl = false, grouped = true, choose }: CommandMenuProps) {
   const names = rtl ? ["التقويم", "البحث", "الآلة الحاسبة", "الملف الشخصي", "الفواتير", "الإعدادات"] : scroll ? longCommands : commands;
   const items = (entries: readonly string[]) =>
     entries.map((text, index) => (
@@ -363,7 +349,7 @@ function InlineCommand({ rtl = false }: { rtl?: boolean } = {}) {
   );
 }
 
-function Palette({ shortcuts = false, scroll = false, grouped = false }: { shortcuts?: boolean; scroll?: boolean; grouped?: boolean } = {}) {
+function Palette({ grouped = false, ...options }: Pick<CommandMenuProps, "shortcuts" | "scroll" | "grouped"> = {}) {
   const open = useSignal(false);
   const choice = useSignal("");
   return (
@@ -379,8 +365,7 @@ function Palette({ shortcuts = false, scroll = false, grouped = false }: { short
       </Button>
       <CommandDialog open={open} title="Command Palette">
         <CommandMenu
-          shortcuts={shortcuts}
-          scroll={scroll}
+          {...options}
           grouped={grouped}
           choose={(value) => {
             choice.value = value;
@@ -406,18 +391,27 @@ function Pager({ simple = false, icons = false, rtl = false }: { simple?: boolea
       </PaginationLink>
     </PaginationItem>
   );
+  const step = (offset: -1 | 1) => {
+    const target = page.value + offset;
+    const link = { href: `?page=${target}`, onClick: move(target) };
+    const Direction = offset < 0 ? PaginationPrevious : PaginationNext;
+    const Icon = offset < 0 ? ChevronLeft : ChevronRight;
+    return (
+      <PaginationItem>
+        {icons ? (
+          <PaginationLink {...link} aria-label={offset < 0 ? "Go to previous page" : "Go to next page"}>
+            <Icon aria-hidden="true" class="rtl:rotate-180" />
+          </PaginationLink>
+        ) : (
+          <Direction {...link} />
+        )}
+      </PaginationItem>
+    );
+  };
   return (
     <Pagination dir={rtl ? "rtl" : "ltr"} aria-label={rtl ? "ترقيم الصفحات" : "Pagination"}>
       <PaginationContent>
-        <PaginationItem>
-          {icons ? (
-            <PaginationLink href={`?page=${page.value - 1}`} aria-label="Go to previous page" onClick={move(page.value - 1)}>
-              <ChevronLeft aria-hidden="true" class="rtl:rotate-180" />
-            </PaginationLink>
-          ) : (
-            <PaginationPrevious href={`?page=${page.value - 1}`} onClick={move(page.value - 1)} />
-          )}
-        </PaginationItem>
+        {step(-1)}
         {simple ? item(page.value) : [1, 2, 3].map(item)}
         {!simple && (
           <PaginationItem>
@@ -425,15 +419,7 @@ function Pager({ simple = false, icons = false, rtl = false }: { simple?: boolea
           </PaginationItem>
         )}
         {!simple && page.value > 3 && item(page.value)}
-        <PaginationItem>
-          {icons ? (
-            <PaginationLink href={`?page=${page.value + 1}`} aria-label="Go to next page" onClick={move(page.value + 1)}>
-              <ChevronRight aria-hidden="true" class="rtl:rotate-180" />
-            </PaginationLink>
-          ) : (
-            <PaginationNext href={`?page=${page.value + 1}`} onClick={move(page.value + 1)} />
-          )}
-        </PaginationItem>
+        {step(1)}
       </PaginationContent>
     </Pagination>
   );

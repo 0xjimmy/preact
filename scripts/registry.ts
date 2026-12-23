@@ -68,4 +68,4 @@ export function generateRegistry(directory: string) {
   }
 }
 
-if (import.meta.main) generateRegistry(process.argv.includes("--cli") ? "dist/cli/r" : "packages/docs/public/r");
+if (import.meta.main) generateRegistry("packages/docs/public/r");

@@ -19,3 +19,4 @@ coverage/
 /packages/docs/public/fonts/
 /packages/docs/public/ui.ts
 /packages/docs/public/create.ts
+/packages/docs/public/llms.txt

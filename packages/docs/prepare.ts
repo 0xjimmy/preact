@@ -2,8 +2,10 @@ import { join } from "node:path";
 import ts from "typescript";
 import framework from "../framework/package.json";
 
-async function write(name: string, text: string) {
-  const path = join(import.meta.dir, ".generated", name);
+import { sections as guides } from "./src/site/navigation";
+
+async function write(name: string, text: string, directory = ".generated") {
+  const path = join(import.meta.dir, directory, name);
   if (!(await Bun.file(path).exists()) || (await Bun.file(path).text()) !== text) await Bun.write(path, text);
 }
 
@@ -98,6 +100,7 @@ function handlers(files: Record<string, string>) {
 // Only these public settings and display sources can enter the examples.
 export async function prepare() {
   await prepareEntries();
+  await save("agents", await Bun.file(join(import.meta.dir, "../starter/AGENTS.md")).text());
   await save("icon", "data:image/svg+xml," + encodeURIComponent((await Bun.file(join(import.meta.dir, "public/favicon.svg")).text()).trim()));
   const setting = (key: string) => Bun.env["SITE_" + key] ?? Bun.env["VITE_" + key];
   for (const name of ["ui.ts", "create.ts"]) {
@@ -109,11 +112,13 @@ export async function prepare() {
     }
   }
   const ref = setting("REPOSITORY_REF") || "main";
+  const origin = (setting("ORIGIN") || "https://preact.0xjimmy.xyz").replace(/\/+$/, "");
+  const rawBase = "https://raw.githubusercontent.com/0xjimmy/preact/" + ref;
   await save("distribution", {
     repository: (setting("REPOSITORY_URL") ?? framework.repository.replace("github:", "https://github.com/")).replace(/\/+$/, ""),
     ref,
-    rawBase: "https://raw.githubusercontent.com/0xjimmy/preact/" + ref,
-    registryUrl: (setting("ORIGIN") || "https://preact.0xjimmy.xyz").replace(/\/+$/, "") + "/r",
+    rawBase,
+    registryUrl: origin + "/r",
     sources: (setting("SOURCE_URL") || "/r").replace(/\/+$/, ""),
     packageName: setting("UI_PACKAGE") || framework.name + "/ui",
     installer: setting("INSTALLER_PACKAGE") || "",
@@ -148,6 +153,30 @@ export async function prepare() {
   );
   const label = ({ title, slug }: { title: string; slug: string }) => ({ title, slug });
   await save("navigation", { components: DOCS.map(label), ai: AI_DOCS.map(label), blockIds });
+  const index = [
+    "# Preact and Hono",
+    "",
+    `> Starter and UI guides at ${origin}`,
+    "",
+    "~~~sh",
+    `curl -fsSL ${rawBase}/scripts/create.ts | bun - my-app`,
+    "cd my-app",
+    "bun install",
+    "bun scripts/ui.ts list",
+    "bun run add styles button",
+    "bun run check",
+    "~~~",
+    "",
+    `- [UI registry](${origin}/r/index.json)`,
+  ];
+  for (const root of ["/docs", "/framework", "/components"] as const) {
+    index.push("", "## " + root.slice(1), "");
+    for (const [label, path] of guides[root]) index.push(`- [${label}](${origin}${path})`);
+  }
+  for (const { title, slug } of DOCS) index.push(`- [${title}](${origin}/components/${slug})`);
+  index.push("", "## AI elements", "");
+  for (const { title, slug } of AI_DOCS) index.push(`- [${title}](${origin}/components/ai-elements/${slug})`);
+  await write("llms.txt", index.join("\n") + "\n", "public");
 }
 
 if (import.meta.main) await prepare();

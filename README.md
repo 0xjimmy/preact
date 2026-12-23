@@ -2,7 +2,18 @@
 
 Build a Preact 11 app with Hono routes and Bun. Return HTML, stream sections or prerender static files, and add JavaScript only where a page needs interaction. Own the typed server glue and copy only the Tailwind CSS v4 + Preact Signals UI components you need — no framework or UI npm package required.
 
-Docs: [preact.0xjimmy.xyz](https://preact.0xjimmy.xyz)
+[Project setup](https://preact.0xjimmy.xyz/docs/setup) · [Framework guides](https://preact.0xjimmy.xyz/framework) · [Agent index](https://preact.0xjimmy.xyz/llms.txt)
+
+## TL;DR
+
+| Capability                                                                         | How to use it                                                                                         |
+| ---------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| [Static HTML with 0 KB JS](https://preact.0xjimmy.xyz/framework/rendering#static)  | Use `page({ prerender: true }, view)` without a script.                                               |
+| [Live SSR and streaming](https://preact.0xjimmy.xyz/framework/rendering#ordered)   | Call `html()` per request, `stream()` for ordered output or `progressive()` for independent sections. |
+| [Selective islands and click replay](https://preact.0xjimmy.xyz/framework/islands) | Pair `<IslandClicks />` with `when="interaction"` to replay the first click.                          |
+| [Edge ISR and SWR](https://preact.0xjimmy.xyz/framework/cache)                     | Set `revalidate` and `stale` for a public page. Use `createCache()` for local storage.                |
+| [Per-entry tree-shaking](https://preact.0xjimmy.xyz/framework/build)               | Define browser entries and use `splitting` to group shared modules.                                   |
+| [Copy-only Tailwind v4 UI](https://preact.0xjimmy.xyz/docs/setup)                  | Run `bun run add styles button` to copy source into your app.                                         |
 
 ## Create an app
 

@@ -300,3 +300,22 @@ test("a server that imports a host module needs an explicit runtime target", asy
     expect(result.runtime).toEqual(["GET /"]);
   }
 });
+
+test("standalone framework imports respect application bundle boundaries", async () => {
+  const options = await fixture();
+  const host = ["build", "cloudflare", "cache/file"];
+  const source = (name: string) => `export { default } from "./lib/preact/${name}"`;
+  for (const name of [...host, "cache", "server", "client"]) {
+    const path = name === "cache/file" ? "cache/file.ts" : name + "/index.ts";
+    await Bun.write(join(dir, "lib/preact", path), "export default 1");
+  }
+  for (const name of [...host, "server", "cache"]) {
+    await Bun.write(options.entries.client, source(name));
+    await assert.rejects(build(options), host.includes(name) ? /Build input/ : /Server import|Server input/);
+  }
+  await Bun.write(options.entries.client, source("client"));
+  for (const name of [...host, "client"]) {
+    await Bun.write(options.entry, source(name));
+    await assert.rejects(build(options), name === "client" ? /Browser entry/ : /Build input/);
+  }
+});

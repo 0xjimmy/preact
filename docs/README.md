@@ -14,7 +14,7 @@ Start at the [repository root](../README.md). Run `bun install --frozen-lockfile
 | [Typeset](http://localhost:5173/typeset)       | [Typography guide](http://localhost:5173/typeset/docs) and [stylesheet](http://localhost:5173/typeset.css)                                                                                                                                                                               |
 | [Create](http://localhost:5173/create)         | [Edit, export and reuse a theme](http://localhost:5173/create/docs)                                                                                                                                                                                                                      |
 
-The [component index](components.md) links every installer entry to its source and preview. The [package guide](package.md) covers the private archive, CSS, CLI and manual installation.
+The [component index](components.md) links every installer entry to its source and preview. The [package guide](package.md) covers the starter, CSS and manual installation. See [Agents](http://localhost:5173/docs/agents) for the [starter instructions](../packages/starter/AGENTS.md) and [llms.txt](http://localhost:5173/llms.txt) for the guide index.
 
 ## Framework examples
 
@@ -70,9 +70,7 @@ Use the [specification](framework.md) for module boundaries and the [implementat
 | `bun run hooks`                                         | Configure `.githooks` for fast local pre-commit and pre-push checks.                                             |
 | `bun run sync:starter`                                  | Sync `packages/framework/src` and `scripts/ui.ts` into `packages/starter`.                                       |
 | `bun scripts/create.ts --from packages/starter ../app`  | Scaffold a standalone starter app locally without workspace deps.                                                |
-| `bun run create:app ../my-app`                          | Legacy helper: create an app using a local `preact.tgz` archive.                                                 |
-| `bun run pack:local`                                    | Legacy helper: build both CLIs and write `dist/preact.tgz`.                                                      |
-| `bun run build:starter` or `bun run build:cli`          | Build the reference app or stage the packages.                                                                   |
+| `bun run build:starter`                                 | Build the standalone starter.                                                                                    |
 | `bun run typecheck`                                     | Generate docs inputs and check workspace types.                                                                  |
 | `bun run test:framework`                                | Build the docs and run the Chromium interaction, layout and theme tests.                                         |
 | `bun run audit:site --concurrency 8`                    | Check all page scores with Lighthouse. See [Site audit](testing.md#site-audit).                                  |

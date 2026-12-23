@@ -2,7 +2,7 @@ import { expect, test } from "bun:test";
 import { existsSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 
-const guides = ["AGENTS.md", "README.md", "packages/starter/README.md", ...new Bun.Glob("docs/*.md").scanSync(".")];
+const guides = ["AGENTS.md", "README.md", "packages/starter/AGENTS.md", "packages/starter/README.md", ...new Bun.Glob("docs/*.md").scanSync(".")];
 const links = guides.flatMap((file) => [...readFileSync(file, "utf8").matchAll(/\[[^\]]+\]\(([^)]+)\)/g)].map(([, href]) => ({ file, href: href! })));
 
 test("Markdown links resolve to source files and headings", () => {

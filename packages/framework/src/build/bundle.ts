@@ -32,11 +32,17 @@ function checkInputs(meta: Bun.BuildMetafile, target: "browser" | NonNullable<Bu
     if (browser && /(?:\.server\.[cm]?[jt]sx?$|\/server\/|\/preact-render-to-string\/)/.test("/" + file)) throw new Error("Server input in browser bundle: " + file);
     for (const item of input.imports) {
       const name = item.original ?? item.path;
-      if (/^@0xjimmy\/preact\/(build|cloudflare|cache\/file)$/.test(name) || /^@cloudflare\/(build-output-utils|config)$/.test(name))
+      const subpath = name.startsWith("@0xjimmy/preact/")
+        ? name.slice("@0xjimmy/preact/".length)
+        : (item.path
+            .replaceAll("\\", "/")
+            .match(/(?:^|\/)lib\/preact\/(.+)/)?.[1]
+            ?.replace(/\.[cm]?[jt]sx?$/, "") ?? "");
+      if (/^(?:build|cloudflare|cache\/file)(?:\/|$)/.test(subpath) || /^@cloudflare\/(build-output-utils|config)$/.test(name))
         throw new Error("Build input in application bundle: " + name);
       if ((browser || target === "fetch") && (isBuiltin(name) || /^(?:node:|bun:)/.test(name))) throw new Error("Platform import in portable bundle: " + name);
-      if (browser && /^@0xjimmy\/preact\/(?:cache|framework|server)$/.test(name)) throw new Error("Server import in browser bundle: " + name);
-      if (!browser && name === "@0xjimmy/preact/client") throw new Error("Browser entry in server bundle: " + file);
+      if (browser && /^(?:cache|framework|server)(?:\/|$)/.test(subpath)) throw new Error("Server import in browser bundle: " + name);
+      if (!browser && /^client(?:\/|$)/.test(subpath)) throw new Error("Browser entry in server bundle: " + file);
     }
   }
   if (runtimes.size > 1) throw new Error("Multiple Preact runtimes: " + [...runtimes].join(", "));

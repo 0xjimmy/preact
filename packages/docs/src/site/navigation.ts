@@ -27,6 +27,7 @@ export const sections = {
     ["Overview", "/docs"],
     ["Project setup", "/docs/setup"],
     ["Project structure", "/docs/structure"],
+    ["Agents", "/docs/agents"],
   ],
   "/framework": [...framework, ["Examples", "/framework/examples"]],
   "/components": [
