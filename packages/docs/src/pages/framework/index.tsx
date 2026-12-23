@@ -10,7 +10,7 @@ import { createProject } from "../../site/commands";
 import { Example } from "./preview";
 
 function Source({ file }: { file: keyof typeof examples }) {
-  return <CodeBlock label={file} code={examples[file].trimEnd()} collapsible collapsedHeight={235} syntaxHighlighting={false} />;
+  return <CodeBlock label={file} code={examples[file].trimEnd()} collapsible collapsedHeight={235} />;
 }
 
 type Section = readonly [id: string, title: string, content: ComponentChildren];
@@ -33,7 +33,6 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           <Example path="" title="Preact and Hono starter" />
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/client.ts"
             code={`import { hydrateIslands, prefetchLinks } from "../lib/preact/client";
 
@@ -90,7 +89,6 @@ prefetchLinks();`}
           </p>
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { html } from "../lib/preact/server";
 
@@ -114,7 +112,6 @@ app.get("/live", (c) =>
           </p>
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/client.ts"
             code={`import { hc } from "hono/client";
 import type { api as App } from "./search-api";
@@ -135,7 +132,6 @@ if (response.status === 200) console.log((await response.json()).topics);`}
           </p>
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { validator } from "hono/validator";
 
@@ -164,7 +160,6 @@ app.post("/hello", validator("form", (form, c) => {
           <Example path="/about" title="Static HTML without scripts" />
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { page } from "../lib/preact/server";
 
@@ -186,7 +181,6 @@ app.get("/posts/:slug", page({
           <Example path="/stream" title="Ordered stream" live defer compact />
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { stream } from "../lib/preact/server";
 
@@ -210,7 +204,6 @@ app.get("/stream", (c) => stream(c, async function* (signal) {
           <Example path="/progressive" title="Progressive sections" live defer compact />
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { progressive } from "../lib/preact/server";
 
@@ -221,7 +214,6 @@ app.get("/progressive", (c) => progressive(c, [
           />
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/client.ts"
             code={`import { activateFragments } from "../lib/preact/client";
 
@@ -243,7 +235,6 @@ activateFragments();`}
           </p>
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { Deferred, page } from "../lib/preact/server";
 
@@ -266,7 +257,6 @@ app.get("/fragment/time", (c) => c.html("<p>" + new Date().toISOString() + "</p>
           <p>The preview mounts the form directly. To use an island for the same form, register the search component in both files.</p>
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { island, page } from "../lib/preact/server";
 import { Search as SearchForm } from "./search";
@@ -278,7 +268,6 @@ app.get("/client", page({ script: assets.client, prerender: true }, () =>
           />
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/client.ts"
             code={`import { hydrateIslands } from "../lib/preact/client";
 
@@ -302,7 +291,6 @@ hydrateIslands({ search: async () => ({ default: (await import("./search")).Sear
           <Example path="/islands" title="Island activation modes" />
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { island, IslandClicks, page } from "../lib/preact/server";
 import Counter from "./counter";
@@ -318,7 +306,6 @@ app.get("/islands", page({ head: <IslandClicks />, script: assets.client }, () =
           </p>
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/client.ts"
             code={`import { hydrateIslands } from "../lib/preact/client";
 
@@ -349,7 +336,6 @@ hydrateIslands({ counter: () => import("./counter") });`}
           <Example path="/articles/one" title="Two articles with a persistent header" defer />
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/client.ts"
             code={`import { hydrateIslands, prefetchLinks } from "../lib/preact/client";
 
@@ -382,7 +368,6 @@ prefetchLinks({ target: "main", islands, hoverDelay: 80 });`}
           <Example path="/cached/one" title="On-demand page cache" live />
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { createCache } from "../lib/preact/cache";
 import { page } from "../lib/preact/server";
@@ -411,7 +396,6 @@ app.get("/cached/:item", cache.response(policy, (request) => app.fetch(request))
           <p>Reuse the cache instance from the page example.</p>
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { page } from "../lib/preact/server";
 
@@ -466,7 +450,6 @@ app.get("/data", page(async () => {
           </p>
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="build.ts"
             code={`import { build } from "./lib/preact/build";
 
@@ -492,7 +475,6 @@ await build({
           </p>
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { staticRoute } from "../lib/preact/server";
 
@@ -518,7 +500,6 @@ app.get("/articles/:slug", staticRoute({
           <Example path="/article" title="Responsive image and native disclosure" defer />
           <CodeBlock
             wrap
-            syntaxHighlighting={false}
             label="src/app.tsx"
             code={`import { page } from "../lib/preact/server";
 
