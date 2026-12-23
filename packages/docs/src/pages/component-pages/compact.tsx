@@ -111,7 +111,7 @@ function EmptyProjects({ class: className }: { class?: string } = {}) {
       </EmptyContent>
       <Button variant="link" size="sm" class="text-muted-foreground" asChild>
         <a href="/components/installation">
-          Learn More <ChevronRight aria-hidden="true" />
+          Component installation guide <ChevronRight aria-hidden="true" />
         </a>
       </Button>
     </Empty>

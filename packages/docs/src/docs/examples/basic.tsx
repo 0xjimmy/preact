@@ -420,8 +420,15 @@ const entries: ComponentDoc[] = [
     exportName: "Progress",
     preview: () => (
       <div class="grid w-full max-w-sm gap-3">
-        <Progress value={64} aria-label="Upload progress" />
-        <Progress value={32} aria-label="Upload progress" />
+        {Object.entries({ Photos: 64, Videos: 32 }).map(([name, value]) => (
+          <div key={name} class="grid gap-2 text-sm">
+            <span class="flex justify-between">
+              {name}
+              <span class="text-muted-foreground">{value}%</span>
+            </span>
+            <Progress value={value} aria-label={name} />
+          </div>
+        ))}
       </div>
     ),
   },

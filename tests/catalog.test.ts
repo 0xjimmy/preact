@@ -97,6 +97,11 @@ test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/publi
       continue;
     }
     const html = readFileSync(file, "utf8");
+    if (/<a\b[^>]*>\s*(?:learn more|click here|read more)\s*(?:<svg\b|<\/a>)/i.test(html)) incomplete.push(`Generic link on ${route}`);
+    if (route === "/examples/article") {
+      const sources = [...html.matchAll(/srcset="[^"]*?(\/demo-images\/[^", ]+) 2x"/gi)];
+      if (sources.length !== 2 || sources.some(([, url]) => !existsSync("packages/docs/dist/public" + url))) incomplete.push("Missing high-density article image");
+    }
     if (/\.tar\.gz|Download files|Download theme files/.test(html)) incomplete.push(`Archive link on ${route}`);
     const detail = !guides.has(route) && route.match(/^\/components\/(?:(ai-elements|utils)\/)?([^/]+)$/);
     if (detail) {

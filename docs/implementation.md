@@ -20,7 +20,7 @@ The remaining release check is [CDN verification](#5-implement-caching-and-regen
 - `9d34661` reduces work during hydration and measures it separately from browser script time.
 - `eaaa013` records the hydration and Bun preview cache checks.
 - The private package exposes `/framework` and `/ui`. The site separates `/docs`, `/framework` and `/components`. The [test guide](testing.md) covers section navigation, links and redirects.
-- Local verification covers the framework, the application shell and representative controls. A full review of the existing UI catalog is outside this change.
+- The [site audit](testing.md#site-audit) checks every document in the production build on mobile and desktop. Separate interaction tests cover the application shell and individual controls.
 
 The standalone test installed a local archive in a clean directory and used the generated application.
 The Bun build, TypeScript check and Cloudflare dry run succeeded. Both local workerd and the Bun container returned 200 for the home page, the script-free page, the live page and JSON. A missing URL returned 404.
@@ -112,16 +112,92 @@ They are observations for comparison. The test runner's accepted baselines stay 
 - [x] Exercise the `create` and `add` commands in a new directory and in a nonempty project. Preserve existing files.
 - [x] Pack the library. Install the actual artifact outside the workspace and check subpath resolution and type inference.
 - [x] Format edited files with `bun fmt`. Run `bun lint` before regeneration and `bun run check` after it.
-- [x] Run builds and measurements serially. Use the [test commands](testing.md). Keep the previous reports separate.
+- [x] Run builds and timing comparisons serially. Use the [test commands](testing.md). Keep the previous reports separate.
 - [x] Run framework scenarios and inspect representative framework views at 390 and 1024 pixels in light and dark themes.
 - [x] Check disabled controls, keyboard focus, RTL, reduced motion, narrow screens, and unaffected siblings.
 - [x] Record source size, script transfer, render counts, DOM changes, regressions, and missing evidence. Keep the working tree clean.
 
+## Site audit and fixes
+
+Use the [site audit](testing.md#site-audit) from `7e09060` to find repeated failures. Group the results by rule and entry. Check the individual page when a finding affects one URL.
+The changes include the following fixes and regression checks.
+
+| Area             | Change                                                                                                              | Check                                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| Landing feed     | Render the cards as inert HTML outside the hydrated root. Fade the grid into the page at both edges and the bottom. | Keep the center card aligned and the header visible. Scrolling must not load a script.                 |
+| Gallery          | Let each card mount its own restart button with its preview.                                                        | Keep every link in the HTML. Restart one example without replacing the filter.                         |
+| Direct previews  | Build a script for each example group. Share the preset frame and include a notification host.                      | Load one script per URL. Apply the theme and dismiss a toast without replacing the trigger.            |
+| Component guides | Measure the first example immediately. Let the browser defer layout for later examples.                             | Check the position of the installation section during first paint.                                     |
+| Dates            | Reuse locale formats in the browser. Mount the calendar when its popover first opens.                               | Keep the selected month across Escape and reopen. Return focus to the trigger.                         |
+| Installation     | Put the copy button next to the package manager tab list.                                                           | Use the arrow keys and Enter. Keep the copy control and the selected command in sync.                  |
+| Shared controls  | Fix contrast, accessible names, target sizes and heading levels. Allow long dashboard names to wrap.                | Check light, dark and RTL layouts. Test with a keyboard and run axe before and after activation.       |
+| Documents        | Use one description per page and one main landmark around progressive slots.                                        | Check prerendered, live and streamed documents. Keep the theme script next to the charset declaration. |
+| Empty state      | Name the component installation guide in the link.                                                                  | Check the guide and standalone preview for descriptive links.                                          |
+| Progress         | Show each upload name and percentage next to its bar.                                                               | Check that both bars have visible text and matching accessible values.                                 |
+| Responsive image | Supply a 2× source for both office photos.                                                                          | Select the image by screen width and pixel density. Keep the disclosure usable without JavaScript.     |
+| Deferred content | Let a closed disclosure wait for the reader before requesting a private fragment.                                   | Open it and verify that the protected request still fails without access. Keep its fallback.           |
+
+The [production manifest](build.md) records the following sizes in bytes. HTML sizes are before compression.
+The last row gives the gzip size per script across 80 standalone component previews. The two Create previews have a separate entry.
+
+| Output                | `a589f90` |     `990c890` |
+| --------------------- | --------: | ------------: |
+| Home HTML             |   168,551 |        78,132 |
+| Gallery HTML          |   225,123 |       148,040 |
+| AI gallery HTML       |    89,435 |        72,309 |
+| Date picker HTML      |   602,972 |       114,008 |
+| Calendar HTML         |   825,899 |       772,655 |
+| Direct preview script |   153,769 | 26,684–62,906 |
+
+### Local results
+
+The first [parallel audit](testing.md#site-audit) covered 263 URLs in 7 minutes 47 seconds on an eight-core Ryzen 9 6900HS.
+It used Lighthouse 13.6 with Chromium 159, extensions disabled, one mobile run and one desktop run for each page.
+On the same 24 mobile pages, median blocking time was 12 ms with one browser, 24 ms with eight and 231 ms with twenty.
+This comparison uses the first run for each page. Use one browser for timing comparisons.
+
+The initial run found eight failed or incomplete checks. The fixes covered the Empty links, the article image and the Progress labels.
+The mobile Create preview also fell below the performance target. The incremental check repeated 202 checks, including every previous failure and all live routes.
+It reused 324 checks after comparing 209 distinct static resources and their gzip copies. The repeat took 2 minutes 55 seconds.
+
+All 526 checks passed the budgets. Desktop performance was 100 on all 263 pages. Mobile performance was 100 on 239 pages and 95 to 99 on 24 pages.
+The calendar guide scored 95. Accessibility, Best Practices and SEO scored 100 on every page. All rows passed both Agentic Browsing checks.
+In three separate mobile runs with one browser, Home and Gallery each scored 100 every time. The Create preview scored 99, 100 and 99.
+These are local preview results. They do not measure Cloudflare network latency or edge cache hits.
+
+The mobile timing check used a 390 px viewport and a fourfold CPU slowdown in Chromium 159.
+Each value is the median of three separate loads. The test waited for fonts and another 410 ms before reading the browser counters.
+The first build was `a589f90`. The second was `990c890`. These times include the initial interaction setup.
+
+| Page              | Elements before and after | Script time (ms) | Total task time (ms) |
+| ----------------- | ------------------------: | ---------------: | -------------------: |
+| Home              |                 949 → 511 |        140 → 147 |            812 → 567 |
+| Gallery           |             1,443 → 1,138 |        347 → 289 |            770 → 673 |
+| Date picker       |               1,664 → 739 |        585 → 389 |          1,185 → 830 |
+| Calendar          |             2,218 → 2,117 |        754 → 582 |        1,842 → 1,259 |
+| Accordion preview |                   32 → 33 |         186 → 76 |            340 → 224 |
+
+Home used less total time. Its script time rose by 7 ms. The ranges for the three runs overlap, so the test does not establish a change in script speed.
+
+The production check passed 76 tests with 3,404 assertions. Both hybrid and static browser tests passed. The Cloudflare build passed a dry run.
+The component suite passed 115 interaction tests and 18 presentation tests with no axe violations. The layout checks passed for all 133 examples in both themes at 390 and 1024 pixels.
+
+The inspector counts local source files, including their dependencies. The render and DOM counts cover the first action.
+
+| Example     | First action      | Source bytes | Initial nodes | Renders | DOM changes |
+| ----------- | ----------------- | -----------: | ------------: | ------: | ----------: |
+| Catalog     | Enter text        |       24,889 |            27 |       6 |           4 |
+| Slider      | Change the value  |       14,766 |             1 |       0 |           1 |
+| Date picker | Open the calendar |       63,438 |             6 |     164 |          11 |
+
+The date picker moves calendar setup to the first open. Closing and reopening it preserved the month and selection.
+Restarting a gallery example left the filter in place. The component and AI galleries kept all 101 links.
+
 ## Mobile gallery verification
 
-Run [the Lighthouse check](testing.md#framework) on `/components/gallery` with the production Bun preview.
+Run [the site audit](testing.md#site-audit) on `/components/gallery` with the production Bun preview.
 The baseline used the section build at `2580170` with gzip enabled. This isolates the effects of the new code and CSS split and the changes to offscreen cards.
-The table shows medians from three alternating runs per build in Chromium 159 with extensions off. Lighthouse 13.6 simulated a 150 ms round trip and a fourfold CPU slowdown.
+The table shows medians from three alternating runs per build through `a589f90` in Chromium 159 with extensions off. Lighthouse 13.6 simulated a 150 ms round trip and a fourfold CPU slowdown.
 
 | Measurement              | Baseline | Updated |
 | ------------------------ | -------: | ------: |
