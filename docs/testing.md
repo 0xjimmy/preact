@@ -6,16 +6,24 @@ Run this at the repository root with Bun, Node.js 22.19 or later and a local Chr
 Set `CHROME_PATH` if the browser is outside the usual locations. The command installs the pinned [audit tools](../bench/site/package.json) in their own directory.
 
 ```sh
-bun run audit:site
+bun run audit:site --concurrency 8
+bun run audit:site --concurrency 8 --changed
 bun run audit:site --runs 3
 bun run audit:site --mobile --runs 3 / /components/gallery
 bun run audit:site --desktop /components/calendar
 ```
 
 The first command builds the production site, takes a copy and runs Lighthouse on every page on mobile and desktop.
-Each navigation has a fresh browser context with extensions disabled. Lighthouse uses the standard mobile and desktop profiles.
+Use `--concurrency` to run up to 20 independent browsers. Start with 4 to 8 on a laptop. The default is one browser.
+Parallel runs share CPU and memory. Use them to check coverage and find problems. Repeat slow pages with `--runs 3` and one browser before comparing timings.
+The report records the browser count. Each navigation has a fresh browser context with extensions disabled. Lighthouse uses the standard mobile and desktop profiles.
 The same Bun server handles all requests in a run. A page can reuse server data according to its cache policy. The browser starts each navigation with empty storage.
 Run timing tests in sequence on an idle machine. A local preview measures this build on this machine. Test the deployed origin separately for network and cache behavior.
+
+After a source edit, add `--changed` to the previous command before you rebuild. Keep the last production output and report in place.
+The command rebuilds and checks the recorded network requests. It reuses a result only if the document and all requested static files, including the gzip copies, are byte-for-byte identical.
+It checks live routes, failed checks and missing samples again. The report identifies each reused result and its source build.
+Use the same browser count, devices, paths and run count. Start a fresh run to measure new timings.
 
 Open `bench/results/site/index.html` directly. Use `report.json` for scripts. A device or path filter writes to `bench/results/site-focus` and leaves the full report in place.
 Sort by a column, filter by device, status or rule, then open a row for the individual scores, findings, timings and compressed Lighthouse JSON.
@@ -25,7 +33,7 @@ An estimate of unused JavaScript or CSS only covers that navigation. Exercise me
 
 | Check                                 | Pass criterion                                                                    |
 | ------------------------------------- | --------------------------------------------------------------------------------- |
-| Performance                           | Median of at least 95. Use three runs for a release.                              |
+| Performance                           | Median of at least 95. Use three serial runs to confirm performance.              |
 | Accessibility, Best Practices and SEO | 100 on every run                                                                  |
 | Agentic Browsing                      | Pass all applicable checks on every run. The report uses the Lighthouse fraction. |
 | Coverage                              | Every requested page returns the expected document and completes all runs         |
@@ -33,7 +41,7 @@ An estimate of unused JavaScript or CSS only covers that navigation. Exercise me
 A slow run remains visible even if the median passes. The report uses the median for each timing and the lowest result for each other category.
 A failed budget, missing score or browser error sets a failing exit code. The report saves each completed set of runs for one URL and device.
 After an interruption, repeat the same command with `--resume`. For example, run `bun run audit:site --runs 3 --resume`.
-Resume uses the existing build. Start a fresh audit after an edit. A change to the build, browser, audit tools or selection prevents reuse.
+Resume uses the existing build. After an edit, rebuild with a fresh or incremental audit. A change to the build, browser, concurrency, audit tools or selection prevents reuse.
 
 The [inventory](../bench/site/routes.ts) takes every prerendered path and each live HTML route from the build manifest.
 Give each parameterized route concrete examples. The audit uses both cache keys and a search query.

@@ -72,7 +72,7 @@ Use the [specification](framework.md) for module boundaries and the [implementat
 | `bun run build:starter` or `bun run build:cli`          | Build the reference app or stage the packages.                                                                   |
 | `bun run typecheck`                                     | Generate docs inputs and check workspace types.                                                                  |
 | `bun run test:framework`                                | Build the docs and run the Chromium interaction, layout and theme tests.                                         |
-| `bun run audit:site`                                    | Check all page scores with Lighthouse. See [Site audit](testing.md#site-audit).                                  |
+| `bun run audit:site --concurrency 8`                    | Check all page scores with Lighthouse. See [Site audit](testing.md#site-audit).                                  |
 | `bun bench tabs` or `bun bench --page /components/tabs` | Measure a control or a page. Open the [dev inspector](http://localhost:5173/bench?name=tabs) to inspect updates. |
 | `bun run clean`                                         | Remove builds and generated files. Keep browser reports and baselines.                                           |
 

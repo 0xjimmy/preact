@@ -1,13 +1,15 @@
 import { budgets, categories, type Device, type Row, type groupFindings } from "./scores";
 
+type ReportRow = Row & { reusedFrom?: string };
+
 export type Report = {
-  config: { build: string; browser: string; node: string; lighthouse: string; runs: number; devices: Device[]; paths: string[] };
+  config: { build: string; browser: string; node: string; lighthouse: string; runs: number; concurrency: number; devices: Device[]; paths: string[] };
   started: string;
   updated: string;
   budgets: typeof budgets;
   available: number;
   excluded: Record<string, string>;
-  rows: Row[];
+  rows: ReportRow[];
   findings: ReturnType<typeof groupFindings>;
 };
 
@@ -17,7 +19,7 @@ const columnCount = labels.length + 2;
 const ms = (n: number) => Math.round(n) + " ms";
 const kb = (n: number) => (n / 1024).toFixed(1) + " KiB";
 
-function line(row: Row, i: number) {
+function line(row: ReportRow, i: number) {
   const { path, section, device, samples, status, scores, agent, metrics, issues } = row;
   const runs = samples.map(
     ({ raw, scores, agent, metrics, warnings }, j) => `<li>
@@ -40,6 +42,7 @@ function line(row: Row, i: number) {
     <tr><th scope="row"><button aria-expanded="false" aria-controls="d${i}">${escape(path)}</button><small>${escape(section)} · <span class="${status}">${status}</span></small></th>
     <td>${device}</td>${cells}</tr>
     <tr id="d${i}" hidden><td colspan="${columnCount}"><div>${row.error ? `<p class="fail">${escape(row.error)}</p>` : ""}
+    ${row.reusedFrom ? `<p>All requested files were unchanged since build ${escape(row.reusedFrom.slice(0, 12))}.</p>` : ""}
     <ul>${details?.join("") ?? ""}</ul><ol>${runs.join("")}</ol></div></td></tr></tbody>`;
 }
 
@@ -72,7 +75,8 @@ export function render(report: Report) {
   @media(max-width:680px){dl{grid-template-columns:1fr 1fr}input{flex-basis:100%}select{flex:auto}th,td{padding:.55rem}body{font-size:13px}}
   </style></head><body><main>
   <header><div><small>@0xjimmy/preact · Production preview</small><h1>Site audit</h1></div><a href="report.json">Open JSON</a></header>
-  <p>Lighthouse ${escape(config.lighthouse)} · ${escape(config.browser)} · ${config.runs} run${config.runs === 1 ? "" : "s"} per profile · ${escape(updated.slice(0, 16).replace("T", " "))} UTC</p>
+  <p>Lighthouse ${escape(config.lighthouse)} · ${escape(config.browser)} · ${config.runs} run${config.runs === 1 ? "" : "s"} per profile · ${config.concurrency === 1 ? "Serial" : config.concurrency + " parallel browsers · Shared CPU can affect timings"} · ${escape(updated.slice(0, 16).replace("T", " "))} UTC</p>
+  ${rows.some((r) => r.reusedFrom) ? `<p>Reused ${rows.filter((r) => r.reusedFrom).length} checks with identical static responses. All other checks run again.</p>` : ""}
   <dl>${count("Page URLs", config.paths.length + " / " + available)}${count("Completed checks", done.length + " / " + rows.length)}${count("Perfect on every run", rows.filter((r) => r.status === "pass").length)}${count("Below budget or failed", failed.length)}</dl>
   ${patterns.length ? `<details><summary>Findings by rule and entry (${patterns.length})</summary><ul>${patterns.join("")}</ul></details>` : ""}
   <details><summary>Scoring and coverage</summary>
