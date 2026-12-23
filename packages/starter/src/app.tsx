@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import { validator } from "hono/validator";
-import { html, island, IslandClicks, page } from "@0xjimmy/preact/framework";
-import type { AssetMap } from "@0xjimmy/preact/build";
+import { html, island, IslandClicks, page } from "../lib/preact/server";
+import type { AssetMap } from "../lib/preact/build";
 import type { entries } from "../build";
 import Counter from "./counter";
 

@@ -5,7 +5,7 @@ import type { SamplePath } from "./files";
 
 // Index the examples without mounting a preview or importing its source into this entry.
 const examples = [
-  ["Starter and native form", "", "/getting-started#start", "Build a page with one counter and an HTML form."],
+  ["Starter and native form", "", "#start", "Build a page with one counter and an HTML form."],
   ["Static HTML", "/about", "/rendering#static", "Read a page with no scripts."],
   ["Responsive image", "/article", "/build#assets", "Resize the page and open the native disclosure."],
   ["Server rendering", "/live", "/routing#request", "Read a new timestamp on every request.", true],
@@ -23,10 +23,10 @@ const examples = [
 export function ExampleIndex() {
   return (
     <Page class="max-w-5xl pt-12">
-      <PageHeader title="Framework" description="Use Hono routes to return Preact pages. Open a guide for the source and configuration, or run the example directly.">
+      <PageHeader title="Examples" description="Open a guide for the source and configuration, or run each route directly.">
         <div class="mt-3 flex flex-wrap gap-2">
           <Button asChild>
-            <a href="/framework/getting-started">
+            <a href="/framework">
               Get started <ArrowRight class="rtl:rotate-180" aria-hidden="true" />
             </a>
           </Button>
@@ -38,7 +38,7 @@ export function ExampleIndex() {
           </Button>
         </div>
       </PageHeader>
-      <h2 class="mt-4 mb-3 text-xl font-semibold tracking-tight">Examples</h2>
+      <h2 class="mt-4 mb-3 text-xl font-semibold tracking-tight">Runnable routes</h2>
       {staticOnly && <p class="mb-4 text-sm text-muted-foreground">This site uses static files. For live routes, open the guide to read the source and configuration.</p>}
       <ul class="divide-y border-y">
         {examples.map(([name, path, guide, description, live]) => (

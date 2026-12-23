@@ -4,8 +4,8 @@ import { navigation, sections } from "../site/navigation";
 import { Page, PageHeader } from "../site/page";
 
 const overview = {
-  "/framework": "Start a Hono app, choose how to render each route and deploy it.",
-  "/components": "Install the UI package or copy the files for one component.",
+  "/framework": "Start a standalone Hono app, choose how to render each route and deploy it.",
+  "/components": "Copy only the controls, styles and dependencies your app needs.",
   "/blocks": "Adapt complete layouts for dashboards, sidebars and sign-in forms.",
   "/charts": "Plot typed rows in SVG and compare line, area and bar charts.",
   "/typeset": "Set the type scale and spacing for articles, chat and Markdown.",
@@ -15,7 +15,7 @@ const overview = {
 export function Directory() {
   return (
     <Page class="max-w-6xl pt-12">
-      <PageHeader title="Documentation" description="Set up a Preact app, then choose the framework features or components you need.">
+      <PageHeader title="Documentation" description="Clone the standalone Preact and Hono starter, then copy only the UI components you need.">
         <div class="mt-3 flex flex-wrap gap-2">
           <Button asChild>
             <a href="/docs/setup">
@@ -23,7 +23,7 @@ export function Directory() {
             </a>
           </Button>
           <Button asChild variant="outline">
-            <a href="/docs/packages">Package exports</a>
+            <a href="/docs/structure">Project structure</a>
           </Button>
         </div>
       </PageHeader>

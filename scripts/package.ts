@@ -24,9 +24,16 @@ function template() {
   function visit(prefix = "") {
     for (const entry of readdirSync(join(root, prefix), { withFileTypes: true })) {
       const path = prefix + entry.name;
-      if (entry.isDirectory() && ["src", "public"].includes(path)) visit(path + "/");
+      if (entry.isDirectory() && (["src", "public", "lib", "scripts"].includes(path) || path.startsWith("lib/"))) visit(path + "/");
       if (!entry.isFile()) continue;
-      if (allowed.has(path) || /^src\/[\w-]+\.(ts|tsx|css)$/.test(path) || /^public\/[\w-]+\.(txt|svg|css|html)$/.test(path)) files[path] = readFileSync(join(root, path), "utf8");
+      if (
+        allowed.has(path) ||
+        /^src\/[\w-]+\.(ts|tsx|css)$/.test(path) ||
+        /^public\/[\w-]+\.(txt|svg|css|html)$/.test(path) ||
+        /^lib\/preact\/.+\.(tsx?|mjs|mts|d\.mts)$/.test(path) ||
+        path === "scripts/ui.ts"
+      )
+        files[path] = readFileSync(join(root, path), "utf8");
     }
   }
   visit();

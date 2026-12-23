@@ -46,7 +46,7 @@ built("each docs page loads one section script and server-rendered examples stay
     expect(src, slug).not.toBe(assets.catalog);
   }
   expect(byPath.get("/components/tabs")).toBe(byPath.get("/components/accordion"));
-  for (const path of ["/components/tabs", "/framework/getting-started", "/components/installation"]) {
+  for (const path of ["/components/tabs", "/framework", "/components/installation"]) {
     expect(scripts.get(byPath.get(path)!)!.bytes, path).toBeLessThan(250_000);
   }
   for (const [path, limit] of [
@@ -175,7 +175,9 @@ built("the docs publish the source that runs and keep live routes outside public
   const server = await preview({ outDir: root, port: 0 });
   try {
     for (const [old, current] of [
-      ["/docs/framework", "/framework/getting-started"],
+      ["/docs/packages", "/docs/structure"],
+      ["/docs/framework", "/framework"],
+      ["/framework/getting-started", "/framework"],
       ["/docs/framework/cache/", "/framework/cache"],
       ["/docs/ai-elements/file-tree", "/components/ai-elements/file-tree"],
       ["/docs/components", "/components/gallery"],

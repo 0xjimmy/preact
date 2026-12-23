@@ -19,7 +19,7 @@ if (!existsSync(registry)) {
 }
 const files = new Map<string, string>();
 for (const name of names) {
-  if (!/^[a-z0-9-]+$/.test(name) || !existsSync(new URL(name + ".json", registry))) {
+  if (name === "index" || !/^[a-z0-9-]+$/.test(name) || !existsSync(new URL(name + ".json", registry))) {
     console.error("Unknown component:", name);
     process.exit(1);
   }

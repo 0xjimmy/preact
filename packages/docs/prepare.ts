@@ -100,9 +100,20 @@ export async function prepare() {
   await prepareEntries();
   await save("icon", "data:image/svg+xml," + encodeURIComponent((await Bun.file(join(import.meta.dir, "public/favicon.svg")).text()).trim()));
   const setting = (key: string) => Bun.env["SITE_" + key] ?? Bun.env["VITE_" + key];
+  for (const name of ["ui.ts", "create.ts"]) {
+    const source = Bun.file(join(import.meta.dir, "../../scripts", name));
+    const target = join(import.meta.dir, "public", name);
+    if (name === "ui.ts" || (await source.exists())) {
+      const text = await source.text();
+      if (!(await Bun.file(target).exists()) || (await Bun.file(target).text()) !== text) await Bun.write(target, text);
+    }
+  }
+  const ref = setting("REPOSITORY_REF") || "main";
   await save("distribution", {
     repository: (setting("REPOSITORY_URL") ?? framework.repository.replace("github:", "https://github.com/")).replace(/\/+$/, ""),
-    ref: setting("REPOSITORY_REF") || "main",
+    ref,
+    rawBase: "https://raw.githubusercontent.com/0xjimmy/preact/" + ref,
+    registryUrl: (setting("ORIGIN") || "https://preact.0xjimmy.xyz").replace(/\/+$/, "") + "/r",
     sources: (setting("SOURCE_URL") || "/r").replace(/\/+$/, ""),
     packageName: setting("UI_PACKAGE") || framework.name + "/ui",
     installer: setting("INSTALLER_PACKAGE") || "",

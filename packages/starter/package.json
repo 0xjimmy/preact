@@ -4,7 +4,6 @@
   "type": "module",
   "version": "0.1.0",
   "dependencies": {
-    "@0xjimmy/preact": "workspace:*",
     "preact": "11.3.0",
     "hono": "5.0.4",
     "preact-render-to-string": "6.8.4",
@@ -18,11 +17,12 @@
     "@types/bun": "1.5.0"
   },
   "scripts": {
+    "add": "bun scripts/ui.ts add",
     "dev": "bun --watch dev.ts",
     "build": "bun build.ts",
     "build:static": "bun build.ts --static",
     "preview": "bun dev.ts --preview",
-    "build:cf": "bun run build && node --input-type=module -e \"import { packageCloudflare } from '@0xjimmy/preact/cloudflare'; await packageCloudflare()\"",
+    "build:cf": "bun run build && node --input-type=module -e \"import { packageCloudflare } from './lib/preact/cloudflare/index.mjs'; await packageCloudflare()\"",
     "check": "tsc --noEmit && bun run build"
   }
 }

@@ -19,6 +19,8 @@
     "pack:local": "bun run build:cli && cd dist/package && bun pm pack --filename ../preact.tgz --quiet",
     "create:app": "bun run pack:local && bun dist/package/cli.js create --archive dist/preact.tgz",
     "registry": "bun scripts/registry.ts",
+    "sync:starter": "bun scripts/sync-starter.ts",
+    "hooks": "git config core.hooksPath .githooks",
     "prepare:docs": "bun run --cwd packages/docs prepare:site",
     "typecheck": "bun run prepare:docs && bun --bun run tsc --noEmit",
     "lint": "bun lint --no-script --max-warnings=0 packages bench scripts tests && bun test",
@@ -27,7 +29,7 @@
     "audit:site": "bun bench/site.ts",
     "audit": "bun bench/audit.ts",
     "bench": "bun bench/run.ts",
-    "clean": "rm -rf packages/docs/dist packages/docs/.generated packages/docs/.cloudflare/output packages/docs/public/r packages/docs/public/fonts packages/starter/dist packages/starter/.cloudflare/output dist/cli dist/package dist/preact.tgz"
+    "clean": "rm -rf packages/docs/dist packages/docs/.generated packages/docs/.cloudflare/output packages/docs/public/r packages/docs/public/fonts packages/docs/public/ui.ts packages/docs/public/create.ts packages/starter/dist packages/starter/.cloudflare/output dist/cli dist/package dist/preact.tgz"
   },
   "devDependencies": {
     "@types/bun": "1.5.0",

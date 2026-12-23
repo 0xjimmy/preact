@@ -17,7 +17,7 @@ type Section = readonly [id: string, title: string, content: ComponentChildren];
 type Article = { description: string; sections: Section[] };
 const guides: Record<(typeof framework)[number][1], () => Article> = {
   "/framework/api": apiGuide,
-  "/framework/getting-started": () => ({
+  "/framework": () => ({
     description: "Use Hono for HTTP, Preact 11 for HTML and Signals for the parts that change.",
     sections: [
       [
@@ -25,26 +25,15 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "Run the starter",
         <>
           <p>
-            Use Bun 1.5 at the repository root. The starter runs on port 5173. Set <code>PORT=5174</code> if the docs already use that port.
+            Create a standalone app with Bun 1.5. The starter bundles typed Hono and Preact glue in <code>lib/preact/</code> with no framework package dependency. See{" "}
+            <a href="/docs/setup">Project setup</a> for existing apps and workspace commands.
           </p>
-          <CodeBlock mode="terminal" code={"bun install --frozen-lockfile\nbun run dev:starter"} />
+          <CodeBlock mode="terminal" code={createProject} />
           <p>Open the address that Bun prints. Use the counter. Then submit the form with JavaScript disabled. The starter server returns a greeting after a valid submission.</p>
           <Example path="" title="Preact and Hono starter" />
           <p>
             Press <strong>Add one</strong>. Compare the initial value with the live count in <strong>Signals</strong>. The starter uses <code>IslandClicks</code> to keep early
             clicks while the browser entry loads. Drag the divider to resize the preview. Use the panel button to hide the tools.
-          </p>
-        </>,
-      ],
-      [
-        "project",
-        "Create a separate app",
-        <>
-          <p>Run this at the repository root. The command copies the starter and sets its package dependency to the local archive.</p>
-          <CodeBlock mode="terminal" code={createProject} />
-          <p>
-            Edit <code>src/app.tsx</code> to add a route. Run <code>bun run check</code> and <code>bun run preview</code> in the new app to test a production build.{" "}
-            <a href="/components/installation">UI components</a> are optional.
           </p>
         </>,
       ],
@@ -68,7 +57,8 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         <>
           <p>
             Open <strong>Source</strong> to see the Hono handler and the counter. Choose <code>src/app.tsx</code> for the full application. The docs mount it under{" "}
-            <code>/examples</code>. The standalone starter uses the site root. See <a href="/framework">all examples</a> or check the <a href="/framework/api">API reference</a>.
+            <code>/examples</code>. The standalone starter uses the site root. See <a href="/framework/examples">all examples</a>, inspect the{" "}
+            <a href="/docs/structure">project structure</a> or check the <a href="/framework/api">API reference</a>.
           </p>
         </>,
       ],
@@ -356,8 +346,7 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
         "Bun and containers",
         <>
           <p>
-            Run these commands in the <a href="/framework/getting-started#project">standalone app</a>. Set the host and port for Bun. For a container, keep the local archive and
-            lockfile in the build context.
+            Run these commands in the <a href="/docs/setup#app">standalone app</a>. Set the host and port for Bun. For a container, keep the lockfile in the build context.
           </p>
           <CodeBlock mode="terminal" code={"bun run build\nHOST=127.0.0.1 PORT=3000 bun run preview"} />
           <CodeBlock mode="terminal" code={"docker build -t preact-app .\ndocker run --rm -p 127.0.0.1:3000:3000 preact-app"} />
@@ -391,7 +380,7 @@ export function FrameworkPage({ path }: { path: keyof typeof guides }) {
       description={description}
       sections={sections.map(([id, label]) => ({ id, label }))}
       {...(index > 0 && { previous: link(framework[index - 1]!) })}
-      {...(index + 1 < framework.length && { next: link(framework[index + 1]!) })}
+      {...(index + 1 < framework.length ? { next: link(framework[index + 1]!) } : { next: { label: "Examples", href: "/framework/examples" } })}
     >
       {sections.map(([id, title, content]) => (
         <section key={id} class="grid min-w-0 grid-cols-1 gap-4 text-[0.9375rem] leading-7 [&>p_a]:underline [&>p_a]:underline-offset-4">

@@ -56,7 +56,7 @@ try {
     await evaluate(view, (key, mode) => (mode === null ? localStorage.removeItem(key) : localStorage.setItem(key, mode)), key, stored);
     // Hold back both styles and modules. The HTML alone must select the correct canvas.
     await view.cdp("Network.setBlockedURLs", { urls: ["*/assets/*.js", "*/assets/*.css"] });
-    await open("/framework/getting-started");
+    await open("/framework");
     await settle(view);
     const early = await read();
     assert.equal(early.first, expected, JSON.stringify({ system, stored, early }));
@@ -105,7 +105,7 @@ try {
     await Bun.sleep(20);
   }
   assert.equal((await read()).first, "dark");
-  await open("/framework/getting-started");
+  await open("/framework");
   await settle(view);
   await evaluate(view, (key) => document.querySelector("iframe")!.contentWindow!.localStorage.setItem(key, "light"), key);
   await settle(view);

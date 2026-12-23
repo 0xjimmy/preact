@@ -1,94 +1,72 @@
-# Use the private package
+# Distribution and copy-only setup
 
-The [framework](../packages/framework) and [UI](../packages/ui) ship in one local archive. The [starter](../packages/starter) and [docs](../packages/docs) are separate apps. These commands keep the package local.
+There is no npm package to install for the framework or UI. The [starter](../packages/starter) ships typed Hono + Preact glue directly in `lib/preact/`, and UI components copy into `src/` via [scripts/ui.ts](../scripts/ui.ts).
 
 ## Create a project
 
-From the repository root, use a new directory.
+Scaffold a standalone app from the public repository with Bun 1.5:
 
 ```sh
-bun install --frozen-lockfile
-bun run create:app ../my-app
-cd ../my-app
+curl -fsSL https://raw.githubusercontent.com/0xjimmy/preact/main/scripts/create.ts | bun - my-app
+cd my-app
 bun install
 bun run check
 bun run preview
 ```
 
-The command builds `dist/preact.tgz`, copies it to the new app and sets the package dependency to `file:./preact.tgz`. Keep that file with the app and its lockfile for clean installs and container builds. Run `bun dev` for editing.
-
-The [CLI](../scripts/cli.ts) checks the target before writing. It keeps unrelated files and stops on a starter file collision. The equivalent command after packing is `bun dist/package/cli.js create --archive dist/preact.tgz ../my-app`. Without `--archive`, `create` uses the package version, which requires access to a package registry that has that version.
+[scripts/create.ts](../scripts/create.ts) downloads only `packages/starter` from the GitHub archive (or `--from packages/starter` locally), checks for file collisions and symlinks before writing, preserves unrelated files and sets the app name in `package.json`. Run `bun dev` for editing.
 
 ## Use an existing project
 
-Run `bun run pack:local` at the repository root. Copy `dist/preact.tgz` to the app root. In the app, install the archive by name.
+Set Preact as the JSX runtime in `tsconfig.json` and download the copy script once:
 
 ```sh
-bun add @0xjimmy/preact@file:./preact.tgz
+curl -fsSL https://raw.githubusercontent.com/0xjimmy/preact/main/scripts/ui.ts -o scripts/ui.ts
 ```
 
-Use the [starter TypeScript settings](../packages/starter/tsconfig.json). The JSX import source is `preact`. The package ships TypeScript and TSX source. Use a tool that can compile it, such as Bun.
+Use the [starter TypeScript settings](../packages/starter/tsconfig.json). The JSX import source is `preact`.
 
-| Import suffix under `@0xjimmy/preact` | Purpose                                                                                                  |
-| ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `/framework`                          | Hono page handlers, documents, streams, fragments and islands. The `/server` alias has the same exports. |
-| `/client`                             | Island activation, navigation, prefetch and fragment loading                                             |
-| `/cache`, `/cache/file`               | Public data, page stores and a disk adapter                                                              |
-| `/build`                              | Bun development, build, prerender and preview                                                            |
-| `/cloudflare`                         | Cloudflare output. See the [optional build dependencies](cloudflare.md).                                 |
-| `/ui`, `/styles/*`                    | Preact controls and reusable CSS                                                                         |
+| Local path in starter             | Purpose                                                             |
+| --------------------------------- | ------------------------------------------------------------------- |
+| `lib/preact/server`               | Hono page handlers, documents, streams, fragments and islands       |
+| `lib/preact/client`               | Island activation, navigation, prefetch and fragment loading        |
+| `lib/preact/cache`                | Public data, page stores and disk adapter (`lib/preact/cache/file`) |
+| `lib/preact/build`                | Bun development, build, prerender and preview                       |
+| `lib/preact/cloudflare/index.mjs` | Cloudflare output packager for `cf`                                 |
+| `scripts/ui.ts`                   | Copy-only UI installer (`bun run add <component>`)                  |
 
 ## Use the UI
 
-Choose packaged imports or local source. In both cases, import the theme once and put overrides last. To support a saved theme, put [ThemeScript](api.md#set-the-theme-before-the-first-paint) first in the document head.
-
-### Packaged imports
-
-```tsx
-import { Button } from "@0xjimmy/preact/ui";
-
-export function Save() {
-  return <Button type="submit">Save</Button>;
-}
-```
-
-For `src/index.css`, tell Tailwind to scan the installed UI.
-
-```css
-@import "tailwindcss";
-@import "@0xjimmy/preact/styles/globals.css";
-@source "../node_modules/@0xjimmy/preact/ui";
-```
-
 ### Copy components
 
-Run these commands from the app. Use relative imports such as `./components/ui/button` from `src/app.tsx`. In the docs, `@/` means `src/`.
+In a starter app (or after downloading `scripts/ui.ts`), copy the theme stylesheet and any controls into `src/`. Use relative imports such as `./components/ui/button` from `src/app.tsx`, or `@/` when configured in `tsconfig.json`.
 
 ```sh
-bun add preact @preact/signals lucide-preact
-bun run preact add styles button
+bun run add styles button
 ```
 
-The [registry](../packages/ui/registry.json) maps names to files. The build follows local imports and writes one file list per entry. The CLI copies the requested files and their dependencies under `src`. It preserves existing files. The Manual tab on each component page uses the same lists at `/r`. No separate service is needed.
+The [registry](../packages/ui/registry.json) maps names to source entries. [scripts/registry.ts](../scripts/registry.ts) follows local imports and emits per-component file bundles (`r/<name>.json`) plus `r/index.json` with external npm dependencies. `scripts/ui.ts` copies only missing files, preserves local edits unless `--force` is passed and reports any missing npm dependencies (or installs them with `--install`). The Manual tab on each component page uses the same `/r` JSON files.
 
-For this path, import the local theme in `src/index.css`.
+Import the local theme in `src/index.css`:
 
 ```css
 @import "tailwindcss";
 @import "./styles/globals.css";
 ```
 
+To support a saved theme without flash, put [ThemeScript](api.md#set-the-theme-before-the-first-paint) first in the document head.
+
 ### Compile the CSS
 
-Use the app's Tailwind v4 build if it already has one. Otherwise, run the CLI from the app root and repeat the second command when classes or styles change.
+Use the app's Tailwind v4 build if it already has one. Otherwise, install the CLI and compile the stylesheet after style changes:
 
 ```sh
 bun add -d tailwindcss@4 @tailwindcss/cli@4
 bunx --no-install @tailwindcss/cli -i ./src/index.css -o ./src/ui.css --minify
 ```
 
-In the starter, set the `style` entry in `build.ts` to `"./src/ui.css"`. Pass `styles: [assets.style]` to the page. See the [combined example](http://localhost:5173/docs/packages#example).
+In the starter, set the `style` entry in `build.ts` to `"./src/ui.css"`. Pass `styles: [assets.style]` to the page. See the [combined example](http://localhost:5173/docs/structure#example).
 
-## Package output
+## Legacy local archive
 
-`bun run build:cli` writes the combined package to `dist/package` and the existing standalone `preact-ui` installer to `dist/cli`. The workspace UI name remains `@0xjimmy/preact-ui-components` for existing users. New apps can use the combined package.
+`bun run build:cli` still stages the legacy combined package in `dist/package` and `dist/cli`, and `bun run create:app ../my-app` remains usable while transitioning from `preact.tgz`. New apps should use the standalone starter above.

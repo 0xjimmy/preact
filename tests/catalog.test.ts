@@ -38,7 +38,6 @@ test("the component index matches the registry", () => {
 });
 
 test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/public"))("static docs, links and installation examples", () => {
-  const { installer } = JSON.parse(readFileSync("packages/docs/.generated/distribution.json", "utf8"));
   const routes = [
     "/",
     "/blocks",
@@ -50,9 +49,8 @@ test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/publi
     "/typeset",
     "/docs",
     "/docs/setup",
-    "/docs/packages",
+    "/docs/structure",
     "/framework",
-    "/framework/getting-started",
     "/framework/routing",
     "/framework/rendering",
     "/framework/islands",
@@ -60,6 +58,7 @@ test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/publi
     "/framework/build",
     "/framework/deployment",
     "/framework/api",
+    "/framework/examples",
     "/blocks/docs",
     "/charts",
     "/create/docs",
@@ -109,11 +108,9 @@ test.skipIf(!process.env["CHECK_BUILD"] && !existsSync("packages/docs/dist/publi
       const slug = detail[1] === "ai-elements" ? `ai-${detail[2]}` : detail[2];
       if (!slug || !items.has(slug)) incomplete.push(`Missing installer entry for ${route}`);
       if (!html.includes(">CLI</button>") || !html.includes(">Manual</button>")) incomplete.push(`Missing installation tabs on ${route}`);
-      const commands = installer
-        ? ["bunx", "npx", "pnpx", "yarn dlx"].map((run) => run + " " + installer)
-        : ["bun run preact", "npx --no-install preact", "pnpm exec preact", "yarn preact"];
+      const commands = [`bun run add ${slug}`, `npm run add -- ${slug}`, `pnpm run add ${slug}`, `yarn run add ${slug}`];
       for (const run of commands) {
-        if (!html.includes(`>${run} add ${slug}</code>`)) incomplete.push(`Missing ${run} command on ${route}`);
+        if (!html.includes(`>${run}</code>`)) incomplete.push(`Missing ${run} command on ${route}`);
       }
     }
     if (route === "/components/gallery" || route === "/components/ai-elements") {

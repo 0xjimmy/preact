@@ -8,7 +8,8 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
+    "paths": { "@/*": ["./src/*"] },
     "types": ["bun"]
   },
-  "include": ["src", "*.ts"]
+  "include": ["src", "lib", "*.ts"]
 }

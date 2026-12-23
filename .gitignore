@@ -17,3 +17,5 @@ coverage/
 .cloudflare/
 /packages/docs/.generated/
 /packages/docs/public/fonts/
+/packages/docs/public/ui.ts
+/packages/docs/public/create.ts

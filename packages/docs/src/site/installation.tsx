@@ -1,3 +1,4 @@
+import { addUiCommand } from "./commands";
 import { useSignal } from "@preact/signals";
 import { Button, InstallationTabs, PackageManagerTabs } from "@0xjimmy/preact-ui-components";
 import { SourceFiles, type SourceFile } from "./source-files";
@@ -27,24 +28,19 @@ function InstallOptions({ slug }: { slug: string }) {
       loading.value = false;
     }
   }
-  const command = `${distribution.installer} add ${slug}`;
-  const commands = distribution.installer
-    ? { bun: `bunx ${command}`, npm: `npx ${command}`, pnpm: `pnpx ${command}`, yarn: `yarn dlx ${command}` }
-    : { bun: `bun run preact add ${slug}`, npm: `npx --no-install preact add ${slug}`, pnpm: `pnpm exec preact add ${slug}`, yarn: `yarn preact add ${slug}` };
+  const commands = { bun: addUiCommand(slug), npm: `npm run add -- ${slug}`, pnpm: `pnpm run add ${slug}`, yarn: `yarn run add ${slug}` };
   return (
     <InstallationTabs
       onManual={loadSources}
       cli={
         <>
-          {!distribution.installer && (
-            <p class="mb-3 text-sm text-muted-foreground">
-              Install the{" "}
-              <a class="text-foreground underline underline-offset-4" href="/components/installation#package">
-                local package
-              </a>{" "}
-              first, or use Manual.
-            </p>
-          )}
+          <p class="mb-3 text-sm text-muted-foreground">
+            For an existing app,{" "}
+            <a class="text-foreground underline underline-offset-4" href="/components/installation#bootstrap">
+              set up the copy script
+            </a>{" "}
+            first.
+          </p>
           <PackageManagerTabs commands={commands} />
         </>
       }

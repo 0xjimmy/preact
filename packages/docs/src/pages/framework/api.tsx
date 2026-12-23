@@ -84,25 +84,20 @@ const api = [
 
 export function apiGuide() {
   return {
-    description: "Use the server API in Hono handlers. Import browser and build tools only in their own entry files.",
+    description: "Use the local server modules in Hono handlers. Import browser and build tools only in their own entry files.",
     sections: api.map(([id, title, entries]) => {
-      const entry = id === "client" || id === "cache" || id === "build" ? id : "framework";
+      const entry = id === "client" || id === "cache" || id === "build" ? id : "server";
+      const path = entry === "build" ? `./lib/preact/${entry}` : `../lib/preact/${entry}`;
       return [
         id,
         title,
         <>
           <p>
-            <code>@0xjimmy/preact/{entry}</code>
-            {id === "routes" && (
-              <>
-                {" "}
-                and <code>@0xjimmy/preact/server</code> export the same handlers.
-              </>
-            )}
+            <code>{path}</code>
             {id === "build" && (
               <>
                 {" "}
-                exports the Bun tools. Import <code>packageCloudflare</code> separately from <code>@0xjimmy/preact/cloudflare</code>.
+                exports the Bun tools. Import <code>packageCloudflare</code> separately from <code>./lib/preact/cloudflare/index.mjs</code>.
               </>
             )}
           </p>
@@ -111,7 +106,7 @@ export function apiGuide() {
               wrap
               label="src/app.tsx"
               code={`import { Hono } from "hono";
-import { html, page } from "@0xjimmy/preact/framework";
+import { html, page } from "../lib/preact/server";
 
 export default new Hono()
   .get("/", page({ prerender: true }, () => <h1>Home</h1>))

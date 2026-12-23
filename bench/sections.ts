@@ -6,8 +6,9 @@ const pages = [
   "/",
   "/docs",
   "/docs/setup",
-  "/docs/packages",
+  "/docs/structure",
   ...roots,
+  "/framework/examples",
   "/components/gallery",
   "/components/ai-elements/file-tree",
   "/components/tabs",
@@ -108,7 +109,7 @@ export async function checkSections(view: Bun.WebView, base: URL, staticOnly: bo
   }
   await Bun.write(results + "/framework/sections.json", JSON.stringify(layouts, null, 2));
   await viewport(view);
-  await open("/framework");
+  await open("/framework/examples");
   const links = await evaluate(view, () => Array.from(document.querySelectorAll<HTMLAnchorElement>('main a[href^="/examples"]'), (link) => link.pathname));
   assert.equal(links.includes("/examples/live"), !staticOnly);
   assert.equal(links.includes("/examples/cached/one"), !staticOnly);
@@ -155,7 +156,7 @@ export async function checkSections(view: Bun.WebView, base: URL, staticOnly: bo
   await evaluate(view, () => document.querySelector<HTMLButtonElement>('[aria-label="Open navigation menu"]')!.click());
   await settle(view);
   const menu = await evaluate(view, () => Array.from(document.querySelectorAll<HTMLAnchorElement>('[data-slot="sheet"][open] a'), (a) => a.pathname));
-  for (const path of [...roots, "/docs", "/framework/getting-started", "/framework/api"]) assert.equal(menu.filter((item) => item === path).length, 1, path);
+  for (const path of [...roots, "/docs", "/framework/routing", "/framework/api", "/framework/examples"]) assert.equal(menu.filter((item) => item === path).length, 1, path);
   assert.ok(!menu.includes("/components/tabs"));
   await view.press("Escape");
   await settle(view);

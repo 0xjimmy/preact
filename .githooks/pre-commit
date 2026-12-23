@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+files=()
+code=()
+while IFS= read -r -d '' path; do
+  case "$path" in
+    *.ts|*.tsx|*.js|*.mjs|*.mts) code+=("./$path") ;;
+    *.json|*.css|*.md) ;;
+    *) continue ;;
+  esac
+  files+=("./$path")
+done < <(git diff --cached --name-only --diff-filter=ACMR -z)
+(( ${#files[@]} )) || exit 0
+
+# Check the index so unstaged edits cannot hide or cause failures.
+snapshot=$(mktemp -d)
+trap 'rm -rf "$snapshot"' EXIT
+git checkout-index --prefix="$snapshot/" -- bunfig.toml "${files[@]}"
+cd "$snapshot"
+bun fmt --check "${files[@]}"
+if (( ${#code[@]} )); then
+  bun lint --no-script --max-warnings=0 "${code[@]}"
+fi

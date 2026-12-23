@@ -23,7 +23,7 @@ export function sources(entry: string) {
     for (const { fileName } of ts.preProcessFile(text).importedFiles) {
       if (!fileName.startsWith(".")) continue;
       const base = posix.join(posix.dirname(path), fileName);
-      const file = [base + ".ts", base + ".tsx"].find((f) => existsSync(join(root, f)));
+      const file = [/\.(tsx?|css)$/.test(base) ? base : base + ".ts", base + ".tsx"].find((f) => existsSync(join(root, f)));
       if (!file) throw new Error(`Unresolved import ${fileName} in ${path}`);
       visit(file);
     }
@@ -32,17 +32,39 @@ export function sources(entry: string) {
   return Object.fromEntries(files);
 }
 
-const entries = new Map(registry.map(({ name, file }) => [name + ".json", file]));
+export function dependencies(files: Record<string, string>) {
+  const packages = new Set<string>();
+  for (const [path, text] of Object.entries(files)) {
+    if (path.endsWith(".css")) continue;
+    for (const { fileName } of ts.preProcessFile(text).importedFiles) {
+      if (/^(?:[./#]|node:|bun(?:$|:|\/))/.test(fileName)) continue;
+      packages.add(
+        fileName
+          .split("/")
+          .slice(0, fileName.startsWith("@") ? 2 : 1)
+          .join("/"),
+      );
+    }
+  }
+  return [...packages].sort();
+}
 
 export function generateRegistry(directory: string) {
   mkdirSync(directory, { recursive: true });
-  for (const name of readdirSync(directory)) {
-    if (name.endsWith(".json") && !entries.has(name)) unlinkSync(join(directory, name));
-  }
-  for (const [name, file] of entries) {
-    const path = join(directory, name);
-    const expected = JSON.stringify(sources(file));
+  function save(name: string, value: unknown) {
+    const path = join(directory, name + ".json");
+    const expected = JSON.stringify(value);
     if (!existsSync(path) || readFileSync(path, "utf8") !== expected) writeFileSync(path, expected);
+  }
+  const index: Record<string, { file: string; dependencies: string[] }> = {};
+  for (const { name, file } of [...registry].sort((a, b) => a.name.localeCompare(b.name, "en"))) {
+    const files = sources(file);
+    save(name, files);
+    index[name] = { file, dependencies: dependencies(files) };
+  }
+  save("index", index);
+  for (const name of readdirSync(directory)) {
+    if (name.endsWith(".json") && name !== "index.json" && !Object.hasOwn(index, name.slice(0, -5))) unlinkSync(join(directory, name));
   }
 }
 

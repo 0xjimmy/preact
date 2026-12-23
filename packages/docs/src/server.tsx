@@ -65,10 +65,9 @@ export default function createDocs(assets: AssetMap<typeof entries>) {
     }
   }
   const moved = bookmarks(paths);
-  app.get("/docs/*", (c) => {
-    const target = moved.get(c.req.path.replace(/\/$/, ""));
-    return target ? c.redirect(target + new URL(c.req.url).search, 301) : c.notFound();
-  });
+  for (const [from, target] of moved) {
+    app.get(from, (c) => c.redirect(target + new URL(c.req.url).search, 301));
+  }
   app.get("/favicon.ico", (c) => c.body(null, 204));
   return app
     .route(

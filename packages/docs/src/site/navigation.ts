@@ -12,7 +12,7 @@ export const navigation = [
 export const mainLinks = [["Docs", "/docs"], ...navigation] as const;
 
 export const framework = [
-  ["Getting started", "/framework/getting-started"],
+  ["Getting started", "/framework"],
   ["Routing and data", "/framework/routing"],
   ["Rendering", "/framework/rendering"],
   ["Islands and navigation", "/framework/islands"],
@@ -26,9 +26,9 @@ export const sections = {
   "/docs": [
     ["Overview", "/docs"],
     ["Project setup", "/docs/setup"],
-    ["Package exports", "/docs/packages"],
+    ["Project structure", "/docs/structure"],
   ],
-  "/framework": [["Examples", "/framework"], ...framework],
+  "/framework": [...framework, ["Examples", "/framework/examples"]],
   "/components": [
     ["Overview", "/components"],
     ["Installation", "/components/installation"],

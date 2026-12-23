@@ -1,4 +1,4 @@
-import { dev, preview } from "@0xjimmy/preact/build";
+import { dev, preview } from "./lib/preact/build";
 import { config } from "./build";
 
 const production = Bun.argv.includes("--preview");

@@ -1,54 +1,43 @@
 import { Button, CodeBlock, PackageManagerTabs } from "@0xjimmy/preact/ui";
 import { ArticlePage } from "../site/article";
+import { bootstrapUi } from "../site/commands";
 import { Installation, Page, Prose, SectionHeading } from "../site/page";
 import { DarkModeSection } from "./reference-docs";
-import { distribution } from "../site/config";
 
 export function InstallationPage() {
   return (
     <ArticlePage
       title="Installation"
-      description="Use the UI package in a Preact 11 app or copy individual components into your source tree."
+      description="Copy only the UI components, styles and dependencies your Preact 11 app needs."
       next={{ href: "/components/theming", label: "Theming" }}
       sections={[
-        { id: "new-project", label: "Start an app" },
-        { id: "package", label: "Use the package" },
-        { id: "components", label: "Copy the source" },
+        { id: "start", label: "Start an app" },
+        { id: "bootstrap", label: "Bootstrap an existing app" },
+        { id: "components", label: "Copy components" },
         { id: "setup", label: "Build the CSS" },
       ]}
     >
       <Prose>
-        <SectionHeading id="new-project">Start an app</SectionHeading>
+        <SectionHeading id="start">Start an app</SectionHeading>
         <p>
-          The <a href="/framework/getting-started#project">standalone starter</a> includes the framework and UI package. In an existing app, set <code>jsxImportSource</code> to{" "}
-          <code>preact</code> and follow one of the two paths below.
+          The <a href="/docs/setup">standalone starter</a> comes with Preact 11, Hono and <code>scripts/ui.ts</code> pre-wired via <code>bun run add</code>. Skip straight to{" "}
+          <a href="#components">Copy components</a> if you started from it.
         </p>
 
-        <SectionHeading id="package">Use the package</SectionHeading>
+        <SectionHeading id="bootstrap">Bootstrap an existing app</SectionHeading>
         <p>
-          If the starter already has the package, skip this command. Otherwise, run <code>bun run pack:local</code> at the repository root and copy <code>dist/preact.tgz</code> to
-          your app. Install it there.
+          There is no UI library package to install. Set <code>jsxImportSource</code> to <code>preact</code> in <code>tsconfig.json</code> and download the single-file copy script
+          into your project.
         </p>
-        <CodeBlock wrap mode="terminal" code="bun add @0xjimmy/preact@file:./preact.tgz" />
-        <CodeBlock
-          wrap
-          label="src/app.tsx"
-          code={`import { Button } from "${distribution.packageName}";
+        <CodeBlock wrap label="tsconfig.json" code={'{\n  "compilerOptions": {\n    "jsx": "react-jsx",\n    "jsxImportSource": "preact"\n  }\n}'} />
+        <CodeBlock wrap mode="terminal" code={bootstrapUi} />
+        <p>
+          Add <code>"add": "bun scripts/ui.ts add"</code> to <code>package.json</code>, or run <code>bun scripts/ui.ts add &lt;component&gt;</code> directly. The script resolves
+          transitive local files, preserves existing edits and reports missing npm dependencies.
+        </p>
 
-export function App() {
-  return <Button type="submit">Save</Button>;
-}`}
-        />
-        <p>
-          Import the packaged theme once. Tell Tailwind to scan the installed UI for class names. This path assumes the CSS entry is in <code>src</code>.
-        </p>
-        <CodeBlock wrap label="src/index.css" code={'@import "tailwindcss";\n@import "@0xjimmy/preact/styles/globals.css";\n@source "../node_modules/@0xjimmy/preact/ui";'} />
-
-        <SectionHeading id="components">Copy the source</SectionHeading>
-        <p>
-          For local files, install any missing dependencies. Select CLI if you installed the package. Otherwise, select Manual to copy each missing file. The installer preserves
-          files that already exist.
-        </p>
+        <SectionHeading id="components">Copy components</SectionHeading>
+        <p>Copy the base theme stylesheet first, then any components you need. Select Manual on any component page to view and copy individual files without running the script.</p>
         <PackageManagerTabs dependency="preact @preact/signals lucide-preact" />
         <Installation slug="styles" />
         <Installation slug="button" />

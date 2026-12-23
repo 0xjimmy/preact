@@ -350,7 +350,7 @@ async function coldLoads() {
     ["/typeset", 5, 1],
     ["/components/installation", 5, 1],
     ["/components/tabs", 5, 1],
-    ["/framework/getting-started", 9, 3],
+    ["/framework", 9, 3],
     ["/framework/routing", 7, 1],
     ["/framework/rendering", 7, 1],
     ["/framework/islands", 11, 5],
@@ -383,7 +383,7 @@ async function coldLoads() {
       assert.equal(hydration.length, 1, path + " must hydrate the document once");
       const scripts = requests.filter(({ type }) => type === "Script").length;
       const documents = requests.filter(({ type }) => type === "Document").length;
-      assert.equal(documents, path === "/blocks" || path.startsWith("/framework/") ? 2 : 1, path);
+      assert.equal(documents, path === "/blocks" || path === "/framework" || path.startsWith("/framework/") ? 2 : 1, path);
       assert.ok(requests.length <= limit && scripts <= scriptLimit, path + " exceeded its request budget " + JSON.stringify(requests));
       reports.push({ path, scripts, requests, hydrationMs: hydration[0] });
     }
@@ -626,12 +626,12 @@ async function docsShell() {
     };
   });
   assert.deepEqual(installer, { onlyTabs: true, copy: true, manager: "yarn", focused: true, panel: true });
-  assert.equal(await evaluate(view, () => document.querySelector('.site-nav-link[href="/framework/getting-started"]') === null), true);
+  assert.equal(await evaluate(view, () => document.querySelector('.site-nav-link[href="/framework"]') === null), true);
   await open("/framework/api");
   await settle(view);
   assert.equal(await evaluate(view, () => document.querySelector('.site-nav-link[href="/components/tabs"]') === null), true);
   const links = await evaluate(view, () =>
-    ["/framework/getting-started", "/framework/routing"].map((href) => {
+    ["/framework", "/framework/routing"].map((href) => {
       const rect = document.querySelector('.site-nav-link[href="' + href + '"]')!.getBoundingClientRect();
       return { x: rect.x + 5, y: rect.y + 5 };
     }),
@@ -674,7 +674,7 @@ async function docsShell() {
     button.focus();
     button.click();
   });
-  await until("mobile menu", () => !!document.querySelector('[data-slot="sheet"][open] a[href="/framework/getting-started"]'));
+  await until("mobile menu", () => !!document.querySelector('[data-slot="sheet"][open] a[href="/framework/routing"]'));
   await view.press("Escape");
   await until("closed mobile menu", () => !document.querySelector('[data-slot="sheet"] a') && document.activeElement?.getAttribute("aria-label") === "Open navigation menu");
   assert.equal(await evaluate(view, () => document.querySelector('[data-slot="site-docs-sidebar"] [aria-current="page"]')?.textContent), "API reference");
@@ -759,7 +759,7 @@ async function toolsMotion() {
 
 async function card() {
   await viewport(view, 1024, "dark");
-  await open("/framework/getting-started");
+  await open("/framework");
   await until("starter ready", () => !!document.querySelector("iframe")?.contentDocument?.querySelector("#total"));
   await settle(view);
   await evaluate(view, () => {
@@ -816,7 +816,7 @@ async function card() {
     select.value = "build.ts";
     select.dispatchEvent(new Event("change", { bubbles: true }));
   });
-  await until("build settings", () => document.querySelector("[data-endpoint] pre")?.textContent?.includes("@0xjimmy/preact/build") === true);
+  await until("build settings", () => document.querySelector("[data-endpoint] pre")?.textContent?.includes("./lib/preact/build") === true);
   await evaluate(view, () => {
     const select = document.querySelector<HTMLSelectElement>('select[aria-label="Configuration file"]')!;
     select.value = "cloudflare.config.ts";
@@ -1026,7 +1026,7 @@ async function layout() {
     for (const theme of ["light", "dark"]) {
       await viewport(view, width, theme);
       if (width === 2000) await view.cdp("Emulation.setDeviceMetricsOverride", { width, height: 900, deviceScaleFactor: 1, mobile: false });
-      for (const path of ["/framework/getting-started", "/components/tabs"]) {
+      for (const path of ["/framework", "/components/tabs"]) {
         await open(path);
         await evaluate(view, async () => {
           await document.fonts.ready;
@@ -1156,7 +1156,7 @@ async function staticHost() {
   await view.press("Enter");
   await until("static config", () => document.querySelector('[data-endpoint="/examples/stream"] pre')?.textContent?.includes("timeout: 4000") === true);
   await capture("static-host");
-  await open("/framework/getting-started");
+  await open("/framework");
   await until("static starter", () => document.querySelector("iframe")?.contentDocument?.querySelector("#total")?.textContent === "0");
   await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector<HTMLButtonElement>("[aria-controls=total]")!.click());
   await until("static interaction", () => document.querySelector('[aria-label="Island signals"] td:nth-child(3)')?.textContent === "1");

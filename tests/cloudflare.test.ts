@@ -60,3 +60,29 @@ test("Cloudflare packages only the Worker and public files and cleans up failed 
     rmSync(root, { recursive: true, force: true });
   }
 });
+
+test("the docs Worker serves the production custom domain", () => {
+  const result = spawnSync(
+    "node",
+    [
+      "--input-type=module",
+      "-e",
+      `
+    import { loadAndParseConfig } from "@cloudflare/config";
+    import { resolve } from "node:path";
+    const { config } = await loadAndParseConfig(resolve("cloudflare.config.ts"), { isPreview: false, mode: undefined });
+    console.log(JSON.stringify(config.worker));
+  `,
+    ],
+    { cwd: "packages/docs", encoding: "utf8" },
+  );
+  assert.equal(result.status, 0, result.stderr);
+  assert.deepEqual(JSON.parse(result.stdout), {
+    name: "preact-docs",
+    domains: ["preact.0xjimmy.xyz"],
+    compatibilityDate: "2026-12-01",
+    entrypoint: "./dist/server/index.js",
+    cache: { enabled: true },
+    assets: { htmlHandling: "drop-trailing-slash", notFoundHandling: "none" },
+  });
+});

@@ -1,4 +1,4 @@
-import { build } from "@0xjimmy/preact/build";
+import { build } from "./lib/preact/build";
 
 export const entries = { client: "./src/client.ts", style: "./src/style.css" };
 export const config = { entry: "./src/app.tsx", entries };
