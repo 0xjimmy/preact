@@ -30,21 +30,7 @@ function InstallOptions({ slug }: { slug: string }) {
   }
   const commands = { bun: addUiCommand(slug), npm: `npm run add -- ${slug}`, pnpm: `pnpm run add ${slug}`, yarn: `yarn run add ${slug}` };
   return (
-    <InstallationTabs
-      onManual={loadSources}
-      cli={
-        <>
-          <p class="mb-3 text-sm text-muted-foreground">
-            For an existing app,{" "}
-            <a class="text-foreground underline underline-offset-4" href="/components/installation#bootstrap">
-              set up the copy script
-            </a>{" "}
-            first.
-          </p>
-          <PackageManagerTabs commands={commands} />
-        </>
-      }
-    >
+    <InstallationTabs onManual={loadSources} cli={<PackageManagerTabs commands={commands} />}>
       {sources.value !== null ? (
         <div class="grid min-w-0 grid-cols-1 gap-3 text-sm">
           <p>Copy each missing file to the path shown. Keep your existing files.</p>
