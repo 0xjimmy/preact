@@ -26,16 +26,10 @@ export async function exercise(page: Bun.WebView, name: string) {
     await page.press(key);
     await settle(page);
   };
-  const attr = (selector: string, key: string) =>
-    evaluate(page, (selector, key) => document.querySelector(selector)!.getAttribute(key), target(selector), key);
+  const attr = (selector: string, key: string) => evaluate(page, (selector, key) => document.querySelector(selector)!.getAttribute(key), target(selector), key);
   const text = () => evaluate(page, () => document.querySelector<HTMLElement>("#stage")!.innerText);
   const visible = (selector: string) =>
-    evaluate(
-      page,
-      (selector) =>
-        !!document.querySelector(selector)?.checkVisibility({ opacityProperty: true, visibilityProperty: true }),
-      target(selector),
-    );
+    evaluate(page, (selector) => !!document.querySelector(selector)?.checkVisibility({ opacityProperty: true, visibilityProperty: true }), target(selector));
   const type = async (selector: string, value: string) => {
     await focus(selector);
     await page.cdp("Input.insertText", { text: value });
@@ -61,16 +55,54 @@ export async function exercise(page: Bun.WebView, name: string) {
       assert(!(await visible("dialog[open]")));
       break;
     }
+    case "change step": {
+      assert.equal(await attr("[data-state=upcoming] button", "disabled"), "");
+      await click("button[type=submit]");
+      assert.match(await text(), /Step 3 of 4/);
+      await focus("[data-state=completed] button");
+      await press("Enter");
+      assert.match(await text(), /Step 1 of 4/);
+      assert(await evaluate(page, () => document.activeElement?.matches("input:enabled")));
+      await click("button[type=submit]");
+      await click("button[type=submit]");
+      await click("button[type=submit]");
+      assert.match(await text(), /Casey · Design · Editor/);
+      await click("button[type=submit]");
+      assert.equal(await attr("[aria-current=step]", "data-state"), "current");
+      break;
+    }
+    case "search resources": {
+      const input = "input[role=combobox]";
+      await click("[aria-label='Show choices']");
+      await press("Tab");
+      await press("Tab");
+      await press("Enter");
+      assert(await evaluate(page, () => document.activeElement?.matches("input[role=combobox]")));
+      await click("[aria-label=Categories] button:last-child");
+      assert(!(await visible("[role=group][aria-label=Guides]")));
+      await press("ArrowDown");
+      await press("Enter");
+      assert.match(await text(), /example.org\/calendar/);
+      await click("[aria-label='Show choices']");
+      await type(input, "https://example.net/docs");
+      assert(await visible("[role=option]"));
+      await press("Enter");
+      assert.match(await text(), /example.net\/docs/);
+      await click("[aria-label='Show choices']");
+      await type(input, "http://example.net");
+      assert(await visible("[data-slot=combobox-empty]"));
+      await press("Escape");
+      assert.equal(await attr(input, "aria-expanded"), "false");
+      break;
+    }
     case "open popup": {
       if (name === "context-menu")
         await evaluate(page, () =>
           document
             .querySelector("#stage [data-slot=context-menu-trigger]")!
-            .dispatchEvent(
-              new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 240, clientY: 240 }),
-            ),
+            .dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 240, clientY: 240 })),
         );
-      else await click(name === "combobox" ? "[aria-label='Show choices']" : "button");
+      else await click("button");
       await settle(page);
       const popup = ":is(:popover-open,[role=menu],[role=listbox],[role=dialog])";
       assert(await visible(popup), name + " did not open");
@@ -122,19 +154,13 @@ export async function exercise(page: Bun.WebView, name: string) {
       break;
     }
     case "change option": {
-      const index = () =>
-        evaluate(page, () => document.querySelector<HTMLSelectElement>("#stage select")!.selectedIndex);
+      const index = () => evaluate(page, () => document.querySelector<HTMLSelectElement>("#stage select")!.selectedIndex);
       const old = await index();
       await focus("select");
       await press(old ? "ArrowUp" : "ArrowDown");
       assert.notEqual(await index(), old);
       if (name === "direction") assert((await text()).includes("left to right"));
-      if (name === "ai-model-selector")
-        assert(
-          (await text()).includes(
-            await evaluate(page, () => document.querySelector<HTMLSelectElement>("#stage select")!.value),
-          ),
-        );
+      if (name === "ai-model-selector") assert((await text()).includes(await evaluate(page, () => document.querySelector<HTMLSelectElement>("#stage select")!.value)));
       break;
     }
     case "choose month": {
@@ -185,8 +211,7 @@ export async function exercise(page: Bun.WebView, name: string) {
       const selector = name === "scroll-area" ? "[data-slot=scroll-area]" : "ul";
       await focus(selector);
       await press("End");
-      for (let i = 0; i < 10 && !(await evaluate(page, () => document.activeElement!.scrollTop > 0)); i++)
-        await settle(page);
+      for (let i = 0; i < 10 && !(await evaluate(page, () => document.activeElement!.scrollTop > 0)); i++) await settle(page);
       assert(await evaluate(page, () => document.activeElement!.scrollTop > 0));
       break;
     }
@@ -269,9 +294,7 @@ export async function exercise(page: Bun.WebView, name: string) {
       });
       if (name === "kbd") {
         // The keycaps are intentionally non-selectable. Only the separator is plain text.
-        const keys = await evaluate(page, () =>
-          [...document.querySelectorAll("#stage kbd[data-slot=kbd]")].map((key) => key.textContent),
-        );
+        const keys = await evaluate(page, () => [...document.querySelectorAll("#stage kbd[data-slot=kbd]")].map((key) => key.textContent));
         assert.deepEqual(keys.slice(-2), ["Ctrl", "B"]);
         assert.equal(selected.trim(), "+");
       } else {

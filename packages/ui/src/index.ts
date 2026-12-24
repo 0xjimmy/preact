@@ -124,5 +124,7 @@ export * from "./components/ui/device-pairing";
 export * from "./components/ui/preset-control";
 export * from "./components/ui/aspect-ratio";
 export * from "./components/ui/kbd";
+export * from "./components/ui/sparkline";
+export * from "./components/ui/stepper";
 export * from "./components/ui/spinner";
 export * from "./components/ui/catalog";

@@ -41,6 +41,8 @@
   { "name": "theme", "file": "components/theme.tsx", "description": "Apply color mode before first paint and sync changes across tabs." },
   { "name": "aspect-ratio", "file": "components/ui/aspect-ratio.tsx", "description": "Aspect ratio container." },
   { "name": "kbd", "file": "components/ui/kbd.tsx", "description": "Keyboard keys and shortcuts." },
+  { "name": "sparkline", "file": "components/ui/sparkline.tsx", "description": "Compact SVG trend line." },
+  { "name": "stepper", "file": "components/ui/stepper.tsx", "description": "Guided form progress and back navigation." },
   { "name": "spinner", "file": "components/ui/spinner.tsx", "description": "Loading indicator." },
   { "name": "button-group", "file": "components/ui/button-group.tsx", "description": "Group related controls." },
   { "name": "empty", "file": "components/ui/empty.tsx", "description": "Empty state." },

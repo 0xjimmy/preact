@@ -79,6 +79,10 @@ test("standalone helper lists, previews, copies and preserves edits", async () =
   expect(await target.text()).toBe("edit");
   await ui("add", "accordion", "--force");
   expect(await target.text()).toBe(source);
+  await ui("add", "stepper", "sparkline", "combobox");
+  for (const path of ["components/ui/stepper.tsx", "components/ui/sparkline.tsx", "components/ui/combobox.tsx", "lib/line-segments.ts"]) {
+    expect(await Bun.file(join(app.path, "src", path)).text()).toBe(await Bun.file(join("packages/ui/src", path)).text());
+  }
   await ui("add", "button", "--dir", "client/src");
   expect(existsSync(join(app.path, "client/src/components/ui/button.tsx"))).toBe(true);
 });

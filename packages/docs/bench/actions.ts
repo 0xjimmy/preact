@@ -3,7 +3,9 @@ const groups = {
   "toggle disclosure":
     "dropdown-menu preset-picker trace ai-reasoning ai-terminal ai-file-tree ai-sources navigation-menu ai-chain-of-thought ai-plan ai-task ai-queue ai-subagent ai-tool ai-stack-trace ai-test-results sidebar-11",
   "open dialog": "dialog command drawer sheet sidebar-13 portfolio-preview",
-  "open popup": "popover combobox date-picker select menubar context-menu",
+  "change step": "stepper",
+  "search resources": "combobox",
+  "open popup": "popover date-picker select menubar context-menu",
   "focus trigger": "hover-card tooltip ai-context ai-inline-citation",
   "toggle sidebar":
     "sidebar dashboard-01 sidebar-01 sidebar-02 sidebar-03 sidebar-04 sidebar-05 sidebar-06 sidebar-07 sidebar-08 sidebar-09 sidebar-10 sidebar-14 sidebar-15 sidebar-16",
@@ -28,7 +30,7 @@ const groups = {
   "keyboard navigation": "breadcrumb pagination navigation-bar",
   "select text": "badge kbd table typography marker bubble message icon-preview-grid",
   "change color scheme": "styles theme-swatches separator skeleton spinner shimmer",
-  "resize preview": "aspect-ratio chart power-usage device-pairing",
+  "resize preview": "aspect-ratio chart sparkline power-usage device-pairing",
 };
 type Action = keyof typeof groups;
 export const scenarios = new Map<string, Action>();
@@ -41,7 +43,5 @@ for (const [action, names] of Object.entries(groups)) {
 
 export function checkKind(name: string) {
   const action = scenarios.get(name);
-  return action === "select text" || action === "change color scheme" || action === "resize preview"
-    ? "presentation"
-    : "interaction";
+  return action === "select text" || action === "change color scheme" || action === "resize preview" ? "presentation" : "interaction";
 }
