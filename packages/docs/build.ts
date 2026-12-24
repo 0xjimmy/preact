@@ -1,5 +1,5 @@
 import { generateRegistry } from "../../scripts/registry";
-import { build } from "@0xjimmy/preact/build";
+import { build, staticAssetUrl } from "@0xjimmy/preact/build";
 import { prepare, sectionEntries } from "./prepare";
 import { bookmarks } from "./src/redirects";
 import { compileSections, compileStyles } from "./styles";
@@ -22,20 +22,23 @@ export const config = {
   entries,
   splitting: [["starter", "interactive"], ...Object.keys(sectionEntries).map((name) => [name])],
   staticMaxAge: 30,
-  publicPaths: ["/fonts/*"],
+  publicPaths: ["/fonts/*", "/assets/*"],
 };
 
 export async function prepareSite() {
   generateRegistry("public/r");
   await prepare();
-  if (import.meta.main) await compileSections(sectionEntries, styles);
-  else await compileStyles("./.generated/site.css");
+  if (!import.meta.main) await compileStyles("./.generated/site.css");
 }
 
 if (import.meta.main) {
   await prepareSite();
+  // Preloads and CSS must request exactly the same URL. The inspector and dev server use the original files.
+  const staticAssets = { "geist.woff2": await Bun.file("public/fonts/geist.woff2").bytes(), "geist-mono.woff2": await Bun.file("public/fonts/geist-mono.woff2").bytes() };
+  const fonts = Object.entries(staticAssets).map(([name, bytes]) => ["/fonts/" + name, staticAssetUrl(name, bytes)] as const);
+  await compileSections(sectionEntries, styles, fonts);
   const site = Bun.env["SITE_ORIGIN"];
-  const result = await build({ ...config, ...(site ? { site, sitemap: true } : {}), output: Bun.argv.includes("--static") ? "static" : "hybrid" });
+  const result = await build({ ...config, staticAssets, ...(site ? { site, sitemap: true } : {}), output: Bun.argv.includes("--static") ? "static" : "hybrid" });
   if (!result.server) {
     const moved = bookmarks(result.pages.map(({ path }) => path));
     await Bun.write("dist/public/_redirects", Array.from(moved, ([from, to]) => from + " " + to + " 301\n").join(""));

@@ -6,6 +6,21 @@ import type { App } from "../packages/starter/src/app";
 
 const built = test.if(!!process.env["CHECK_BUILD"]);
 
+built("font preloads and section styles share versioned font URLs", async () => {
+  const root = "packages/docs/dist";
+  const { assets } = await Bun.file(root + "/manifest.json").json();
+  const home = await Bun.file(root + "/public/index.html").text();
+  const sheets = Object.entries<string>(assets).filter(([key]) => key.startsWith("style_"));
+  expect(sheets.length).toBeGreaterThan(0);
+  for (const name of ["geist.woff2", "geist-mono.woff2"]) {
+    const url = assets[name];
+    expect(url).toMatch(/^\/assets\/geist(?:-mono)?-[a-z0-9]{8}\.woff2$/);
+    expect(home).toContain(`rel="preload" href="${url}" as="font"`);
+    expect(await Bun.file(root + "/public" + url).bytes()).toEqual(await Bun.file("packages/docs/public/fonts/" + name).bytes());
+    for (const [, css] of sheets) expect(await Bun.file(root + "/public" + css).text()).toContain(url);
+  }
+});
+
 built("each docs page loads one section script and server-rendered examples stay script-free", async () => {
   const root = "packages/docs/dist";
   const { pages, files, assets } = await Bun.file(root + "/manifest.json").json();

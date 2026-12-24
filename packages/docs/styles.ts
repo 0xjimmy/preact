@@ -2,10 +2,12 @@ import { join, resolve } from "node:path";
 import { compile, optimize } from "@tailwindcss/node";
 import { Scanner } from "@tailwindcss/oxide";
 
+type Fonts = readonly (readonly [string, string])[];
 const base = join(import.meta.dir, "src");
 
-export async function compileStyles(output: string, inputs = ["src", "../ui/src", "bench"].map((dir) => dir + "/**/*.{ts,tsx}"), typeset = true) {
-  const css = await Bun.file(join(base, "index.css")).text();
+export async function compileStyles(output: string, inputs = ["src", "../ui/src", "bench"].map((dir) => dir + "/**/*.{ts,tsx}"), typeset = true, fonts: Fonts = []) {
+  let css = await Bun.file(join(base, "index.css")).text();
+  for (const [source, url] of fonts) css = css.replaceAll(source, url);
   const sheet = await compile((typeset ? '@import "./pages/typeset/typeset.css";\n' : "") + css, { base, onDependency() {} });
   const candidates = new Scanner({ sources: inputs.map((pattern) => ({ base: import.meta.dir, pattern, negated: false })) }).scan();
   if (!candidates.length) throw new Error("No Tailwind classes found for " + output);
@@ -16,7 +18,7 @@ export async function compileStyles(output: string, inputs = ["src", "../ui/src"
 const serverViews: Record<string, string[]> = { home: ["./src/pages/home-gallery.tsx"] };
 
 // Include retained sources in lazy chunks too.
-export async function compileSections(entries: Record<string, string>, outputs: Record<string, string>) {
+export async function compileSections(entries: Record<string, string>, outputs: Record<string, string>, fonts: Fonts) {
   const sections = Object.entries(entries).map(([name, entry]) => ({ name, roots: [entry, ...(serverViews[name] ?? [])] }));
   const result = await Bun.build({
     entrypoints: [...new Set(sections.flatMap(({ roots }) => roots))],
@@ -48,6 +50,6 @@ export async function compileSections(entries: Record<string, string>, outputs: 
         if (input.bytesInOutput && /^(?:src|\.\.\/ui\/src)\/.*\.tsx?$/.test(source)) sources.add(source);
       }
     }
-    await compileStyles(outputs["style_" + name]!, [...sources], name === "typeset");
+    await compileStyles(outputs["style_" + name]!, [...sources], name === "typeset", fonts);
   }
 }

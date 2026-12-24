@@ -14,7 +14,7 @@ import { examples } from "./examples/pages";
 import { streams } from "./examples/streams";
 import createStarter from "../../starter/src/app";
 
-export default function createDocs(assets: AssetMap<typeof entries>) {
+export default function createDocs(assets: AssetMap<typeof entries> & Partial<Record<"geist.woff2" | "geist-mono.woff2", string>>) {
   const app = new Hono({ strict: false });
   function document(c: Context, page: Page, name: keyof typeof sections) {
     const preloadCode =
@@ -45,8 +45,8 @@ export default function createDocs(assets: AssetMap<typeof entries>) {
         <>
           <ThemeScript />
           <link rel="icon" href={icon} type="image/svg+xml" />
-          <link rel="preload" href="/fonts/geist.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />
-          {preloadCode && <link rel="preload" href="/fonts/geist-mono.woff2" as="font" type="font/woff2" crossOrigin="anonymous" />}
+          <link rel="preload" href={assets["geist.woff2"] ?? "/fonts/geist.woff2"} as="font" type="font/woff2" crossOrigin="anonymous" />
+          {preloadCode && <link rel="preload" href={assets["geist-mono.woff2"] ?? "/fonts/geist-mono.woff2"} as="font" type="font/woff2" crossOrigin="anonymous" />}
         </>
       ),
     });
