@@ -23,7 +23,7 @@ export default function createApp(assets: AssetMap<typeof entries>, base = "") {
           head: (
             <>
               <IslandClicks />
-              <script type="speculationrules" dangerouslySetInnerHTML={{ __html: speculation }} />
+              <script type="speculationrules" data-hover dangerouslySetInnerHTML={{ __html: speculation }} />
             </>
           ),
           script: assets.client,

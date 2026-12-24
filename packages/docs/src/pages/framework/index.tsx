@@ -34,8 +34,9 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           <CodeBlock
             wrap
             label="src/client.ts"
-            code={`import { hydrateIslands } from "../lib/preact/client";
+            code={`import { hoverPrefetch, hydrateIslands } from "../lib/preact/client";
 
+hoverPrefetch();
 hydrateIslands({ counter: () => import("./counter") });`}
           />
           <p>
@@ -329,8 +330,9 @@ hydrateIslands({ counter: () => import("./counter") });`}
             the link, then go back. Both documents share the same styles and browser entry.
           </p>
           <p>
-            The docs site uses native speculation rules for public links. The browser can prefetch on hover and prerender on pointer down. It can skip either step. Links always use
-            normal browser navigation. In production, <code>staticMaxAge: 30</code> lets the browser reuse fresh HTML for 30 seconds.
+            The docs site uses native speculation rules for public links. The browser can prefetch on hover and prerender on pointer down. When the browser lacks rule support,{" "}
+            <code>hoverPrefetch()</code> adds a native prefetch hint after 200 ms of hover. Links always use normal browser navigation. In production, <code>staticMaxAge: 30</code>{" "}
+            lets the browser reuse fresh HTML for 30 seconds.
           </p>
           <Example path="/articles/one" title="Two articles with a persistent header" defer />
           <CodeBlock

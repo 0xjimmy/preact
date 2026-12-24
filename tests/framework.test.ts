@@ -142,7 +142,7 @@ built("a standalone Hono client, CSP-free documents and the native form use the 
     const home = await fetch(server.url);
     expect(home.headers.get("cache-control")).toBe("public, max-age=30");
     const body = await home.text();
-    const rules = JSON.parse(body.match(/<script type="speculationrules">(.*?)<\/script>/)![1]!);
+    const rules = JSON.parse(body.match(/<script type="speculationrules" data-hover="true">(.*?)<\/script>/)![1]!);
     const where = { selector_matches: "a[data-speculate]" };
     expect(rules).toEqual({ prefetch: [{ where, eagerness: "moderate" }], prerender: [{ where, eagerness: "conservative" }] });
     expect(body).toContain('<a href="/about" data-speculate');

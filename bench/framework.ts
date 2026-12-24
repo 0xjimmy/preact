@@ -581,6 +581,44 @@ async function calendarPreviews() {
   console.log("Date picker first open, keyboard selection, month and focus passed");
 }
 
+async function hoverFallback() {
+  // Simulate missing rule support while keeping the real pointer and link elements.
+  const { identifier } = await view.cdp<{ identifier: string }>("Page.addScriptToEvaluateOnNewDocument", { source: "HTMLScriptElement.supports = () => false" });
+  try {
+    await viewport(view);
+    for (const [path, href] of [
+      ["/framework/api", "/framework/routing"],
+      ["/examples", "/examples/about"],
+    ] as const) {
+      await open(path);
+      await settle(view);
+      const point = await evaluate(
+        view,
+        (href) => {
+          const link = document.querySelector<HTMLAnchorElement>(`a[href="${href}"]`)!;
+          link.scrollIntoView({ block: "center" });
+          const rect = link.getBoundingClientRect();
+          return { x: rect.left + 5, y: rect.top + 5 };
+        },
+        href,
+      );
+      const move = (x: number, y: number) => view.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", x, y });
+      await move(point.x, point.y);
+      await move(1, 1);
+      await Bun.sleep(250);
+      assert.equal(await evaluate(view, () => document.querySelector("link[rel=prefetch]") === null), true);
+      await move(point.x, point.y);
+      await until("hover hint", () => !!document.querySelector("link[rel=prefetch]"));
+      await move(1, 1);
+      await move(point.x, point.y);
+      await Bun.sleep(250);
+      assert.deepEqual(await evaluate(view, () => Array.from(document.querySelectorAll<HTMLLinkElement>("link[rel=prefetch]"), (link) => link.href)), [url(href)]);
+    }
+  } finally {
+    await view.cdp("Page.removeScriptToEvaluateOnNewDocument", { identifier });
+  }
+}
+
 async function docsShell() {
   await viewport(view);
   await open("/components/tabs");
@@ -638,6 +676,7 @@ async function docsShell() {
   );
   for (const point of links) await view.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
   await Bun.sleep(300);
+  assert.equal(await evaluate(view, () => document.querySelector("link[rel=prefetch]") === null), true);
   // Browsers may decline speculation. Check eligibility even when preloading is disabled.
   assert.deepEqual(
     await evaluate(view, () => {
@@ -648,15 +687,25 @@ async function docsShell() {
           link.href = href;
           return link.matches(rule.where.selector_matches);
         };
-        const paths = ["/framework/routing", "/components/button", "/examples/live", "/docs?q=test", "/docs#setup", "https://example.org/docs"];
+        const paths = [
+          "/framework/routing",
+          "/components/button",
+          "/examples/live",
+          "/examples/about",
+          "/docs?q=test",
+          "/docs#setup",
+          "/view/new-york-v4/login-01",
+          "/create?item=button-example",
+          "https://example.org/docs",
+        ];
         const eligible = paths.filter(matches);
         link.dataset["private"] = "";
         return [rule.eagerness, eligible, matches("/docs")];
       });
     }),
     [
-      ["moderate", ["/framework/routing", "/components/button"], false],
-      ["conservative", ["/framework/routing", "/components/button"], false],
+      ["moderate", ["/framework/routing", "/components/button", "/examples/about", "/docs#setup", "/view/new-york-v4/login-01", "/create?item=button-example"], false],
+      ["conservative", ["/framework/routing", "/components/button", "/examples/about", "/docs#setup", "/view/new-york-v4/login-01", "/create?item=button-example"], false],
     ],
   );
   await evaluate(view, () => {
@@ -1194,6 +1243,7 @@ try {
   if (manifest.server) {
     await coldLoads();
     await docsShell();
+    await hoverFallback();
     await calendarPreviews();
     await noScript();
     await counters();

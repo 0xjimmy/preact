@@ -14,10 +14,13 @@ import { examples } from "./examples/pages";
 import { streams } from "./examples/streams";
 import createStarter from "../../starter/src/app";
 
-// Match only public, root-relative anchors. Leave query strings and fragments to normal navigation.
-const destinations = mainLinks.flatMap(([, root]) => [`[href="${root}"]`, `[href^="${root}/"]`]);
+// Public section links include deep links. Only the theme editor accepts item links.
+const destinations = mainLinks.flatMap(([, root]) => [`[href="${root}"]`, `[href^="${root}/"]`, `[href^="${root}#"]`]);
+// The remaining example routes render live data or accept input.
+const staticExamples = ["", "/about", "/article", "/articles/one", "/articles/two", "/client", "/deferred", "/islands", "/search"];
+const publicLinks = ['[href="/"]', '[href^="/view/new-york-v4/"]', ...destinations, ...staticExamples.map((path) => `[href="/examples${path}"]`)];
 const where = {
-  selector_matches: `a:is([href="/"],${destinations.join(",")}):not([href*="?"],[href*="#"],[data-private],[download],[ping],[referrerpolicy],[rel~=external],[rel~=noreferrer],[aria-disabled=true],[target]:not([target="_self"]))`,
+  selector_matches: `a:is(:is(${publicLinks.join(",")}):not([href*="?"]),[href^="/create?item="]:not([href*="&"])):not([data-private],[download],[ping],[referrerpolicy],[rel~=external],[rel~=noreferrer],[aria-disabled=true],[target]:not([target="_self"]))`,
 };
 const speculation = JSON.stringify({ prefetch: [{ where, eagerness: "moderate" }], prerender: [{ where, eagerness: "conservative" }] });
 
@@ -51,7 +54,7 @@ export default function createDocs(assets: AssetMap<typeof entries> & Partial<Re
       head: (
         <>
           <ThemeScript />
-          {(page.path === "/" || sectionFor(page.path)) && <script type="speculationrules" dangerouslySetInnerHTML={{ __html: speculation }} />}
+          {(page.path === "/" || sectionFor(page.path)) && <script type="speculationrules" data-hover dangerouslySetInnerHTML={{ __html: speculation }} />}
           <link rel="icon" href={icon} type="image/svg+xml" />
           <link rel="preload" href={assets["geist.woff2"] ?? "/fonts/geist.woff2"} as="font" type="font/woff2" crossOrigin="anonymous" />
           {preloadCode && <link rel="preload" href={assets["geist-mono.woff2"] ?? "/fonts/geist-mono.woff2"} as="font" type="font/woff2" crossOrigin="anonymous" />}

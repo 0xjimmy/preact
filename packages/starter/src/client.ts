@@ -1,3 +1,4 @@
-import { hydrateIslands } from "../lib/preact/client";
+import { hoverPrefetch, hydrateIslands } from "../lib/preact/client";
 
+hoverPrefetch();
 hydrateIslands({ counter: () => import("./counter") });

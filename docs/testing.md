@@ -54,7 +54,7 @@ Run `bun run test:framework` for the isolated Chromium checks. Set `CHROME_PATH`
 The [framework runner](../bench/framework.ts) checks native forms with scripts disabled, streaming and deferred HTML,
 activation modes, DOM identity, text changes, resource prefetch, history, typed search and client mounting.
 The counter test clicks twice after parsing and before the module runs. A third click after activation must produce 3 and keep focus.
-It checks native docs rules, absence of manual docs fetches, touch prefetch, download links, mobile navigation, search, the request log, live signals, source files, route options and panel controls.
+It checks native docs rules, fallback hover hints for docs and starter links, absence of manual docs fetches, touch prefetch, download links, mobile navigation, search, the request log, live signals, source files, route options and panel controls.
 The cold load checks count HTTP requests in all frames with the browser cache disabled. They cover eleven pages at 1024 × 720.
 The runner records paths, types, script counts and hydration time in `bench/results/framework/requests.json` after fonts load and one more second passes.
 Each docs page must hydrate its root once. Test the first tab click, an early Ctrl+K and focus return after closing a dialog.

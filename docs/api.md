@@ -219,6 +219,11 @@ See the [Bun cache example](cache.md) for request checks and the difference betw
 
 ## Navigation
 
+The docs and starter call `hoverPrefetch()` from the client entry. Mark the inline speculation rules script with `data-hover`.
+The first prefetch rule must use `where.selector_matches` to identify safe public links.
+Browsers without speculation rules can use a native prefetch hint after 200 ms of hover.
+The helper removes hints after 30 seconds and returns a cleanup function when active. Navigation stays native.
+
 ```tsx
 <a href="/articles/first" data-prefetch="intent">
   Read the first article

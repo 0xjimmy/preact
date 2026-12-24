@@ -1,4 +1,5 @@
 import { hydrate } from "preact";
+import { hoverPrefetch } from "@0xjimmy/preact/client";
 import type { Page } from "./app";
 
 // A click on an already focused control can keep :focus-visible until blur.
@@ -21,6 +22,7 @@ export function start(pages: readonly Page[], view?: (page: Page) => ReturnType<
   const path = location.pathname.replace(/\/$/, "") || "/";
   const page = pages.find((item) => item.path === path) ?? pages.find((item) => item.path === "/404");
   if (!page) throw new Error("Missing page " + path);
+  hoverPrefetch();
   // One capture path per document also covers controls mounted after hydration.
   document.addEventListener("pointerdown", pointerFocus, true);
   document.addEventListener("keydown", keyboardFocus, true);

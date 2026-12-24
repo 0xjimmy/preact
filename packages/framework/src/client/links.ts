@@ -34,6 +34,39 @@ function reducedData() {
   return (navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData || matchMedia("(prefers-reduced-data: reduce)").matches;
 }
 
+// Use the same public links as the first prefetch rule. The browser owns the HTTP cache.
+export function hoverPrefetch() {
+  if (HTMLScriptElement.supports?.("speculationrules") || !document.createElement("link").relList.supports("prefetch")) return;
+  const rules = document.querySelector('script[type="speculationrules"][data-hover]');
+  if (!rules) return;
+  const selector = JSON.parse(rules.textContent!).prefetch[0].where.selector_matches;
+  let timer: ReturnType<typeof setTimeout>;
+  function over(event: PointerEvent) {
+    if (event.pointerType === "touch" || !(event.target instanceof Element)) return;
+    const link = event.target.closest("a[href]");
+    if (!(link instanceof HTMLAnchorElement) || !link.matches(selector)) return;
+    if (event.relatedTarget instanceof Node && link.contains(event.relatedTarget)) return;
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      if (!link.matches(selector) || !link.matches(":hover") || reducedData()) return;
+      const url = destination(link, event);
+      if (!url) return;
+      url.hash = "";
+      if (Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel="prefetch"]')).some((hint) => hint.href === url.href)) return;
+      const hint = document.createElement("link");
+      hint.rel = "prefetch";
+      hint.href = url.href;
+      document.head.append(hint);
+      setTimeout(() => hint.remove(), 30_000);
+    }, 200);
+  }
+  document.addEventListener("pointerover", over);
+  return () => {
+    clearTimeout(timer);
+    document.removeEventListener("pointerover", over);
+  };
+}
+
 export function prefetchLinks({ concurrency = 2, intent, hoverDelay = 0, target, islands }: Options = {}) {
   if (!Number.isSafeInteger(concurrency) || concurrency < 1) throw new RangeError("Use a positive concurrency");
   if (!Number.isFinite(hoverDelay) || hoverDelay < 0) throw new RangeError("Use a non-negative hover delay");

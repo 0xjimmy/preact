@@ -42,6 +42,7 @@ const api = [
     "client",
     "Browser API",
     [
+      ["hoverPrefetch()", "Use the first prefetch selector in a data-hover speculation rules script for browsers without native rules. Return a cleanup function when active."],
       ["hydrateIslands(loaders, scope?)", "Map island names to module loaders. The controller can scan, activate, release or dispose roots."],
       [
         "prefetchLinks(options?)",

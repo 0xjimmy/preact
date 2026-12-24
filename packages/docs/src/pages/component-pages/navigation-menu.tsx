@@ -74,7 +74,7 @@ export function NavigationMenuComponentPage() {
       <CodeBlock code={code} />
       <SectionHeading id="link-component">Link Component</SectionHeading>
       <p>
-        Use a native anchor with an <code>href</code>. Use data-prefetch="intent" on public links to load a page on hover or focus.
+        Use a native anchor with an <code>href</code>. The docs automatically prepare public page links on hover when the browser supports prefetch.
       </p>
       <SectionHeading id="keyboard">Keyboard</SectionHeading>
       <p>Use the arrow keys to move between top-level entries. Press Escape to close an open group and return to its trigger.</p>

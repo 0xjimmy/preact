@@ -18,7 +18,7 @@ See [AGENTS.md](AGENTS.md) for coding rules and the [guide index](https://preact
 Run `bun run add styles button` to copy the styles and button into the app. The `@/` alias points to `src/`.
 
 - `/` contains a server-rendered counter. The first click loads its module.
-- `/about` is a static document without scripts. The home page marks its link with `data-speculate`. Supported browsers can prefetch it on hover and prerender it on pointer down. All links use normal browser navigation.
+- `/about` is a static document without scripts. The home page marks its link with `data-speculate`. Supported browsers can prefetch it on hover and prerender it on pointer down. Browsers without speculation rules can prefetch after 200 ms of hover through `hoverPrefetch()`. All links use normal browser navigation.
 - Use `data-speculate` only for public pages that are safe to load before a click. The production preview caches static HTML for 30 seconds.
 - `/live` renders a new timestamp for each request. The form on the home page also works without JavaScript.
 - `/api/greet/:name` returns JSON. Import the `App` type with `import type` to use Hono's `hc<App>()` client.
