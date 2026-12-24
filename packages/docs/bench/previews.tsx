@@ -1,3 +1,4 @@
+import { ResourcePicker } from "../src/pages/component-pages/combobox-drawer";
 import { Preview, Toaster } from "@0xjimmy/preact-ui-components";
 import type { ComponentChildren } from "preact";
 import { DOCS, getDoc } from "../src/docs/registry";
@@ -20,6 +21,7 @@ export const previews = new Map<string, () => ComponentChildren>([
   ...DOCS.map((doc) => [doc.slug, doc.preview] as const),
   ...AI_DOCS.map((doc) => ["ai-" + doc.slug, doc.preview] as const),
   ...blockIds.map((id) => [id, () => <BlockExample id={id} />] as const),
+  ["combobox", () => <ResourcePicker />],
   ["scroll-fade", () => <ScrollDemo fade="scroll-fade" layout="vertical" />],
   ["shimmer", () => <MarkerShimmerPreview />],
   [

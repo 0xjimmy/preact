@@ -122,6 +122,8 @@ Run `bun dev` at the repository root to open the local previews. Each row links 
 | [skeleton](../packages/ui/src/components/ui/skeleton.tsx)                           | [Open](http://localhost:5173/components/skeleton)                     |
 | [slider](../packages/ui/src/components/ui/slider.tsx)                               | [Open](http://localhost:5173/components/slider)                       |
 | [sonner](../packages/ui/src/components/ui/sonner.tsx)                               | [Open](http://localhost:5173/components/toast)                        |
+| [sparkline](../packages/ui/src/components/ui/sparkline.tsx)                         | [Open](http://localhost:5173/components/sparkline)                    |
+| [stepper](../packages/ui/src/components/ui/stepper.tsx)                             | [Open](http://localhost:5173/components/stepper)                      |
 | [spinner](../packages/ui/src/components/ui/spinner.tsx)                             | [Open](http://localhost:5173/components/spinner)                      |
 | [styles](../packages/ui/src/styles/globals.css)                                     | [Open](http://localhost:5173/components/installation)                 |
 | [switch](../packages/ui/src/components/ui/switch.tsx)                               | [Open](http://localhost:5173/components/switch)                       |

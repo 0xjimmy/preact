@@ -1,3 +1,4 @@
+import { SparklinePage, StepperPage } from "../pages/component-pages/trends";
 import { componentPages } from "../site/component-routes";
 import { nativeDisplayPages } from "../pages/component-pages/native-display";
 import { compactComponentPages } from "../pages/component-pages/compact";
@@ -10,6 +11,8 @@ export default componentPages({
   ...compactComponentPages,
   ...displayComponentPages,
   ...scrollDisplayPages,
+  sparkline: SparklinePage,
+  stepper: StepperPage,
   button: ButtonComponentPage,
   alert: AlertComponentPage,
 });
