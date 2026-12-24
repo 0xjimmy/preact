@@ -1,3 +1,4 @@
+import { NativeSelect } from "../native-select";
 import { plotImage } from "./focus";
 import { markMotion as motion, grid as border, ink, muted, paper, radius, stroke, seriesColor } from "./style";
 import { read, type Reactive } from "../../../lib/reactive";
@@ -259,11 +260,11 @@ export function DistributionChart(props: DistributionChartProps) {
           </g>
         ))}
       </svg>
-      <figcaption class="mt-2 flex items-center gap-2 text-xs leading-relaxed tabular-nums wrap-anywhere">
-        <select
+      <figcaption class="mt-2 grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-2 text-xs leading-relaxed tabular-nums wrap-anywhere">
+        <NativeSelect
           onBlur={inspect.leave}
           aria-label={`Inspect ${props.label}`}
-          class="max-w-2/5 shrink-0 rounded-md border bg-background px-2 py-1.5"
+          class="h-8 truncate text-xs md:text-xs"
           value={bindings.id}
           onChange={(event) => inspect.choose(event.currentTarget.value)}
         >
@@ -272,7 +273,7 @@ export function DistributionChart(props: DistributionChartProps) {
               {mark.label}
             </option>
           ))}
-        </select>
+        </NativeSelect>
         <output>{bindings.detail}</output>
       </figcaption>
     </figure>

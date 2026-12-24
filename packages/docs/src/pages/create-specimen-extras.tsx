@@ -11,7 +11,11 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-  ChartPlaceholder,
+  ChartSurface,
+  ComparisonChart,
+  CompositionChart,
+  Sparkline,
+  VisitorAnalytics,
   Checkbox,
   CodeBlockCopyButton,
   Empty,
@@ -38,6 +42,8 @@ import {
   ToggleGroup,
   ToggleGroupItem,
 } from "@0xjimmy/preact-ui-components";
+
+import { monthlyVisitors } from "./home-data";
 
 export const createCardClass = "gap-5 border-border/85 py-5 shadow-none [&>[data-slot]]:px-5";
 
@@ -219,15 +225,9 @@ const browsers = [
 export function BrowserShareCard() {
   return (
     <SpecimenCard title="Browser Share" description="January - June 2026">
-      <ChartPlaceholder class="mb-4 h-36" />
-      <dl class="grid grid-cols-2 gap-2 text-xs">
-        {browsers.map(([browser, share]) => (
-          <div key={browser} class="flex justify-between gap-2">
-            <dt>{browser}</dt>
-            <dd class="tabular-nums text-muted-foreground">{share}%</dd>
-          </div>
-        ))}
-      </dl>
+      <ChartSurface>
+        <CompositionChart label="Browser share" type="donut" data={browsers.map(([label, value]) => ({ id: label, label, value }))} />
+      </ChartSurface>
     </SpecimenCard>
   );
 }
@@ -362,25 +362,32 @@ export function AppointmentCard() {
 function SleepCard() {
   return (
     <SpecimenCard title="Sleep Report" description="Last night · 7h 24m">
-      <ChartPlaceholder class="mb-4 h-36" />
-      <dl class="grid grid-cols-3 text-center text-sm">
-        {[
-          ["Deep", "2h 10m"],
-          ["Light", "3h 48m"],
-          ["REM", "1h 26m"],
-        ].map(([label, value]) => (
-          <div key={label}>
-            <dt class="text-muted-foreground">{label}</dt>
-            <dd>{value}</dd>
-          </div>
-        ))}
-      </dl>
+      <ChartSurface>
+        <CompositionChart
+          type="split"
+          label="Sleep stages in minutes"
+          data={[
+            { id: "deep", label: "Deep", value: 130 },
+            { id: "light", label: "Light", value: 228 },
+            { id: "rem", label: "REM", value: 86 },
+          ]}
+        />
+      </ChartSurface>
+
       <Badge class="mt-6" variant="outline">
         Good
       </Badge>
     </SpecimenCard>
   );
 }
+
+const activity = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((label, i) => ({
+  id: label,
+  label,
+  values: { exercise: [310, 235, 420, 165, 380, 452, 269][i]!, walking: [120, 153, 135, 89, 165, 211, 150][i]! },
+}));
+const waveform = Array.from({ length: 120 }, (_, i) => Math.sin(i * 1.72) * (0.2 + 0.7 * Math.sin(i * 0.09) ** 2));
+const visitors = monthlyVisitors.map((count, time) => ({ id: String(time), label: ["Jan", "Feb", "Mar", "Apr", "May", "Jun"][time]!, values: { count } }));
 
 export function AdditionalSamples() {
   return (
@@ -422,8 +429,20 @@ export function AdditionalSamples() {
         </SpecimenCard>
       </div>
       <div class={createColumnClass}>
-        <SpecimenCard title="Weekly Fitness Summary" description="Calories and workout load by day" action={<Button variant="outline">View details</Button>}>
-          <ChartPlaceholder />
+        <SpecimenCard title="Weekly Fitness Summary" description="Active calories by day" action={<Button variant="outline">View details</Button>}>
+          <ChartSurface>
+            <ComparisonChart
+              label="Active calories"
+              data={activity}
+              spec={{
+                mark: "stacked",
+                series: [
+                  { id: "exercise", label: "Exercise" },
+                  { id: "walking", label: "Walking" },
+                ],
+              }}
+            />
+          </ChartSurface>
         </SpecimenCard>
         <SpecimenCard title="File Upload" description="Drag and drop or browse">
           <Field>
@@ -434,9 +453,7 @@ export function AdditionalSamples() {
             <p class="text-xs text-muted-foreground">PNG, JPG, PDF up to 10MB</p>
           </Field>
         </SpecimenCard>
-        <SpecimenCard title="Analytics" description="418.2K Visitors · +10%" action={<Button variant="outline">View Analytics</Button>}>
-          <ChartPlaceholder />
-        </SpecimenCard>
+        <VisitorAnalytics visitors={monthlyVisitors} />
         <SpecimenCard title="5 days remaining in cycle">
           <dl class="grid grid-cols-[1fr_auto] gap-2 text-sm">
             <dt>Edge Requests</dt>
@@ -472,19 +489,13 @@ export function AdditionalSamples() {
           description="Automatically monitor your projects for anomalies and get notified."
           action={<Button variant="outline">Upgrade to Observability Plus</Button>}
         />
-        <SpecimenCard
-          title="Live Audio Waveform"
-          description="Microphone input visualization"
-          action={
-            <Button variant="outline" disabled>
-              Start Listening
-            </Button>
-          }
-        >
-          <ChartPlaceholder class="h-16" />
+        <SpecimenCard title="Waveform" description="Sample amplitude over time">
+          <Sparkline aria-label="Sample amplitude" values={waveform} variant="signed" class="h-24 w-full text-chart-1" />
         </SpecimenCard>
-        <SpecimenCard title="Visitors" description="Last 6 months · +2% vs last month">
-          <ChartPlaceholder />
+        <SpecimenCard title="Visitors" description="Last 6 months">
+          <ChartSurface>
+            <ComparisonChart label="Monthly visitors" data={visitors} spec={{ mark: "columns", series: [{ id: "count", label: "Visitors" }] }} />
+          </ChartSurface>
         </SpecimenCard>
         <SpecimenCard title="Contributions & Activity" description="Manage your contributions and activity visibility.">
           <Field>

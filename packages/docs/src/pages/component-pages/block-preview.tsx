@@ -2,7 +2,7 @@ import { BlockPreview } from "@0xjimmy/preact-ui-components";
 import type { ComponentDoc } from "../../docs/registry";
 import { ComponentPageLayout } from "../component-page-layout";
 import { SectionHeading } from "../../site/page";
-import { blockPreviewPath } from "../blocks";
+import { blockPreviewPath } from "../block-metadata/path";
 
 const files = [
   { type: "file", name: "page.tsx", path: "page.tsx" },

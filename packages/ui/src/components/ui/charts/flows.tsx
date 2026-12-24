@@ -1,3 +1,4 @@
+import { NativeSelect } from "../native-select";
 import { plotImage } from "./focus";
 import { fade, grid, ink, muted, paper, radius, seriesColor, stroke } from "./style";
 import { useMarkSelection } from "./mark-selection";
@@ -346,9 +347,9 @@ export function FlowChart({ spec, label, focus }: FlowChartProps) {
         ))}
       </svg>
       <figcaption class="min-w-0">
-        <select
+        <NativeSelect
           aria-label={`Focus on ${label}`}
-          class="h-8 w-full min-w-0 truncate rounded-md border bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          class="h-8 truncate text-xs md:text-xs"
           value={bindings.value}
           onBlur={inspect.leave}
           onChange={(event) => inspect.choose(event.currentTarget.value || null)}
@@ -359,7 +360,7 @@ export function FlowChart({ spec, label, focus }: FlowChartProps) {
               {node.detail}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </figcaption>
     </figure>
   );

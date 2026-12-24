@@ -9,7 +9,6 @@ import { Button, buttonVariants } from "../ui/button";
 import { Card, CardAction, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "../ui/card";
 import { Checkbox } from "../ui/checkbox";
 import { Sparkline } from "../ui/sparkline";
-import { ChartPlaceholder } from "../ui/chart";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from "../ui/dialog";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuGroup, DropdownMenuItem, DropdownMenuTrigger } from "../ui/dropdown-menu";
 import { Empty, EmptyContent, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from "../ui/empty";
@@ -20,7 +19,6 @@ import { Item, ItemContent, ItemDescription, ItemFooter, ItemGroup, ItemTitle } 
 import { NativeSelect, NativeSelectOption } from "../ui/native-select";
 import { Progress } from "../ui/progress";
 import { Separator } from "../ui/separator";
-import { Skeleton } from "../ui/skeleton";
 import { Slider } from "../ui/slider";
 import { Switch } from "../ui/switch";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
@@ -63,7 +61,7 @@ export function ContributionHistory({ barColor, contributions }: ContributionPro
     <PortfolioCard className="max-md:gap-4!">
       <Heading title="Contribution History" description="Last 6 months of activity" />
       <CardContent>
-        {contributions ? (
+        {contributions?.length ? (
           <Sparkline
             variant="bar"
             values={contributions}
@@ -72,7 +70,7 @@ export function ContributionHistory({ barColor, contributions }: ContributionPro
             aria-label={"Monthly contributions in dollars, oldest first. " + contributions.map((amount) => amount ?? "No report").join(", ")}
           />
         ) : (
-          <ChartPlaceholder class="h-48" style={{ borderColor: barColor }} />
+          <p class="text-sm text-muted-foreground">No contribution reports</p>
         )}
       </CardContent>
       <CardContent>
@@ -575,9 +573,12 @@ export function DividendIncome() {
                 <ItemTitle>{name}</ItemTitle>
                 <ItemDescription>{shares}</ItemDescription>
               </ItemContent>
-              {/* TODO(charts): Replace with the compact bar sparkline once it supports hidden axes and exact values. */}
-              <Skeleton aria-hidden="true" class="h-8 w-24 shrink-0 animate-none" />
-              <span class="sr-only">{payouts.map((payout, index) => `Q${index + 1}: $${payout}`).join(", ")}</span>
+              <Sparkline
+                variant="bar"
+                values={payouts}
+                class="h-8 w-24 shrink-0 text-chart-2"
+                aria-label={payouts.map((payout, index) => `Q${index + 1}: $${payout}`).join(", ")}
+              />
             </Item>
           ))}
         </ItemGroup>
@@ -658,7 +659,11 @@ const alerts = [
   { id: "market", title: "Market updates", description: "Daily portfolio summary and price alerts.", enabled: false },
 ] as const;
 
-export function VisitorAnalytics() {
+export function VisitorAnalytics({ visitors = [] }: { visitors?: readonly number[] } = {}) {
+  const total = visitors.reduce((sum, value) => sum + value, 0);
+  const last = visitors.at(-1),
+    previous = visitors.at(-2);
+  const growth = previous && last !== undefined ? Math.round((last / previous - 1) * 100) : null;
   return (
     <PortfolioCard className="overflow-hidden pb-0!">
       <Heading
@@ -670,10 +675,20 @@ export function VisitorAnalytics() {
         }
       />
       <CardContent class="flex items-center gap-2 text-muted-foreground">
-        418.2K Visitors <Badge>+10%</Badge>
+        {total.toLocaleString("en", { notation: "compact", maximumFractionDigits: 1 })} Visitors{" "}
+        {growth !== null && (
+          <Badge>
+            {growth > 0 ? "+" : ""}
+            {growth}%
+          </Badge>
+        )}
       </CardContent>
       <CardContent class="pb-5">
-        <ChartPlaceholder class="h-28" />
+        {visitors.length ? (
+          <Sparkline variant="area" class="h-28 w-full text-chart-1" values={visitors} aria-label={"Visitors by month, oldest first. " + visitors.join(", ")} />
+        ) : (
+          <p class="text-sm text-muted-foreground">No visitor reports</p>
+        )}
       </CardContent>
     </PortfolioCard>
   );
@@ -755,10 +770,12 @@ export type PortfolioPreviewProps = ContributionProps & {
   pairing?: ComponentChildren;
   sidebar?: ComponentChildren;
   powerUsage?: ComponentChildren;
+  /** Monthly visitor counts in chronological order. */
+  visitors?: readonly number[];
   compact?: boolean;
 };
 
-export function PortfolioPreview({ barColor, contributions, pairing, sidebar, powerUsage, compact = false, defer = false }: PortfolioPreviewProps = {}) {
+export function PortfolioPreview({ barColor, contributions, pairing, sidebar, powerUsage, visitors = [], compact = false, defer = false }: PortfolioPreviewProps = {}) {
   return (
     <div
       class={cn(
@@ -789,9 +806,9 @@ export function PortfolioPreview({ barColor, contributions, pairing, sidebar, po
       <PreviewColumn defer={defer}>
         <AccountAccess />
       </PreviewColumn>
-      <PreviewColumn defer={defer}>{powerUsage ?? <VisitorAnalytics />}</PreviewColumn>
+      <PreviewColumn defer={defer}>{powerUsage ?? <VisitorAnalytics visitors={visitors} />}</PreviewColumn>
       <PreviewColumn defer={defer}>
-        {powerUsage !== undefined && <VisitorAnalytics />}
+        {powerUsage !== undefined && <VisitorAnalytics visitors={visitors} />}
         <NewMilestone />
         <NotificationSettings />
       </PreviewColumn>

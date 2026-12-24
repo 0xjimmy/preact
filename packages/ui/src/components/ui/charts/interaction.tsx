@@ -1,3 +1,4 @@
+import { NativeSelect } from "../native-select";
 import { nearestIndex } from "./viewport";
 import { plotFocus, plotOutline } from "./focus";
 import { ChevronLeft, ChevronRight } from "../../../lib/icons";
@@ -241,9 +242,9 @@ export function ChartPlayback({ index, length, restartAt = 0, running, interval 
             }}
           />
           <span class="text-muted-foreground">/ {length}</span>
-          <select
+          <NativeSelect
             aria-label={label + " speed"}
-            class={button + " ms-auto"}
+            class="h-8 text-xs md:text-xs"
             value={speed}
             onChange={(event) => {
               speed.value = Number(event.currentTarget.value);
@@ -254,7 +255,7 @@ export function ChartPlayback({ index, length, restartAt = 0, running, interval 
                 {n}×
               </option>
             ))}
-          </select>
+          </NativeSelect>
         </>
       )}
       {mode === "stream" && (

@@ -3,7 +3,8 @@ import { Activity, ChartBar, Circle, CirclePlus, Folder, LayoutDashboard, ListTo
 import { Badge } from "../ui/badge";
 import { Button } from "../ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "../ui/card";
-import { ChartPlaceholder } from "../ui/chart";
+import { ChartSurface } from "../ui/charts/options";
+import { LayerPlot } from "../ui/charts/markets";
 import { Separator } from "../ui/separator";
 import { Sidebar, SidebarContent, SidebarHeader, SidebarInset, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarProvider, SidebarTrigger } from "../ui/sidebar";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "../ui/table";
@@ -29,14 +30,62 @@ const navigation = [
   { label: "Projects", Icon: Folder },
   { label: "Team", Icon: Users },
 ] as const;
-const periods = [
-  ["Last 3 months", 90],
-  ["Last 30 days", 30],
-  ["Last 7 days", 7],
-] as const;
-export function DashboardBlock({ rows = entries }: { rows?: readonly DashboardRow[] }) {
-  const active = useSignal<string>("Lifecycle");
+export type DashboardVisit = { time: number; desktop: number; mobile: number };
+const day = 86_400_000;
+const date = new Intl.DateTimeFormat("en", { month: "short", day: "numeric", timeZone: "UTC" });
+
+function Visitors({ visitors }: { visitors: readonly DashboardVisit[] }) {
   const period = useSignal<number>(90);
+  const start = (visitors.at(-1)?.time ?? 0) - (period.value - 1) * day;
+  const rows = visitors.filter((row) => row.time >= start);
+  return (
+    <Card class="min-w-0">
+      <CardHeader>
+        <CardTitle>Total Visitors</CardTitle>
+        <CardDescription>Daily visits by device over the last {period.value} days</CardDescription>
+        <div role="group" aria-label="Visitor period" class="flex flex-wrap gap-1">
+          {[90, 30, 7].map((count) => (
+            <Button
+              key={count}
+              type="button"
+              variant={period.value === count ? "secondary" : "ghost"}
+              size="sm"
+              aria-pressed={period.value === count}
+              onClick={() => {
+                period.value = count;
+              }}
+            >
+              {count} days
+            </Button>
+          ))}
+        </div>
+      </CardHeader>
+      <CardContent>
+        <ChartSurface>
+          <LayerPlot
+            key={period.value}
+            aria-label="Daily visitors by device"
+            formatX={date.format}
+            panes={[
+              {
+                id: "Visitors",
+                height: 210,
+                layers: [
+                  { id: "Desktop", mark: "area", data: rows.map((row) => [row.time, row.desktop]) },
+                  { id: "Mobile", mark: "area", data: rows.map((row) => [row.time, row.mobile]) },
+                ],
+              },
+            ]}
+          />
+        </ChartSurface>
+      </CardContent>
+    </Card>
+  );
+}
+
+/** Supply daily visitors in ascending order with UTC times in milliseconds. */
+export function DashboardBlock({ rows = entries, visitors = [] }: { rows?: readonly DashboardRow[]; visitors?: readonly DashboardVisit[] }) {
+  const active = useSignal<string>("Lifecycle");
   return (
     <section aria-label="Dashboard" class="min-h-dvh bg-sidebar p-2">
       <SidebarProvider class="min-h-[calc(100dvh-1rem)] gap-2">
@@ -126,31 +175,7 @@ export function DashboardBlock({ rows = entries }: { rows?: readonly DashboardRo
                 );
               })}
             </div>
-            <Card>
-              <CardHeader>
-                <CardTitle>Total Visitors</CardTitle>
-                <CardDescription>Total for the last {period.value} days</CardDescription>
-                <div role="group" aria-label="Visitor period" class="flex flex-wrap gap-1">
-                  {periods.map(([label, count]) => (
-                    <Button
-                      key={label}
-                      type="button"
-                      variant={period.value === count ? "secondary" : "ghost"}
-                      size="sm"
-                      aria-pressed={period.value === count}
-                      onClick={() => {
-                        period.value = count;
-                      }}
-                    >
-                      {label}
-                    </Button>
-                  ))}
-                </div>
-              </CardHeader>
-              <CardContent>
-                <ChartPlaceholder class="h-56" />
-              </CardContent>
-            </Card>
+            <Visitors visitors={visitors} />
             <Table>
               <TableHeader>
                 <TableRow>

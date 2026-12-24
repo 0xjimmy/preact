@@ -1,4 +1,4 @@
-import { ChartPlayback, LayerPlot, type PlotPane, type PlotCandle, type PlotPoint } from "@0xjimmy/preact-ui-components";
+import { ChartPlayback, Input, NativeSelect, LayerPlot, type PlotPane, type PlotCandle, type PlotPoint } from "@0xjimmy/preact-ui-components";
 import { useSignal, useComputed } from "@preact/signals";
 import type { ChartExample } from "./contract";
 
@@ -66,18 +66,18 @@ function Terminal() {
   return (
     <div class="grid gap-3">
       <div class="flex flex-wrap items-center gap-2 text-xs">
-        <input
+        <Input
           type="search"
           placeholder="Find symbol"
           aria-label="Find symbol"
-          class="h-7 min-w-20 flex-1 rounded-md border px-2"
+          class="h-8 min-w-20 flex-1 text-xs md:text-xs"
           value={query}
           onInput={(event) => {
             query.value = event.currentTarget.value;
           }}
         />
-        <select
-          class="h-7 rounded-md border px-1"
+        <NativeSelect
+          class="h-8 text-xs md:text-xs"
           aria-label="Bar interval"
           value={interval}
           onChange={(event) => {
@@ -86,7 +86,7 @@ function Terminal() {
         >
           <option value={5}>5 min</option>
           <option value={15}>15 min</option>
-        </select>
+        </NativeSelect>
       </div>
       <div role="group" aria-label="Watchlist" class="flex flex-wrap gap-1 text-xs">
         {matches.length ? (
@@ -221,10 +221,12 @@ export function Example() {
   const symbol = useSignal(0);
   const bars = useComputed(() => data[symbol.value]!);
   return <>
-    <select aria-label="Symbol" value={symbol}
-      onChange={event => { symbol.value = Number(event.currentTarget.value); }}>
-      {["ALP","BRK","CST"].map((name,i) => <option key={name} value={i}>{name}</option>)}
-    </select>
+    <div role="group" aria-label="Watchlist">
+      {["ALP","BRK","CST"].map((name,i) => (
+        <button key={name} type="button" aria-pressed={symbol.value === i}
+          onClick={() => { symbol.value = i; }}>{name}</button>
+      ))}
+    </div>
     <LayerPlot aria-label="Five-minute prices in UTC"
       formatX={m => new Date(m*60000).toISOString().slice(11,16)}
       panes={[{ id:"price", layers:[{id:"Quote", mark:"candles", data:bars}] }]} />

@@ -254,3 +254,20 @@ built("the docs publish the source that runs and keep live routes outside public
     await server.stop(true);
   }
 });
+
+built("site examples embed the same chart components as the gallery", async () => {
+  for (const [route, slots] of [
+    ["", ["comparison-chart"]],
+    ["components/power-usage", ["comparison-chart"]],
+    ["components/chart", ["trend-chart", "comparison-chart"]],
+    ["components/portfolio-preview", ["sparkline"]],
+    ["view/new-york-v4/dashboard-01", ["layer-plot"]],
+    ["preview/base/preview", ["comparison-chart", "composition-chart", "sparkline"]],
+    ["preview/base/preview-02", ["comparison-chart", "sparkline"]],
+    ["create", ["sparkline"]],
+  ] as const) {
+    const html = await Bun.file("packages/docs/dist/public/" + route + "/index.html").text();
+    for (const slot of slots) expect(html, route).toContain(`data-slot="${slot}"`);
+    expect(html, route).not.toContain('data-slot="chart-placeholder"');
+  }
+});

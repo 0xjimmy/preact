@@ -8,7 +8,6 @@ import {
   BASE_COLOR_LABELS,
   BASE_COLOR_SWATCHES,
   Button,
-  ChartPlaceholder,
   Check,
   CodeBlock,
   CommandDialog,
@@ -57,7 +56,7 @@ import {
 } from "../site/preset-editor";
 import { PresetFrame, initialPreset as initial } from "../site/preview-routes";
 import { ComponentSamples, fontLabels } from "./create-specimen";
-import { homePowerReadings } from "./home-data";
+import { homePowerReadings, monthlyVisitors } from "./home-data";
 import { PairingCodeSample, SidebarMenuSamples } from "./home-preview";
 
 type Field = keyof Preset;
@@ -79,7 +78,8 @@ function CreatePreview({ preset, name, children, defer = false }: { preset: Pres
           compact={preset.style === "lyra" || preset.style === "mira"}
           pairing={<PairingCodeSample />}
           sidebar={<SidebarMenuSamples />}
-          powerUsage={<PowerUsage plot={<ChartPlaceholder />} readings={homePowerReadings} current={3.4} solar={1.2} />}
+          visitors={monthlyVisitors}
+          powerUsage={<PowerUsage readings={homePowerReadings} current={3.4} solar={1.2} />}
         />
       ) : (
         <div class="grid min-h-full place-items-center p-6">{children}</div>

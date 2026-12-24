@@ -1,3 +1,5 @@
+import { Chart } from "../packages/ui/src/components/ui/chart";
+import { DashboardBlock } from "../packages/ui/src/components/blocks/dashboard-01";
 import { test, expect } from "bun:test";
 import { signal } from "@preact/signals";
 import { ChartSurface, type ChartGuide } from "../packages/ui/src/components/ui/charts/options";
@@ -16,6 +18,7 @@ for (const [slug, title] of families) {
     expect(html.match(/data-chart-example=/g)).toHaveLength(6);
     expect(html).toContain("bun run add chart-" + slug);
     expect(html).not.toMatch(/NaN|Infinity/);
+    expect(html.match(/<select\b/g)?.length).toBe(html.match(/data-slot="native-select-control"/g)?.length);
     for (const example of examples) {
       expect(example.data.rows.length).toBeGreaterThan(0);
       expect(example.data.rows.every((row) => row.length === example.data.columns.length)).toBe(true);
@@ -55,4 +58,30 @@ test("Guide settings accept signals independently of the tooltip", () => {
     expect(html).toContain('data-guide="' + mode + '"');
     expect(html).not.toContain('data-slot="chart-tooltip"');
   }
+});
+
+test("Chart preserves categorical data, labels and display controls with the gallery plots", () => {
+  const data = signal([
+    { month: "Jan", visits: 0 },
+    { month: "Feb", visits: 23 },
+  ]);
+  for (const type of ["line", "area", "bar"] as const) {
+    const html = render(
+      <Chart data={data} xKey="month" series={[{ key: "visits", label: "Visitors", color: "tomato" }]} type={type} height={180} showGrid={false} showLegend={false} />,
+    );
+    expect(html).toContain('data-slot="chart-surface"');
+    expect(html).toContain(type === "bar" ? 'data-slot="comparison-chart"' : 'data-slot="trend-chart"');
+    expect(html).toContain("Visitors chart");
+    expect(html).toContain("tomato");
+    expect(html).toContain("--chart-height:180");
+    expect(html).toContain("--plot-grid:0");
+    expect(html).not.toMatch(/NaN|Infinity/);
+  }
+});
+
+test("DashboardBlock accepts a table without visitor observations", () => {
+  const html = render(<DashboardBlock />);
+  expect(html).toContain("No observations");
+  expect(html).toContain("<table");
+  expect(html).not.toContain("chart-placeholder");
 });

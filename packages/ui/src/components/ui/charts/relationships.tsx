@@ -1,3 +1,4 @@
+import { NativeSelect } from "../native-select";
 import { plotImage } from "./focus";
 import { markMotion as motion, grid as border, ink, muted, paper, stroke, seriesColor as color } from "./style";
 import { SeriesKey } from "./legend";
@@ -335,23 +336,23 @@ export function RelationshipChart(props: RelationshipChartProps) {
         )}
         {props.kind === "parallel" && (
           <div class="flex flex-wrap items-center justify-center gap-1.5">
-            <select aria-label="Filter axis" class="max-w-full rounded-md border bg-background p-1" value={axis} onChange={(e) => (axis.value = Number(e.currentTarget.value))}>
+            <NativeSelect aria-label="Filter axis" class="h-8 text-xs md:text-xs" value={axis} onChange={(e) => (axis.value = Number(e.currentTarget.value))}>
               {props.axes.map((label, i) => (
                 <option value={i} key={label}>
                   {label}
                 </option>
               ))}
-            </select>
+            </NativeSelect>
             <input type="number" aria-label="Minimum score" class="w-14 rounded-md border p-1" min="0" max="100" value={min} onInput={(e) => (min.value = e.currentTarget.value)} />
             <span>–</span>
             <input type="number" aria-label="Maximum score" class="w-14 rounded-md border p-1" min="0" max="100" value={max} onInput={(e) => (max.value = e.currentTarget.value)} />
           </div>
         )}
-        <div class="flex items-center gap-2">
-          <select
+        <div class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] items-center gap-2">
+          <NativeSelect
             onBlur={inspect.leave}
             aria-label={`Inspect ${props.label}`}
-            class="max-w-2/5 shrink-0 rounded-md border bg-background px-2 py-1.5"
+            class="h-8 truncate text-xs md:text-xs"
             value={controls.id}
             onChange={(e) => inspect.choose(e.currentTarget.value)}
           >
@@ -360,7 +361,7 @@ export function RelationshipChart(props: RelationshipChartProps) {
                 {m.id}
               </option>
             ))}
-          </select>
+          </NativeSelect>
           <output>{controls.reading}</output>
         </div>
       </figcaption>

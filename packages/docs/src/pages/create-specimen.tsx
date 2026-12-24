@@ -19,7 +19,8 @@ import {
   CardFooter,
   CardHeader,
   CardTitle,
-  ChartPlaceholder,
+  ChartSurface,
+  ComparisonChart,
   Check,
   Checkbox,
   ChevronDown,
@@ -309,6 +310,11 @@ function ControlSamples() {
   );
 }
 
+const traffic = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"].map((label, i) => ({
+  id: label,
+  label,
+  values: { desktop: [162, 188, 206, 194, 218, 256][i]!, mobile: [107, 134, 129, 151, 174, 165][i]! },
+}));
 const totals = [
   ["Desktop", "1,224"],
   ["Mobile", "860"],
@@ -324,7 +330,19 @@ function Traffic() {
         </CardDescription>
       </CardHeader>
       <CardContent class="grid gap-4">
-        <ChartPlaceholder class="h-52" />
+        <ChartSurface>
+          <ComparisonChart
+            label="Monthly traffic by device"
+            data={traffic}
+            spec={{
+              mark: "grouped",
+              series: [
+                { id: "desktop", label: "Desktop" },
+                { id: "mobile", label: "Mobile" },
+              ],
+            }}
+          />
+        </ChartSurface>
         <dl class="grid grid-cols-3 divide-x divide-border/60 text-center">
           {totals.map(([label, value]) => (
             <div key={label}>

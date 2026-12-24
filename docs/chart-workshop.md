@@ -52,7 +52,15 @@ bun run check
 bun bench/charts.ts
 bun bench/chart-gestures.ts
 bun bench/chart-focus.ts
+bun bench/chart-embeds.ts
 bun bench chart-trends chart-comparison chart-targets chart-composition chart-distributions chart-relationships chart-time-grids chart-flows chart-geography chart-markets chart-interaction chart-spatial chart-sparklines
 ```
 
-The [page checks](../bench/charts.ts) save a contact sheet and page measurements in `bench/results/charts`. The [gesture checks](../bench/chart-gestures.ts) use Chromium with emulated touch. The [focus checks](../bench/chart-focus.ts) click each example, use the keyboard, click again and tap at a narrow width. They also test a chart footer and a control outside the charts. Open `focus.json` for the targets and results. The component inspector opens and closes Data on the first example in each family. Its render and mutation counts apply to that action. They do not measure a continuous feed.
+The [embed checks](../bench/chart-embeds.ts) test period changes, table stability and keyboard selection. The [page checks](../bench/charts.ts) save a contact sheet and page measurements in `bench/results/charts`. The [gesture checks](../bench/chart-gestures.ts) use Chromium with emulated touch. The [focus checks](../bench/chart-focus.ts) click each example, use the keyboard, click again and tap at a narrow width. They also test a chart footer and a control outside the charts. Open `focus.json` for the targets and results. The component inspector opens and closes Data on the first example in each family. Its render and mutation counts apply to that action. They do not measure a continuous feed.
+
+## Use the plots outside the gallery
+
+- For new cards, put an interactive plot in `ChartSurface`. Use `NativeSelect` for a standard list of options. A static `Sparkline` only needs values and an accessible label.
+- The [Chart component](../packages/ui/src/components/ui/chart.tsx) accepts the existing `data`, `xKey` and `series` props. It maps categories to equal intervals for line and area plots and groups bars by category. For proportional time intervals, use `TrendChart` with numeric times.
+- Pass an array of `{ time, desktop, mobile }` to `DashboardBlock` through `visitors`. Use ascending UTC timestamps in milliseconds. The visitor card owns the period signal. A change resets the plot window and leaves the metric cards and table in place. Without samples, the plot shows an empty state.
+- Pass monthly counts to `VisitorAnalytics` or `PortfolioPreview` through `visitors`. The [docs examples](../packages/docs/src/pages/home-data.ts) supply the sample values.

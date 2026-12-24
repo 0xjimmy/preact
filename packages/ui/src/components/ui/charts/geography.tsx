@@ -1,3 +1,4 @@
+import { NativeSelect } from "../native-select";
 import { fade, grid, ink, muted, paper, seriesColor, stroke } from "./style";
 import { labelInk } from "./labels";
 import { plotFocus, plotImage, plotOutline } from "./focus";
@@ -530,8 +531,8 @@ export function GeographyChart({ spec, label, selection }: GeographyChartProps) 
           <span class="sr-only">{detail}</span>
           {spec.kind === "globe" && <span dir="ltr">Longitude {meridian}</span>}
         </div>
-        <select
-          class="h-8 w-full min-w-0 truncate rounded-md border bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        <NativeSelect
+          class="h-8 truncate text-xs md:text-xs"
           aria-label={`Inspect ${label}`}
           value={current}
           onBlur={inspect.leave}
@@ -543,7 +544,7 @@ export function GeographyChart({ spec, label, selection }: GeographyChartProps) 
               {text}
             </option>
           ))}
-        </select>
+        </NativeSelect>
       </figcaption>
     </figure>
   );

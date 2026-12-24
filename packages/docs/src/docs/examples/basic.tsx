@@ -166,7 +166,7 @@ const entries: ComponentDoc[] = [
         type="area"
       />
     ),
-    code: 'import { Chart } from "@/components/ui/chart";\n\nconst data = signal([{ month: "Jan", revenue: 120 }]);\n\n<Chart data={data} xKey="month" series={[{ key: "revenue" }]} type="area" />',
+    code: 'import { signal } from "@preact/signals";\nimport { Chart } from "@/components/ui/chart";\n\nconst data = signal([{ month: "Jan", revenue: 120 }, { month: "Feb", revenue: 175 }]);\n\n<Chart data={data} xKey="month" series={[{ key: "revenue" }]} type="area" />',
   },
   {
     slug: "checkbox",

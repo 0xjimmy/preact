@@ -1,4 +1,3 @@
-import { distribution } from "../../site/config";
 import { useSignal } from "@preact/signals";
 import type { ComponentChildren, JSX } from "preact";
 import {
@@ -153,13 +152,25 @@ const sections = {
   ],
 } as const satisfies Record<string, ComponentPageLayoutProps["sections"]>;
 
+const chartData = [
+  { month: "Jan", desktop: 186, mobile: 80 },
+  { month: "Feb", desktop: 305, mobile: 200 },
+  { month: "Mar", desktop: 237, mobile: 120 },
+  { month: "Apr", desktop: 73, mobile: 190 },
+  { month: "May", desktop: 209, mobile: 130 },
+  { month: "Jun", desktop: 214, mobile: 140 },
+];
+const visitorSeries = [
+  { key: "desktop", label: "Desktop" },
+  { key: "mobile", label: "Mobile" },
+] as const;
 const previewCode: Record<keyof typeof sections, string> = {
   alert: `import { Alert, AlertTitle, AlertDescription } from "@/components/ui/alert";\n\n<Alert><AlertTitle>Heads up</AlertTitle><AlertDescription>You can add components to your app.</AlertDescription></Alert>`,
   avatar: `import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";\n\n<Avatar><AvatarImage src="/demo-avatars/02.png" alt="Olivia Martin" /><AvatarFallback>OM</AvatarFallback></Avatar>`,
   badge: `import { Badge } from "@/components/ui/badge";\n\n<Badge>Badge</Badge>`,
   breadcrumb: `import { Breadcrumb, BreadcrumbItem, BreadcrumbLink, BreadcrumbList, BreadcrumbPage, BreadcrumbSeparator } from "@/components/ui/breadcrumb";\n\n<Breadcrumb><BreadcrumbList><BreadcrumbItem><BreadcrumbLink href="#">Home</BreadcrumbLink></BreadcrumbItem><BreadcrumbSeparator /><BreadcrumbItem><BreadcrumbPage>Components</BreadcrumbPage></BreadcrumbItem></BreadcrumbList></Breadcrumb>`,
   card: `import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";\n\n<Card><CardHeader><CardTitle as="h2">Create project</CardTitle><CardDescription>Deploy your new project in one-click.</CardDescription></CardHeader><CardContent>Project settings</CardContent></Card>`,
-  chart: `import { Chart } from "${distribution.packageName}";\n\n<Chart data={data} xKey="month" series={[{ key: "desktop", label: "Desktop" }]} />`,
+  chart: `import { Chart } from "@/components/ui/chart";\n\nconst data = ${JSON.stringify(chartData)};\nconst visitorSeries = ${JSON.stringify(visitorSeries)} as const;\n\n<Chart data={data} xKey="month" series={visitorSeries} />`,
   progress: `import { Progress } from "@/components/ui/progress";\n\n<Progress value={60} aria-label="60% complete" />`,
   separator: `import { Separator } from "@/components/ui/separator";\n\n<div><span>Blog</span><Separator /><span>Docs</span></div>`,
   skeleton: `import { Skeleton } from "@/components/ui/skeleton";\n\n<Skeleton class="h-4 w-48" />`,
@@ -700,71 +711,55 @@ function CardPage() {
   );
 }
 
-const chartData = [
-  { month: "Jan", desktop: 186, mobile: 80 },
-  { month: "Feb", desktop: 305, mobile: 200 },
-  { month: "Mar", desktop: 237, mobile: 120 },
-  { month: "Apr", desktop: 73, mobile: 190 },
-  { month: "May", desktop: 209, mobile: 130 },
-  { month: "Jun", desktop: 214, mobile: 140 },
-];
 function ChartPage() {
   return (
-    <DisplayPage
-      slug="chart"
-      title="Chart"
-      description="Plot typed rows with SVG and Preact Signals."
-      preview={
-        <Chart
-          data={chartData}
-          xKey="month"
-          series={[
-            { key: "desktop", label: "Desktop" },
-            { key: "mobile", label: "Mobile" },
-          ]}
-        />
-      }
-    >
+    <DisplayPage slug="chart" title="Chart" description="Plot typed rows with SVG and Preact Signals." preview={<Chart data={chartData} xKey="month" series={visitorSeries} />}>
       <Heading id="component">Component</Heading>
       <p class="pt-2 text-sm leading-6 text-muted-foreground">
-        This chart uses native SVG and accepts rows of typed data. See the{" "}
+        Chart maps categorical rows to the same line, area and bar plots as the{" "}
         <a href="/charts" class="underline">
-          chart examples
+          chart gallery
+        </a>
+        . Use{" "}
+        <a href="/charts/trends" class="underline">
+          TrendChart
         </a>{" "}
-        for all three plot types.
+        for proportional time spacing and{" "}
+        <a href="/charts/comparison" class="underline">
+          ComparisonChart
+        </a>{" "}
+        for grouped or stacked bars.
       </p>
       <Heading id="your-first-chart">Your First Chart</Heading>
       <Example code={previewCode.chart}>
-        <Chart data={chartData} xKey="month" series={[{ key: "desktop", label: "Desktop" }]} />
+        <Chart data={chartData} xKey="month" series={visitorSeries} />
       </Example>
       <Heading id="chart-config">Chart Config</Heading>
       <p class="pt-2 text-sm leading-6 text-muted-foreground">Set a key and optional label and color for each data series.</p>
       <Heading id="theming">Theming</Heading>
-      <Example code={'<Chart data={data} xKey="month" series={[{ key: "desktop", color: "var(--chart-1)" }]} />'}>
+      <Example code={'<Chart data={data} xKey="month" type="area" series={[{ key: "desktop", label: "Desktop", color: "var(--chart-1)" }]} />'}>
         <Chart data={chartData} xKey="month" type="area" series={[{ key: "desktop", label: "Desktop", color: "var(--chart-1)" }]} />
       </Example>
       <Heading id="tooltip">Tooltip</Heading>
       <p class="pt-2 text-sm leading-6 text-muted-foreground">
-        The SVG labels and accessible name identify the plotted data. Tooltip interaction is not part of this compact primitive.
+        Hover or tap a mark to inspect its value. For a fixed tooltip or a custom format, wrap the underlying plot in{" "}
+        <a class="underline" href="/charts/trends#customize">
+          ChartSurface
+        </a>
+        .
       </p>
       <Heading id="legend">Legend</Heading>
-      <Example code={'<Chart showLegend data={data} xKey="month" series={series} />'}>
-        <Chart
-          data={chartData}
-          xKey="month"
-          showLegend
-          series={[
-            { key: "desktop", label: "Desktop" },
-            { key: "mobile", label: "Mobile" },
-          ]}
-        />
+      <Example code={'<Chart showLegend data={data} xKey="month" type="bar" series={visitorSeries} />'}>
+        <Chart data={chartData} xKey="month" type="bar" showLegend series={visitorSeries} />
       </Example>
       <Heading id="accessibility">Accessibility</Heading>
-      <p class="pt-2 text-sm leading-6 text-muted-foreground">The chart exposes an image role and a label derived from the series names.</p>
+      <p class="pt-2 text-sm leading-6 text-muted-foreground">
+        Use Tab to enter the plot and the arrow keys to inspect values. Supply an aria-label or let the chart use the series names.
+      </p>
       <Heading id="rtl">RTL</Heading>
-      <Example code={'<div dir="rtl"><Chart ... /></div>'}>
-        <div dir="rtl">
-          <Chart data={chartData} xKey="month" series={[{ key: "desktop", label: "سطح المكتب" }]} />
+      <Example code={'<Chart dir="rtl" data={data} xKey="month" series={[{ key: "desktop", label: "سطح المكتب" }]} />'}>
+        <div dir="rtl" class="w-full">
+          <Chart dir="rtl" data={chartData} xKey="month" series={[{ key: "desktop", label: "سطح المكتب" }]} />
         </div>
       </Example>
       <Api
