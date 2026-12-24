@@ -132,16 +132,10 @@ export async function checkSections(view: Bun.WebView, base: URL, staticOnly: bo
     await settle(view);
   }
   await open("/charts");
-  await evaluate(view, () => document.querySelector<HTMLButtonElement>('main [role="tab"]')!.focus());
-  await view.press("End");
+  await evaluate(view, () => document.querySelector<HTMLAnchorElement>('[data-chart-family="trends"] h2 a')!.focus());
   await view.press("Enter");
   await settle(view);
-  const chart = await evaluate(view, () => {
-    const selected = document.querySelector<HTMLButtonElement>('main [role="tab"][aria-selected="true"]')!;
-    const panel = document.getElementById(selected.getAttribute("aria-controls")!)!;
-    return { tab: selected.textContent, focused: document.activeElement === selected, bars: panel.querySelectorAll("svg[role=img] rect").length, visible: !panel.hidden };
-  });
-  assert.deepEqual(chart, { tab: "Bar", focused: true, bars: 5, visible: true });
+  assert.equal(await evaluate(view, () => location.pathname), "/charts/trends");
   await viewport(view, 390);
   await view.cdp("Emulation.setScriptExecutionDisabled", { value: true });
   try {

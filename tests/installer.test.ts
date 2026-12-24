@@ -79,6 +79,11 @@ test("standalone helper lists, previews, copies and preserves edits", async () =
   expect(await target.text()).toBe("edit");
   await ui("add", "accordion", "--force");
   expect(await target.text()).toBe(source);
+  const charts = registry.filter(({ name }) => name.startsWith("chart-"));
+  await ui("add", ...charts.map(({ name }) => name));
+  for (const { file } of charts) {
+    expect(await Bun.file(join(app.path, "src", file)).text()).toBe(await Bun.file(join("packages/ui/src", file)).text());
+  }
   await ui("add", "stepper", "sparkline", "combobox");
   for (const path of ["components/ui/stepper.tsx", "components/ui/sparkline.tsx", "components/ui/combobox.tsx", "lib/line-segments.ts"]) {
     expect(await Bun.file(join(app.path, "src", path)).text()).toBe(await Bun.file(join("packages/ui/src", path)).text());

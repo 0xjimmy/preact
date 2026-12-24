@@ -1,3 +1,5 @@
+import { families } from "../pages/charts/contract";
+
 export type Link = readonly [label: string, href: string];
 
 export const navigation = [
@@ -48,7 +50,7 @@ export const sections = {
     ["Login", "/blocks/login"],
     ["Signup", "/blocks/signup"],
   ],
-  "/charts": [["Chart examples", "/charts"]],
+  "/charts": [["Chart examples", "/charts"], ...families.map(([id, label]) => [label, "/charts/" + id] as const)],
   "/typeset": [
     ["Typeset editor", "/typeset"],
     ["Typeset guide", "/typeset/docs"],

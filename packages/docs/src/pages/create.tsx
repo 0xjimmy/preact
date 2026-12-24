@@ -74,6 +74,7 @@ function CreatePreview({ preset, name, children, defer = false }: { preset: Pres
       ) : name === "preview-02" ? (
         <PortfolioPreview
           defer={defer}
+          contributions={[650, 0, 750, null, 500, 900]}
           barColor={preset.chartColor === "neutral" ? "var(--chart-2)" : "var(--chart-1)"}
           compact={preset.style === "lyra" || preset.style === "mira"}
           pairing={<PairingCodeSample />}

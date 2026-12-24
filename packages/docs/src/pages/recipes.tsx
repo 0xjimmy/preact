@@ -1,4 +1,4 @@
-import { Chart, CodeBlock, Preview, Tabs, TabsContent, TabsList, TabsTrigger } from "@0xjimmy/preact/ui";
+import { CodeBlock } from "@0xjimmy/preact/ui";
 import { ArticlePage } from "../site/article";
 import { Prose, SectionHeading } from "../site/page";
 
@@ -114,82 +114,6 @@ app.get("/", page({
         <p>
           Use Copy preset or download <code>preset.json</code> from Get Code. Use Open Preset to load the JSON again. The file stores editor settings. The page uses only the
           exported CSS and root attributes.
-        </p>
-      </Prose>
-    </ArticlePage>
-  );
-}
-
-const traffic = [
-  { day: "Mon", visits: 120 },
-  { day: "Tue", visits: 184 },
-  { day: "Wed", visits: 146 },
-  { day: "Thu", visits: 238 },
-  { day: "Fri", visits: 202 },
-];
-const series = [{ key: "visits", label: "Visits", color: "var(--chart-2)" }] as const;
-const plots = [
-  ["line", "Line"],
-  ["area", "Area"],
-  ["bar", "Bar"],
-] as const;
-
-export function ChartsPage() {
-  return (
-    <ArticlePage
-      title="Charts"
-      description="Use the Chart component to render typed rows as SVG. Compare the same five days of sample traffic in three views."
-      sections={[
-        { id: "examples", label: "Examples" },
-        { id: "data", label: "Data and series" },
-        { id: "options", label: "Display options" },
-      ]}
-    >
-      <SectionHeading id="examples">Examples</SectionHeading>
-      <Tabs defaultValue="line" class="mt-4">
-        <TabsList aria-label="Chart type">
-          {plots.map(([type, label]) => (
-            <TabsTrigger key={type} value={type}>
-              {label}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {plots.map(([type]) => (
-          <TabsContent key={type} value={type}>
-            <Preview eager code={`<Chart data={traffic} xKey="day" series={series} type="${type}" />`}>
-              <Chart class="max-w-2xl" data={traffic} xKey="day" series={series} type={type} />
-            </Preview>
-          </TabsContent>
-        ))}
-      </Tabs>
-      <p class="pt-3 text-sm text-muted-foreground">{traffic.map(({ day, visits }) => day + " " + visits).join(" · ")}</p>
-      <Prose>
-        <SectionHeading id="data">Data and series</SectionHeading>
-        <p>
-          Use one row per day. Set <code>xKey</code> to the label field. Each series selects a numeric field and provides a readable label. Pass a signal of rows when the data
-          changes.
-        </p>
-        <CodeBlock
-          wrap
-          label="Traffic.tsx"
-          code={`import { Chart } from "@0xjimmy/preact/ui";
-
-const traffic = [
-${traffic.map(({ day, visits }) => `  { day: "${day}", visits: ${visits} },`).join("\n")}
-];
-const series = [{ key: "visits", label: "Visits", color: "var(--chart-2)" }] as const;
-
-export function Traffic() {
-  return <Chart data={traffic} xKey="day" series={series} type="line" />;
-}`}
-        />
-        <SectionHeading id="options">Display options</SectionHeading>
-        <p>
-          Use <code>type</code> to choose a line, area or bar plot. Set <code>showGrid</code> or <code>showLegend</code> to false to hide them. Set <code>dir="rtl"</code> on the
-          chart to reverse the horizontal axis. Include a text summary or table for exact values.
-        </p>
-        <p>
-          See <a href="/components/chart">Chart installation and API</a> or adjust the <a href="/create/docs">theme colors</a>.
         </p>
       </Prose>
     </ArticlePage>

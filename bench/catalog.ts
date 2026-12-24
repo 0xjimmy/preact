@@ -6,6 +6,7 @@ const output = results + "/catalog" + (selection.length ? "/selected" : "");
 const panel = 'div.p-6:has(+ [data-slot="code-block"])';
 function preview(name: string) {
   if (/^(sidebar|login|signup|dashboard)-\d+$/.test(name)) return { route: "/view/new-york-v4/" + name, selector: "#app > main" };
+  if (name.startsWith("chart-")) return { route: "/charts/" + name.slice(6), selector: "[data-chart-example]" };
   if (name === "theme") return { route: "/components/theming", selector: '[data-slot="site-header"] button[aria-label="Toggle light or dark theme"]' };
   if (name === "scroll-fade" || name === "shimmer") return { route: "/components/utils/" + name, selector: panel };
   if (name.startsWith("ai-")) return { route: "/components/ai-elements/" + name.slice(3), selector: panel };
