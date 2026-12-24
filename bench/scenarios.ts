@@ -37,6 +37,16 @@ export async function exercise(page: Bun.WebView, name: string) {
     assert.equal(await evaluate(page, () => (document.activeElement as HTMLInputElement).value), value);
   };
   switch (action) {
+    case "inspect chart": {
+      const button = "[data-chart-example] footer button:first-child";
+      assert.equal(await attr(button, "aria-expanded"), "false");
+      await focus(button);
+      await press("Enter");
+      assert(await visible("[data-chart-example] tbody tr"));
+      await press("Enter");
+      assert.equal(await attr(button, "aria-expanded"), "false");
+      break;
+    }
     case "toggle disclosure": {
       const open = () => evaluate(page, () => document.querySelector("#stage summary")!.closest("details")!.open);
       const initial = await open();

@@ -214,6 +214,32 @@ ${axe}
   }
   violations.dark = await scan();
   const traces = [first];
+  if (name === "chart-geography") {
+    const before = await value("select");
+    const move = await trace("next region", () => key("ArrowDown", "select"));
+    assert.notEqual(await value("select"), before);
+    assert((await text("[data-chart-reading]"))?.trim());
+    assert.equal(move.renders.length, 0, "Selecting a region must only update the mark, select and reading");
+    assert(!move.changes.some((change) => change.includes(" · d ") || change.includes(" / option")), "Map paths and options must stay in place");
+    traces.push(move);
+  }
+  if (name === "chart-interaction") {
+    const handle = "[data-edge='0']";
+    const before = await attr(handle, "aria-valuenow");
+    const move = await trace("move brush", () => key("ArrowRight", handle));
+    assert.notEqual(await attr(handle, "aria-valuenow"), before);
+    assert(!move.changes.some((change) => change.includes(" / polyline")), "Moving a brush must preserve the overview");
+    traces.push(move);
+  }
+  if (name === "chart-trends") {
+    const slider = "[data-slot=trend-chart] input[type=range]";
+    const before = await text("[data-chart-reading]");
+    const move = await trace("previous sample", () => key("ArrowLeft", slider));
+    assert.notEqual(await text("[data-chart-reading]"), before);
+    assert.equal(move.renders.length, 0, "Inspecting a sample must update only DOM bindings");
+    assert(!move.changes.some((change) => change.includes(" / path")), "Inspecting a sample must leave path geometry alone");
+    traces.push(move);
+  }
   if (!repeated(name)) return { nodes, mount, traces, violations, images };
   switch (name) {
     case "time-picker": {

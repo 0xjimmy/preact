@@ -2,7 +2,7 @@ import { beforeEach, afterEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import assert from "node:assert/strict";
-import { build, dev, preview } from "@0xjimmy/preact/build";
+import { build, dev, preview, staticAssetUrl } from "@0xjimmy/preact/build";
 
 let dir: string;
 beforeEach(async () => {
@@ -148,6 +148,27 @@ test("preview negotiates compressed public files without exposing the private co
     expect((await get("/gzip/notes.txt.gz", "gzip")).status).toBe(404);
   } finally {
     await host.stop(true);
+  }
+});
+
+test("versioned files keep the same URL until the bytes change", async () => {
+  const options = await fixture();
+  const original = new Uint8Array([1, 2, 3]);
+  const name = "sample.woff2";
+  const url = staticAssetUrl(name, original);
+  expect(staticAssetUrl(name, original.slice())).toBe(url);
+  expect(staticAssetUrl(name, new Uint8Array([1, 2, 4]))).not.toBe(url);
+  expect(() => staticAssetUrl("../sample.woff2", original)).toThrow();
+  const result = await build({ ...options, staticMaxAge: 30, staticAssets: { [name]: original } });
+  expect(result.assets[name]).toBe(url);
+  expect(result.files.some((asset) => asset.path === url)).toBeTrue();
+  const server = await preview({ outDir: options.outDir, port: 0 });
+  try {
+    const response = await fetch(new URL(url, server.url));
+    expect(response.headers.get("Cache-Control")).toBe("public, max-age=31536000, immutable");
+    expect(await response.bytes()).toEqual(original);
+  } finally {
+    await server.stop(true);
   }
 });
 

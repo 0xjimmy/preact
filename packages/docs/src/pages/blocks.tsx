@@ -1,3 +1,4 @@
+import { blockPreviewPath } from "./block-metadata/path";
 import { useSignal } from "@preact/signals";
 import { WhenOpen } from "../site/when-open";
 import { Installation } from "../site/installation";
@@ -23,9 +24,20 @@ type BlockEntry = {
   height?: number;
 };
 
-export const blockPreviewPath = (id: string) => `/view/new-york-v4/${id}`;
+const dashboardVisits = Array.from({ length: 90 }, (_, i) => ({
+  time: Date.UTC(2026, 3, 2 + i),
+  desktop: Math.round(310 + i * 1.4 + 78 * Math.sin(i * 0.91) + 50 * Math.cos(i * 0.32) + 32 * Math.sin(i * 2.4)),
+  mobile: Math.round(195 + i + 54 * Math.cos(i * 0.93) + 43 * Math.sin(i * 0.28) + 21 * Math.cos(i * 2.6)),
+}));
+const dashboardCode = `import { DashboardBlock } from "@/components/blocks/dashboard-01";
 
-const dashboardCode = 'import { DashboardBlock } from "@/components/blocks/dashboard-01";\n\nexport default function Page() {\n  return <DashboardBlock />;\n}';
+const visitors = [
+  ${dashboardVisits.map((row) => JSON.stringify(row)).join(",\n  ")}
+];
+
+export default function Page() {
+  return <DashboardBlock visitors={visitors} />;
+}`;
 const dashboardPath = "components/blocks/dashboard-01.tsx";
 const dashboardFiles: readonly FileTreeNode[] = [
   { type: "file", name: "page.tsx", path: "app/page.tsx" },
@@ -62,11 +74,11 @@ const sidebarSources = { "components/blocks/sidebar-primary.tsx": primarySidebar
 
 const dashboard: BlockEntry = {
   id: "dashboard-01",
-  description: "A dashboard with a sidebar and data table",
+  description: "A dashboard with a sidebar, visitor trends and a data table",
   code: dashboardCode,
   files: dashboardFiles,
   sources: { [dashboardPath]: dashboardSource },
-  preview: () => <DashboardBlock />,
+  preview: () => <DashboardBlock visitors={dashboardVisits} />,
   height: 1000,
 };
 

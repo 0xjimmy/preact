@@ -1,5 +1,7 @@
 // Each group uses the live docs example. Missing assignments fail before the browser starts.
 const groups = {
+  "inspect chart":
+    "chart-trends chart-comparison chart-targets chart-composition chart-distributions chart-relationships chart-time-grids chart-flows chart-geography chart-markets chart-interaction chart-spatial chart-sparklines",
   "toggle disclosure":
     "dropdown-menu preset-picker trace ai-reasoning ai-terminal ai-file-tree ai-sources navigation-menu ai-chain-of-thought ai-plan ai-task ai-queue ai-subagent ai-tool ai-stack-trace ai-test-results sidebar-11",
   "open dialog": "dialog command drawer sheet sidebar-13 portfolio-preview",

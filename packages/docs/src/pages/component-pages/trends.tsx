@@ -134,13 +134,20 @@ export function SparklinePage() {
     <ComponentPageLayout {...spark} preview={spark.preview()} previewCode={sparkCode} sections={["Installation", "Usage", "API Reference", "Sparkline"]}>
       <SectionHeading id="usage">Usage</SectionHeading>
       <CodeBlock code={sparkCode} variant="muted" copyable />
-      <p class="mt-3 text-sm">Samples have equal spacing. Use null for a gap.</p>
+      <p class="mt-3 text-sm">
+        Samples have equal spacing. Use null for a gap.{" "}
+        <a class="underline" href="/charts/sparklines">
+          Compare all six variants and inspect readings
+        </a>
+        .
+      </p>
       <SectionHeading id="api-reference">API Reference</SectionHeading>
       <ApiSection
         id="sparkline"
         title="Sparkline"
         description="The SVG inherits its text color. Set its width and height with CSS."
         rows={[
+          ["variant", "line | area | bar | signed | status | range", "line"],
           ["values", "Reactive<readonly (number | null)[]>", "—"],
           ["aria-label", "string", "—"],
           ["class", "string", "h-6 w-24"],

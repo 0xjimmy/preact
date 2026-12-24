@@ -1,8 +1,8 @@
 import type { ComponentChildren } from "preact";
-import { useComputed } from "@preact/signals";
 import { type Reactive, read } from "../../lib/reactive";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "./card";
-import { Chart } from "./chart";
+import { ComparisonChart } from "./charts/comparison";
+import { ChartSurface } from "./charts/options";
 import { Separator } from "./separator";
 
 export type PowerReading = { hour: string; kilowatts: number };
@@ -18,15 +18,22 @@ export type PowerUsageProps = {
 };
 
 function PowerReadings({ readings }: Pick<PowerUsageProps, "readings">) {
-  const data = useComputed(() => read(readings).map(({ hour, kilowatts }) => ({ hour, kilowatts })));
-  return <>
-    <Chart data={data} xKey="hour" type="bar" height={250} showGrid={false} showLegend={false}
-      class="@max-[480px]/power:[&_text]:text-[16px] @max-[360px]/power:[&_text]:text-[21px] @max-[270px]/power:[&_text]:text-[24px]"
-      series={[{ key: "kilowatts", label: "Power usage in kilowatts", color: "var(--chart-2)" }]} />
-    <ul class="sr-only" aria-label="Power usage by hour">
-      {data.value.map(({ hour, kilowatts }) => <li key={hour}>{hour}, {kilowatts} kW</li>)}
-    </ul>
-  </>;
+  const samples = read(readings);
+  const data = samples.map(({ hour, kilowatts }) => ({ id: hour, label: hour, values: { kilowatts } }));
+  return (
+    <>
+      <ChartSurface>
+        <ComparisonChart label="Power usage by hour" data={data} spec={{ mark: "columns", series: [{ id: "kilowatts", label: "kW", color: "var(--chart-2)" }] }} />
+      </ChartSurface>
+      <ul class="sr-only" aria-label="Power usage by hour">
+        {samples.map(({ hour, kilowatts }) => (
+          <li key={hour}>
+            {hour}, {kilowatts} kW
+          </li>
+        ))}
+      </ul>
+    </>
+  );
 }
 
 function PowerTotals({ current, solar }: Pick<PowerUsageProps, "current" | "solar">) {
@@ -39,7 +46,10 @@ function PowerTotals({ current, solar }: Pick<PowerUsageProps, "current" | "sola
       </div>
       <div class="flex flex-col gap-0.5">
         <dt class="text-sm text-muted-foreground">Solar Gen</dt>
-        <dd class="text-lg font-semibold tabular-nums">{solarValue > 0 ? "+" : ""}{solarValue} kW</dd>
+        <dd class="text-lg font-semibold tabular-nums">
+          {solarValue > 0 ? "+" : ""}
+          {solarValue} kW
+        </dd>
       </div>
     </dl>
   );

@@ -32,8 +32,9 @@ export const staticOnly = feature("PREACT_STATIC") ? true : false;
 - `entry` is the default export of a Hono module or a synchronous factory that accepts asset URLs. Keep module initialization free of writes. The build imports the new server bundle and calls its selected GET handlers. Each build sees changes in imported files.
 - `entries` maps names to browser scripts and styles. Omit it for a server-only project. `AssetMap<typeof entries>` gives the factory the same public keys. For a script named `client` that imports CSS, the additional key is `client.css`. Add that URL to the page's `styles`.
 - `splitting` defaults to `true`. Use `false` for one script per entry. Give a list of names for one split group or a list of groups for independent bundles. Unknown or repeated names fail the build.
-- `publicPaths` lists public URL patterns that Bun must leave unchanged in browser imports. The docs use `["/fonts/*"]` for local fonts in CSS.
+- `publicPaths` lists public URL patterns that Bun must leave unchanged in browser imports. The docs use `["/fonts/*", "/assets/*"]` for local fonts in CSS.
 - `publicDir` defaults to `public`. Use `false` to skip the copy. Only place public files there. The build follows links, including the project's shared Typeset stylesheet. Never link to private files.
+- `staticAssets` maps public filenames to file bytes at build time. The build writes a versioned URL under `/assets/` and exposes it to the server under the original filename. Use `staticAssetUrl(name, bytes)` from `@0xjimmy/preact/build` for the same URL in generated CSS. Only include public files.
 - `staticMaxAge` sets browser freshness in seconds for public files. The docs choose 30 so a click can reuse a hover prefetch. Omit it to revalidate in the local preview. Keep fingerprinted assets available during this period when you deploy a new build.
 - `outDir` defaults to `dist`. Use a dedicated directory. A rebuild replaces it after the last page succeeds. Keep deployment configuration outside it.
 - `target` defaults to `fetch`, a portable ESM bundle. Use `bun` or `node` for a host-specific server bundle. On Node, connect the exported Fetch handler to your HTTP server. Browser entries always target browsers.
@@ -94,7 +95,7 @@ For text assets of at least 1 KiB, the builder writes smaller gzip copies to `di
 Preview checks `Accept-Encoding` and sends the original content type with the selected byte length. Hono streams bypass this step.
 Keep `dist/gzip` beside `dist/public` for Bun preview. Static hosts and Cloudflare use the public files and handle compression at delivery.
 The preview and Cloudflare package read `staticMaxAge` from the manifest. On another static host, set the equivalent `Cache-Control` header on public files.
-Hashed scripts and styles can use a long immutable lifetime. Live responses keep their Hono cache policy. Development uses `no-store` for assets.
+The docs cache hashed scripts, styles and fonts for one year. A deployment that changes the bytes also changes the URL. HTML and unversioned files keep the short lifetime. Live responses keep their Hono cache policy. Development uses `no-store` for assets.
 A static URL always wins. Give an ISR page a live URL and a cache policy. Do not export a static file at that URL.
 Use an empty output directory for the first build. Later builds replace output only if its manifest has the framework format marker. A failed build leaves the last output in place.
 

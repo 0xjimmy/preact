@@ -58,6 +58,7 @@ return (
 ## Layout and behavior
 
 - Use semantic HTML, labels and accessible names. Preserve focus indication, validation, form behavior, disabled states and native keyboard actions. Use real buttons for actions.
+- Use `focus-visible` for the keyboard ring. Keep native focus and pointer capture. A click or tap on an already focused control must clear the ring. The next keyboard action must restore it. Keep text editing cues. A selected item can have its own marker.
 - Put spacing on the field or group. Align single and grouped controls, icons and baselines. Use pseudo-elements for decoration. Remove layout-only wrappers when the parent can own the layout.
 - Use theme tokens for surfaces, borders and text. Popups use the popover surface. Keep native controls readable in both themes. Closed popovers must stay hidden with reduced motion.
 - Mark irreversible confirmations with `variant="destructive"`. Focus Cancel first. Keep routine confirmations neutral.

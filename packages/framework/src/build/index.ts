@@ -15,6 +15,16 @@ export interface BuildOptions extends BundleOptions, Omit<PrerenderOptions, "out
   output?: "hybrid" | "static";
   /** Browser freshness in seconds for public files. Live routes control their own response headers. */
   staticMaxAge?: number;
+  /** Extra build assets, keyed by filename. URLs include a digest of the file contents. */
+  staticAssets?: Readonly<Record<string, Uint8Array<ArrayBuffer>>>;
+}
+
+/** Resolve a static asset before compiling a stylesheet that refers to it. */
+export function staticAssetUrl(name: string, bytes: Uint8Array) {
+  if (!/^[a-zA-Z0-9][\w.-]*\.\w+$/.test(name)) throw new Error("Invalid static asset name " + name);
+  const hash = new Bun.CryptoHasher("sha256").update(bytes).digest("hex").slice(0, 8);
+  const dot = name.lastIndexOf(".");
+  return "/assets/" + name.slice(0, dot) + "-" + hash + name.slice(dot);
 }
 
 const format = "@0xjimmy/preact/1";
@@ -70,6 +80,14 @@ export async function build(options: BuildOptions) {
       const target = file.kind === "sourcemap" ? join(stage, "maps", path) : join(root, path);
       if (existsSync(target)) throw new Error("Asset collision " + path);
       await Bun.write(target, file);
+    }
+    for (const [name, bytes] of Object.entries(options.staticAssets ?? {})) {
+      const path = staticAssetUrl(name, bytes);
+      const target = join(root, path);
+      if (name in assets || existsSync(target)) throw new Error("Asset collision " + path);
+      await Bun.write(target, bytes);
+      assets[name] = path;
+      report.push({ path, imports: [], bytes: bytes.byteLength, gzip: Bun.gzipSync(bytes).length });
     }
     const { script, map } = await serverBundle(options, assets, features);
     const body = new Uint8Array(await script.arrayBuffer());
