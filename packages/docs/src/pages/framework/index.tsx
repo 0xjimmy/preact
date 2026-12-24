@@ -34,10 +34,9 @@ const guides: Record<(typeof framework)[number][1], () => Article> = {
           <CodeBlock
             wrap
             label="src/client.ts"
-            code={`import { hydrateIslands, prefetchLinks } from "../lib/preact/client";
+            code={`import { hydrateIslands } from "../lib/preact/client";
 
-hydrateIslands({ counter: () => import("./counter") });
-prefetchLinks();`}
+hydrateIslands({ counter: () => import("./counter") });`}
           />
           <p>
             Press <strong>Add one</strong>. Compare the initial value with the live count in <strong>Signals</strong>. The starter uses <code>IslandClicks</code> to keep early
@@ -330,8 +329,8 @@ hydrateIslands({ counter: () => import("./counter") });`}
             the link, then go back. Both documents share the same styles and browser entry.
           </p>
           <p>
-            The docs pass a public URL check to <code>prefetchLinks</code>. A hover must last 80 ms. Keyboard focus and touch start immediately. In the production build,{" "}
-            <code>staticMaxAge: 30</code> lets the browser reuse a fresh response for 30 seconds. A transfer of zero bytes can indicate a cache hit.
+            The docs site uses native speculation rules for public links. The browser can prefetch on hover and prerender on pointer down. It can skip either step. Links always use
+            normal browser navigation. In production, <code>staticMaxAge: 30</code> lets the browser reuse fresh HTML for 30 seconds.
           </p>
           <Example path="/articles/one" title="Two articles with a persistent header" defer />
           <CodeBlock

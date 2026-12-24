@@ -6,6 +6,8 @@ import type { entries } from "../build";
 import Counter from "./counter";
 
 const Count = island("counter", Counter);
+const where = { selector_matches: "a[data-speculate]" };
+const speculation = JSON.stringify({ prefetch: [{ where, eagerness: "moderate" }], prerender: [{ where, eagerness: "conservative" }] });
 
 export default function createApp(assets: AssetMap<typeof entries>, base = "") {
   const styles = [assets.style];
@@ -18,7 +20,12 @@ export default function createApp(assets: AssetMap<typeof entries>, base = "") {
           description: "Try a counter that starts on interaction and a form that works without JavaScript.",
           prerender: true,
           styles,
-          head: <IslandClicks />,
+          head: (
+            <>
+              <IslandClicks />
+              <script type="speculationrules" dangerouslySetInnerHTML={{ __html: speculation }} />
+            </>
+          ),
           script: assets.client,
         },
         () => (
@@ -27,7 +34,7 @@ export default function createApp(assets: AssetMap<typeof entries>, base = "") {
             <p>This page was built with Bun. The counter starts when you use it.</p>
             <Count props={{ id: "total", initial: 0 }} when="interaction" />
             <p>
-              <a href={base + "/about"} data-prefetch="intent">
+              <a href={base + "/about"} data-speculate>
                 About this page
               </a>
             </p>

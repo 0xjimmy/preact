@@ -1,4 +1,3 @@
-import { hydrateIslands, prefetchLinks } from "../lib/preact/client";
+import { hydrateIslands } from "../lib/preact/client";
 
 hydrateIslands({ counter: () => import("./counter") });
-prefetchLinks();

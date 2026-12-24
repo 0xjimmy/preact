@@ -1,7 +1,5 @@
 import { hydrate } from "preact";
-import { prefetchLinks } from "@0xjimmy/preact/client";
 import type { Page } from "./app";
-import { sectionFor } from "./site/navigation";
 
 // A click on an already focused control can keep :focus-visible until blur.
 // Change only that control's ring. Text editing still uses native focus cues.
@@ -27,7 +25,6 @@ export function start(pages: readonly Page[], view?: (page: Page) => ReturnType<
   document.addEventListener("pointerdown", pointerFocus, true);
   document.addEventListener("keydown", keyboardFocus, true);
   document.addEventListener("blur", keyboardFocus, true);
-  prefetchLinks({ hoverDelay: 80, intent: ({ pathname, search }) => !search && (pathname === "/" || !!sectionFor(pathname)) });
 
   // Give the prerendered page a paint first. Early input must attach handlers before the event reaches its control.
   const pending = new AbortController();

@@ -637,7 +637,28 @@ async function docsShell() {
     }),
   );
   for (const point of links) await view.cdp("Input.dispatchMouseEvent", { type: "mouseMoved", ...point });
-  await until("docs link intent", () => performance.getEntriesByType("resource").some((entry) => entry.name.endsWith("/framework/routing")));
+  await Bun.sleep(300);
+  // Browsers may decline speculation. Check eligibility even when preloading is disabled.
+  assert.deepEqual(
+    await evaluate(view, () => {
+      const rules = JSON.parse(document.querySelector('script[type="speculationrules"]')!.textContent!);
+      return [rules.prefetch, rules.prerender].map(([rule]) => {
+        const link = document.createElement("a");
+        const matches = (href: string) => {
+          link.href = href;
+          return link.matches(rule.where.selector_matches);
+        };
+        const paths = ["/framework/routing", "/components/button", "/examples/live", "/docs?q=test", "/docs#setup", "https://example.org/docs"];
+        const eligible = paths.filter(matches);
+        link.dataset["private"] = "";
+        return [rule.eagerness, eligible, matches("/docs")];
+      });
+    }),
+    [
+      ["moderate", ["/framework/routing", "/components/button"], false],
+      ["conservative", ["/framework/routing", "/components/button"], false],
+    ],
+  );
   await evaluate(view, () => {
     const link = document.querySelector<HTMLAnchorElement>('.site-nav-link[href="/framework/routing"]')!;
     link.focus();
@@ -650,10 +671,10 @@ async function docsShell() {
     await evaluate(view, () =>
       performance
         .getEntriesByType("resource")
-        .filter((entry) => entry.name.includes("/framework/"))
+        .filter((entry) => (entry as PerformanceResourceTiming).initiatorType === "fetch" && entry.name.includes("/framework/"))
         .map((entry) => new URL(entry.name).pathname),
     ),
-    ["/framework/routing"],
+    [],
   );
   await evaluate(view, () => {
     const input = document.querySelector<HTMLInputElement>('[data-slot="site-header"] [data-slot="command-input"]')!;
@@ -679,6 +700,9 @@ async function docsShell() {
   await until("closed mobile menu", () => !document.querySelector('[data-slot="sheet"] a') && document.activeElement?.getAttribute("aria-label") === "Open navigation menu");
   assert.equal(await evaluate(view, () => document.querySelector('[data-slot="site-docs-sidebar"] [aria-current="page"]')?.textContent), "API reference");
   await viewport(view);
+  await evaluate(view, () => document.querySelector<HTMLAnchorElement>('.site-nav-link[href="/framework/routing"]')!.focus());
+  await view.press("Enter");
+  await until("native keyboard navigation", () => location.pathname === "/framework/routing" && performance.getEntriesByName("docs:hydrate").length === 1);
   // Start search during document capture, before the scheduled hydration task gets a turn.
   const { identifier } = await view.cdp<{ identifier: string }>("Page.addScriptToEvaluateOnNewDocument", {
     source: `document.addEventListener("DOMContentLoaded", () => {
@@ -694,7 +718,7 @@ async function docsShell() {
   }
   await view.press("Escape");
   await until("early search closed", () => !document.querySelector("dialog[open]"));
-  console.log("One hydration, first tab click, hover dwell, early keyboard search and mobile navigation passed");
+  console.log("One hydration, first tab click, native link rules, early keyboard search and mobile navigation passed");
 }
 
 async function toolsMotion() {
@@ -856,7 +880,7 @@ async function card() {
   await evaluate(view, () => document.querySelector<HTMLButtonElement>('[data-slot="card-action"] button')!.click());
   await until("reset preview", () => document.querySelector("iframe")?.contentDocument?.querySelector("#total")?.textContent === "0");
   await choose("Signals");
-  await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector<HTMLAnchorElement>("[data-prefetch]")!.click());
+  await evaluate(view, () => document.querySelector("iframe")!.contentDocument!.querySelector<HTMLAnchorElement>('a[href="/examples/about"]')!.click());
   await until("new route", () => document.querySelector("[data-endpoint] code")?.textContent === "/examples/about");
   await until("no-script result", () => document.querySelector("[data-endpoint] [aria-selected=true]")?.textContent === "Config");
   assert.deepEqual(await evaluate(view, () => [...document.querySelectorAll("[data-endpoint] [role=tab]")].map((el) => el.textContent)), ["Network", "Source", "Config"]);

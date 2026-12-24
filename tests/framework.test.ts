@@ -139,6 +139,17 @@ test("the typeset editor only fetches fonts it does not host and exports a compl
 built("a standalone Hono client, CSP-free documents and the native form use the production starter", async () => {
   const server = await preview({ outDir: "packages/starter/dist", port: 0 });
   try {
+    const home = await fetch(server.url);
+    expect(home.headers.get("cache-control")).toBe("public, max-age=30");
+    const body = await home.text();
+    const rules = JSON.parse(body.match(/<script type="speculationrules">(.*?)<\/script>/)![1]!);
+    const where = { selector_matches: "a[data-speculate]" };
+    expect(rules).toEqual({ prefetch: [{ where, eagerness: "moderate" }], prerender: [{ where, eagerness: "conservative" }] });
+    expect(body).toContain('<a href="/about" data-speculate');
+    expect(body).not.toContain("data-prefetch");
+    const about = await fetch(new URL("/about", server.url));
+    expect(about.headers.get("cache-control")).toBe("public, max-age=30");
+    expect(await about.text()).not.toContain("<script");
     const client = hc<App>(server.url.href);
     const result = await client.api.greet[":name"].$get({ param: { name: "Casey" } });
     expect(await result.json()).toEqual({ greeting: "Hello, Casey" });

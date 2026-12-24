@@ -6,13 +6,20 @@ import type { entries } from "../build";
 import * as sections from "../.generated/sections";
 import icon from "../.generated/icon.json";
 import { bookmarks } from "./redirects";
-import { hasSidebar } from "./site/navigation";
+import { hasSidebar, mainLinks, sectionFor } from "./site/navigation";
 import { view, type Page } from "./app";
 import HomeExamples from "./pages/home-gallery";
 import { SiteFooter } from "./site/footer";
 import { examples } from "./examples/pages";
 import { streams } from "./examples/streams";
 import createStarter from "../../starter/src/app";
+
+// Match only public, root-relative anchors. Leave query strings and fragments to normal navigation.
+const destinations = mainLinks.flatMap(([, root]) => [`[href="${root}"]`, `[href^="${root}/"]`]);
+const where = {
+  selector_matches: `a:is([href="/"],${destinations.join(",")}):not([href*="?"],[href*="#"],[data-private],[download],[ping],[referrerpolicy],[rel~=external],[rel~=noreferrer],[aria-disabled=true],[target]:not([target="_self"]))`,
+};
+const speculation = JSON.stringify({ prefetch: [{ where, eagerness: "moderate" }], prerender: [{ where, eagerness: "conservative" }] });
 
 export default function createDocs(assets: AssetMap<typeof entries> & Partial<Record<"geist.woff2" | "geist-mono.woff2", string>>) {
   const app = new Hono({ strict: false });
@@ -44,6 +51,7 @@ export default function createDocs(assets: AssetMap<typeof entries> & Partial<Re
       head: (
         <>
           <ThemeScript />
+          {(page.path === "/" || sectionFor(page.path)) && <script type="speculationrules" dangerouslySetInnerHTML={{ __html: speculation }} />}
           <link rel="icon" href={icon} type="image/svg+xml" />
           <link rel="preload" href={assets["geist.woff2"] ?? "/fonts/geist.woff2"} as="font" type="font/woff2" crossOrigin="anonymous" />
           {preloadCode && <link rel="preload" href={assets["geist-mono.woff2"] ?? "/fonts/geist-mono.woff2"} as="font" type="font/woff2" crossOrigin="anonymous" />}

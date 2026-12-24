@@ -8,7 +8,7 @@ Use Bun and TypeScript. Keep the framework source in this app.
 - Register browser modules in `src/client.ts`.
 - Set the entry map and output options in `build.ts`.
 - Use `lib/preact/server` for pages, streams, fragments and islands.
-- Use `lib/preact/client` for activation and link prefetch.
+- Use `lib/preact/client` for island activation. Mark safe public links on the home page with `data-speculate` for native prefetch and prerender.
 - Use `lib/preact/cache` for public data and response caches.
 - Use `lib/preact/build` for development, builds and preview.
 - Use `lib/preact/cloudflare` to prepare Worker output.
