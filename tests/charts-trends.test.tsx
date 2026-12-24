@@ -82,3 +82,49 @@ test("panel clips and scale controls follow the viewport and surface settings", 
   x.value = [1, 7];
   expect(view(true)).not.toMatch(/clipPath|Reset zoom/);
 });
+
+const pair = [...line, { id: "lower", label: "Lower", mark: "area" }] as const;
+
+test("legend controls remain available when all layers or all valid samples are hidden", () => {
+  const hidden = signal<readonly string[]>(["count"]);
+  const plot = () => render(<TrendChart label="Visits" data={data} layers={pair} hidden={hidden} />);
+  expect(plot()).toContain('aria-valuetext="Day 7, Lower 6"');
+  expect(plot()).toContain('stroke="var(--chart-2)"');
+  expect(plot()).not.toContain('stroke="var(--chart-1)"');
+  hidden.value = ["count", "lower"];
+  expect(plot()).toContain("All series hidden");
+  expect(plot().match(/aria-pressed="false"/g)).toHaveLength(2);
+  hidden.value = ["lower"];
+  const gap = render(<TrendChart label="Visits" data={data} layers={pair} hidden={hidden} range={[4, 4]} />);
+  expect(gap).toContain("No observations");
+  expect(gap).toContain('aria-label="Lower" aria-pressed="false"');
+  hidden.value = [];
+  expect(plot()).toContain('aria-valuetext="Day 7, Count 7, Lower 6"');
+  expect(plot()).toContain('stroke="var(--chart-2)"');
+});
+
+test("local keys toggle multiple layers and area gradients are scoped to each chart", () => {
+  const chart = () => <TrendChart label="Visits" data={data} layers={pair} />;
+  const html = render(
+    <>
+      {chart()}
+      {chart()}
+    </>,
+  );
+  expect(html.match(/aria-pressed="true"/g)).toHaveLength(4);
+  const ids = [...html.matchAll(/<linearGradient id="([^"]+)"/g)].map((match) => match[1]);
+  expect(new Set(ids).size).toBe(2);
+  for (const id of ids) expect(html).toContain(`fill="url(#${id})"`);
+  expect(render(<TrendChart label="Visits" data={data} layers={line} />)).not.toContain("aria-pressed");
+});
+
+test("only complete, unzoomed paths opt into motion", () => {
+  const x = signal<readonly [number, number]>([1, 7]);
+  const rows = signal<readonly TrendRow[]>(data);
+  const plot = () => render(<TrendChart label="Visits" data={rows} layers={line} viewport={{ x }} />);
+  expect(plot()).not.toContain("motion-safe:transition-[");
+  rows.value = data.filter((row) => row.time !== 4);
+  expect(plot()).toContain("motion-safe:transition-[");
+  x.value = [2, 6];
+  expect(plot()).not.toContain("motion-safe:transition-[");
+});

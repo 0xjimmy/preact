@@ -1,3 +1,5 @@
+import { markMotion as motion, grid, ink, muted, paper, radius, stroke, seriesColor as color } from "./style";
+import { SeriesKey } from "./legend";
 import { useMemo } from "preact/hooks";
 import { plotFocus, plotOutline } from "./focus";
 import { computed, useSignal, type ReadonlySignal, type Signal } from "@preact/signals";
@@ -20,12 +22,9 @@ export type ComparisonChartProps = {
   hidden?: Signal<readonly string[]>;
 };
 
-const color = (i: number) => `var(--chart-${1 + (i % 5)})`;
 const tick = new Intl.NumberFormat("en", { notation: "compact", maximumSignificantDigits: 3 });
 const top = 16,
   bottom = 146;
-const motion = "motion-safe:transition-[x,y,width,height,transform,cx,cy,d] motion-safe:duration-[var(--plot-duration,180ms)]";
-const radius = "var(--plot-radius, 4)";
 
 function segments(row: ComparisonRow, spec: ComparisonSpec, hidden: readonly string[]) {
   let positive = 0,
@@ -47,9 +46,9 @@ export function ComparisonChart({ label, data, spec, cursor, hidden }: Compariso
   const options = useChartOptions();
   const inspect = useMarkSelection(null, cursor);
   const local = useSignal<readonly string[]>([]);
-  const disabled = hidden ?? local;
-  const legend = (spec.mark === "grouped" || spec.mark === "stacked") && spec.series.length > 1;
-  const omitted = legend ? disabled.value : [];
+
+  const legend = (spec.mark === "grouped" || spec.mark === "stacked") && spec.series.length > 1 ? (hidden ?? local) : null;
+  const omitted = legend?.value ?? [];
   const rows = read(data);
   const { pin } = inspect;
   const pins = useMemo(() => new Map(rows.map(({ id }) => [id, computed(() => pin.value === id)])), [rows, pin]);
@@ -73,10 +72,10 @@ export function ComparisonChart({ label, data, spec, cursor, hidden }: Compariso
   const width = 312 / entries.length,
     height = 160 / entries.length;
   const ticks = [min, (min + max) / 2, max];
-  if (min < 0 && max > 0) ticks[1] = 0;
+  if (scale(0) > 0.15 && scale(0) < 0.85) ticks[1] = 0;
   return (
     <figure onKeyDown={inspect.escape} aria-label={label} data-slot="comparison-chart" class="w-full text-xs tabular-nums">
-      <svg class="w-full" viewBox="0 0 360 176" direction="ltr" role="group" aria-label={label} font-size="12" fill="var(--muted-foreground)">
+      <svg {...inspect.marks} class="w-full" viewBox="0 0 360 176" direction="ltr" role="group" aria-label={label} font-size="13" fill={muted}>
         {slope
           ? spec.series.map((field, i) => (
               <text key={field.id} x={i ? 357 : 3} y="170" text-anchor={i ? "end" : "start"}>
@@ -86,7 +85,7 @@ export function ComparisonChart({ label, data, spec, cursor, hidden }: Compariso
           : horizontal
             ? ticks.map((v) => (
                 <g key={v}>
-                  <line x1={x(v)} x2={x(v)} y1="2" y2="154" stroke="var(--border)" opacity="var(--plot-grid, 1)" />
+                  <line x1={x(v)} x2={x(v)} y1="2" y2="154" stroke={grid} stroke-dasharray="3 4" opacity="var(--plot-grid, 1)" />
                   <text x={x(v)} y="173" text-anchor="middle">
                     {tick.format(v)}
                   </text>
@@ -94,7 +93,7 @@ export function ComparisonChart({ label, data, spec, cursor, hidden }: Compariso
               ))
             : ticks.map((v) => (
                 <g key={v}>
-                  <line x1="40" x2="352" y1={y(v)} y2={y(v)} stroke="var(--border)" opacity="var(--plot-grid, 1)" />
+                  <line x1="40" x2="352" y1={y(v)} y2={y(v)} stroke={grid} stroke-dasharray="3 4" opacity="var(--plot-grid, 1)" />
                   <text x="34" y={y(v) + 4} text-anchor="end">
                     {tick.format(v)}
                   </text>
@@ -110,8 +109,7 @@ export function ComparisonChart({ label, data, spec, cursor, hidden }: Compariso
             <g
               key={row.id}
               data-hover={options.hover || undefined}
-              {...inspect.target(row.id)}
-              onClick={() => inspect.toggle(row.id)}
+              data-chart-mark={row.id}
               onFocus={(event) => {
                 if (event.currentTarget.matches(":focus-visible")) inspect.preview.value = row.id;
               }}
@@ -138,11 +136,11 @@ export function ComparisonChart({ label, data, spec, cursor, hidden }: Compariso
               <desc>{reading}</desc>
               {slope ? (
                 <>
-                  <path class={motion} d={`M85 ${y(first.end)}L275 ${y(second.end)}`} stroke={color(i)} stroke-width="var(--plot-stroke, 2)" />
+                  <path class={motion} d={`M85 ${y(first.end)}L275 ${y(second.end)}`} stroke={color(i)} stroke-width={stroke} />
                   {marks.map((mark, j) => (
                     <g key={mark.field.id} class={motion} transform={`translate(0 ${y(mark.end)})`}>
                       <circle cx={j ? 275 : 85} cy="0" r="4.5" fill={color(i)} />
-                      <text x={j ? 286 : 74} y="4" text-anchor={j ? "start" : "end"} fill="var(--foreground)">
+                      <text x={j ? 286 : 74} y="4" text-anchor={j ? "start" : "end"} fill={ink}>
                         {j ? `${mark.end} ${row.label}` : `${row.label} ${mark.end}`}
                       </text>
                     </g>
@@ -150,7 +148,7 @@ export function ComparisonChart({ label, data, spec, cursor, hidden }: Compariso
                 </>
               ) : horizontal ? (
                 <g class={motion} transform={`translate(0 ${height * (i + 0.5)})`}>
-                  <text x="0" y="4" fill="var(--foreground)">
+                  <text x="2" y="4" fill={ink}>
                     {row.label}
                   </text>
                   {ranked ? (
@@ -170,9 +168,9 @@ export function ComparisonChart({ label, data, spec, cursor, hidden }: Compariso
                     </>
                   ) : (
                     <>
-                      <path class={motion} d={`M${x(first.end)} 0H${x(second.end)}`} stroke="var(--muted-foreground)" stroke-width="var(--plot-stroke, 2)" />
+                      <path class={motion} d={`M${x(first.end)} 0H${x(second.end)}`} stroke={muted} stroke-width={stroke} />
                       {marks.map((m) => (
-                        <circle class={motion} key={m.field.id} cx={x(m.end)} cy="0" r="5.5" fill={m.fill} stroke="var(--background)" stroke-width="1.5" />
+                        <circle class={motion} key={m.field.id} cx={x(m.end)} cy="0" r="5.5" fill={m.fill} stroke={paper} stroke-width="1.5" />
                       ))}
                     </>
                   )}
@@ -184,7 +182,7 @@ export function ComparisonChart({ label, data, spec, cursor, hidden }: Compariso
           );
         })}
       </svg>
-      <ComparisonKey entries={entries} active={inspect.active} spec={spec} hidden={legend ? disabled : null} />
+      <ComparisonKey entries={entries} active={inspect.active} spec={spec} hidden={legend} />
     </figure>
   );
 }
@@ -200,52 +198,34 @@ function ComparisonKey({
   spec: ComparisonSpec;
   hidden: Signal<readonly string[]> | null;
 }) {
-  const key = active.value;
-  const { row, marks } = entries.find((entry) => entry.row.id === key) ?? entries[0]!;
+  const reading = useMemo(() => {
+    const row = computed(() => (entries.find((entry) => entry.row.id === active.value) ?? entries[0]!).row);
+    return {
+      label: computed(() => (entries[0]!.marks.length ? row.value.label : "No visible series")),
+      values: spec.series.map(({ id }) => computed(() => (hidden?.value.includes(id) ? "" : row.value.values[id]!))),
+    };
+  }, [entries, active, spec, hidden]);
   return (
     <figcaption data-chart-reading="" class="mt-2 flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-      <span class="font-medium">{marks.length ? row.label : "No visible series"} </span>
-      {spec.series.map(({ id, label, color: fill }, i) => {
-        const visible = !hidden?.value.includes(id);
-        const content = (
-          <>
-            {spec.mark !== "slope" && <span class="size-2 rounded-full" style={{ background: fill ?? color(i) }} />}
-            <span class="text-muted-foreground">{label} </span>
-            {visible && row.values[id]}{" "}
-          </>
-        );
-        return hidden ? (
-          <button
-            key={id}
-            type="button"
-            aria-label={label}
-            aria-pressed={visible}
-            class="inline-flex items-center gap-1.5 py-1 aria-[pressed=false]:line-through"
-            onClick={() => {
-              hidden.value = visible ? [...hidden.value, id] : hidden.value.filter((item) => item !== id);
-            }}
-          >
-            {content}
-          </button>
-        ) : (
-          <span key={id} class="inline-flex items-center gap-1.5">
-            {content}
-          </span>
-        );
-      })}
+      <span class="font-medium">{reading.label} </span>
+      {spec.series.map(({ id, label, color: fill }, i) => (
+        <SeriesKey key={id} id={id} label={label} color={spec.mark === "slope" ? undefined : (fill ?? color(i))} hidden={hidden}>
+          {reading.values[i]}
+        </SeriesKey>
+      ))}
     </figcaption>
   );
 }
 
 function Columns({ entry: { row, marks }, position, width, grouped, y }: { entry: Entry; position: number; width: number; grouped: boolean; y: (v: number) => number }) {
-  const band = width * 0.72,
+  const band = Math.min(64, width * 0.72),
     unit = band / (grouped && marks.length ? marks.length : 1);
   return (
     <>
       {marks.map(({ field, start, end, fill }, j) => (
         <rect
           key={field.id}
-          x={position - band / 2 + (grouped ? j * unit : 0)}
+          x={position - band / 2 + (grouped ? (j + 0.05) * unit : 0)}
           y={y(Math.max(start, end))}
           height={Math.abs(y(end) - y(start))}
           width={unit * (grouped ? 0.9 : 1)}

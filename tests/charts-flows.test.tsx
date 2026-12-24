@@ -36,6 +36,7 @@ test("Sankey uses one scale for all transfers and keeps raw quantities in the se
   const focus = signal<string | null>(null);
   const plot = () => render(<FlowChart spec={spec} label="Sessions" focus={focus} />);
   const all = plot();
+  expect(all.match(/<text [^>]*stroke="none"/g)).toHaveLength(3);
   expect(all).toContain("A · 4");
   expect(all).toContain("B · 3");
   expect(all).toContain("C · 1");

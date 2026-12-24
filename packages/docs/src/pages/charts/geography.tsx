@@ -143,7 +143,7 @@ const coverage = {
 } as const satisfies GeographySpec;
 
 const perth = { at: [115.9, -32], tag: "PER" } as const;
-const darwin = { at: [130.8, -12.5], tag: "DRW" } as const;
+const darwin = { at: [130.8, -12.5], tag: "DRW", tagSide: "west" } as const;
 const brisbane = { at: [153, -27.5], tag: "BNE", tagSide: "east" } as const;
 const sydney = { at: [151.2, -33.9], tag: "SYD", tagSide: "east" } as const;
 const adelaide = { at: [138.6, -34.9], tag: "ADL" } as const;
@@ -469,8 +469,8 @@ export function Example() {
 const examples: readonly ChartExample[] = [
   example("Choropleth", "Delivery coverage by region", "Stronger colour shows a larger share of addresses with next-day delivery. The scale stays at 0–100%.", coverage),
   example("Symbol map", "Parcels at Australian depots", "Circle area shows the parcel count at each depot. Select a city to read its total.", counts),
-  example("Route map", "Weekly domestic flights", "Arrows show flight direction. Thicker lines show more flights per week.", flights),
-  example("Wind rose", "Wind frequency by direction", "Each sector points to the source of the wind. Its length shows the share of observations.", wind),
+  example("Route map", "Weekly domestic flights", "Thicker arrows show more flights per week. Select a route for the exact count.", flights),
+  example("Wind rose", "Wind frequency by direction", "Each sector points to the direction the wind came from. Longer sectors show more frequent winds.", wind),
   example("Vector field", "Tasman Sea currents", "Arrows point in the direction of flow. Length shows speed in knots. Select a sample to read its bearing.", currents),
   example("Globe", "Weekly international flights", "Drag the globe or use the arrow keys to rotate it. Tap a route to centre its arc.", globe),
 ];

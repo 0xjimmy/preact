@@ -3,9 +3,9 @@ import { useSignal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
 import { useId } from "preact/hooks";
 import { ChartReference } from "./reference";
-import { ChartSettings, GallerySurface } from "./editor";
+import { ChartSettings, GallerySurface, SettingsExample } from "./editor";
 import { Page, PageHeader } from "../../site/page";
-import { families, type ChartExample, type FamilySlug } from "./contract";
+import { chartControls, families, type ChartExample, type FamilySlug } from "./contract";
 
 export function installedExample(code: string, slug: FamilySlug) {
   return code
@@ -34,14 +34,15 @@ function Readings({ example, slug }: { example: ChartExample; slug: FamilySlug |
   const id = useId();
   const { columns, rows } = example.data;
   return (
-    <footer class="mt-auto border-t">
-      <div class="flex items-center gap-1 p-2">
+    <footer class="mt-auto rounded-b-xl border-t bg-muted/15">
+      <div class="flex items-center gap-1 px-3 py-2 text-muted-foreground">
         {(["Data", "Code"] as const).map((name) => (
           <Button
             key={name}
             type="button"
             variant={panel.value === name ? "secondary" : "ghost"}
             size="sm"
+            class="h-7 text-xs aria-expanded:text-foreground"
             aria-controls={id}
             aria-expanded={panel.value === name}
             onClick={() => {
@@ -93,9 +94,9 @@ export function ExampleCard({ example, slug }: { example: ChartExample; slug?: F
   const Plot = example.render;
   return (
     <article id={example.id} data-chart-example={example.id} class="flex min-w-0 scroll-mt-20 flex-col rounded-xl border bg-card text-card-foreground shadow-xs">
-      <header class="p-4 pb-0 sm:p-6 sm:pb-0">
+      <header class="p-4 pb-0 sm:p-5 sm:pb-0">
         <div class="flex items-center justify-between gap-2">
-          <h2 class="text-lg font-semibold tracking-tight">
+          <h2 class="text-base font-semibold tracking-tight">
             <a class="hover:underline underline-offset-4" href={"#" + example.id}>
               {example.title}
             </a>
@@ -104,7 +105,7 @@ export function ExampleCard({ example, slug }: { example: ChartExample; slug?: F
             type="button"
             size="sm"
             variant="ghost"
-            class="-me-2 text-muted-foreground"
+            class="-me-2 h-7 text-xs text-muted-foreground"
             aria-label={"Reset " + example.title}
             onClick={() => {
               version.value++;
@@ -115,7 +116,7 @@ export function ExampleCard({ example, slug }: { example: ChartExample; slug?: F
         </div>
         <p class="mt-1 text-sm leading-5 text-pretty text-muted-foreground">{example.description}</p>
       </header>
-      <div class="my-auto min-w-0 p-4 sm:p-6">
+      <div class="my-auto min-w-0 p-4 sm:p-5">
         <GallerySurface key={version.value}>
           <Plot />
         </GallerySurface>
@@ -128,9 +129,9 @@ export function ExampleCard({ example, slug }: { example: ChartExample; slug?: F
 export function Gallery({ slug, children }: { slug?: FamilySlug; children: ComponentChildren }) {
   const index = families.findIndex(([id]) => id === slug);
   return (
-    <Page class="max-w-6xl pb-16">
+    <Page class="max-w-6xl pt-5 pb-16">
       {slug && (
-        <nav aria-label="Chart families" class="mb-5 flex flex-wrap items-center gap-2">
+        <nav aria-label="Chart families" class="mb-4 flex flex-wrap items-center gap-2">
           <a href="/charts" class="me-auto inline-flex items-center gap-1.5 text-sm font-medium hover:underline underline-offset-4">
             <ArrowLeft aria-hidden="true" class="size-4 rtl:rotate-180" /> All charts
           </a>
@@ -179,13 +180,17 @@ export function Gallery({ slug, children }: { slug?: FamilySlug; children: Compo
 }
 
 export function ChartFamilyPage({ slug, examples }: { slug: FamilySlug; examples: readonly ChartExample[] }) {
+  const { axes } = chartControls(slug);
   return (
     <Gallery slug={slug}>
       <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-        <a href="#reference" class="font-medium text-foreground underline underline-offset-4">
+        <a href="#chart-props" class="font-medium text-foreground underline underline-offset-4">
           API reference
         </a>
-        {["trends", "markets", "interaction"].includes(slug) && <span>Drag an axis to scale it. Focus a plot and scroll or pinch to zoom. Press 0 to reset.</span>}
+        {axes && <span class="order-last w-full lg:order-none lg:w-auto">Drag an axis to scale it. Focus a plot and scroll or pinch to zoom. Press 0 to reset.</span>}
+        <a class="ms-auto font-medium hover:text-foreground" href="#customize">
+          Copy settings
+        </a>
       </div>
       <div class="grid gap-5 has-[footer_button[aria-expanded=true]]:items-start md:grid-cols-2">
         {examples.map((example) => (
@@ -194,62 +199,64 @@ export function ChartFamilyPage({ slug, examples }: { slug: FamilySlug; examples
       </div>
       <section id="reference" aria-label="Chart API" class="scroll-mt-20 space-y-2">
         <ChartReference slug={slug} />
-        <details class="rounded-xl border bg-card text-sm">
-          <summary class="cursor-pointer px-4 py-3 font-medium">
-            Shared settings <code class="ms-2 text-xs text-muted-foreground">ChartSurface</code>
-          </summary>
-          <div class="grid gap-4 border-t p-4 md:grid-cols-2">
-            <div class="space-y-2 text-muted-foreground">
-              <p>
-                Wrap a chart to share settings across its controls. Pass a value or a signal to each switch. Set <code>motion</code> to false to skip transitions.
-              </p>
-              <p>
-                <code>hover</code> previews a mark. Set <code>tooltip</code> to <code>"fixed"</code> for a corner reading or false to hide it. Return plain text from{" "}
-                <code>formatTooltip</code>.
-              </p>
-              {["trends", "markets", "interaction", "sparklines"].includes(slug) && (
-                <p>
-                  Set <code>guide</code> to auto, always or off. Auto hides the cursor after inspection.
-                </p>
-              )}
-              {["trends", "markets", "interaction"].includes(slug) && (
-                <p>
-                  <code>zoom</code> enables pinch and wheel zoom. Enable <code>axisScale</code> for independent axes. Drag or use the arrow keys. Double-click or press 0 to reset.
-                </p>
-              )}
-              {["flows", "composition", "geography", "time-grids", "comparison", "distributions", "relationships"].includes(slug) && (
-                <p>
-                  <code>selection</code> allows a pinned reading. Move away to restore it. Press Escape to clear it.
-                </p>
-              )}
-              {slug === "time-grids" && (
-                <p>
-                  Choose cell, row, column or cross for <code>highlight</code>. Set <code>outline</code> to false to hide the cell border.
-                </p>
-              )}
-            </div>
-            <CodeBlock
-              label="inspection.tsx"
-              code={`import { ChartSurface } from "@/components/ui/charts/options";
-import type { ComponentChildren } from "preact";
-
-export function Inspect({ children }: { children: ComponentChildren }) {
-  return (
-    <ChartSurface
-      tooltip="fixed"
-      formatTooltip={({ label, fields }) =>
-        [label, ...fields].join("\\n")
-      }
-    >
-      {children}
-    </ChartSurface>
-  );
-}`}
-              wrap
-            />
-          </div>
-        </details>
+        <SharedSettings slug={slug} />
       </section>
     </Gallery>
+  );
+}
+
+function SharedSettings({ slug }: { slug: FamilySlug }) {
+  const { axes, marks, guides, cells } = chartControls(slug);
+  const expanded = useSignal(false);
+  // A fragment link can open the native disclosure before hydration attaches onToggle.
+  function sync(node: HTMLDetailsElement | null) {
+    if (node) expanded.value = node.open;
+  }
+  return (
+    <details class="rounded-xl border bg-card text-sm" ref={sync} onToggle={(e) => sync(e.currentTarget)}>
+      <summary class="cursor-pointer px-4 py-3 font-medium">
+        Shared settings <code class="ms-2 text-xs text-muted-foreground">ChartSurface</code>
+      </summary>
+      <div class="grid gap-4 border-t p-4 md:grid-cols-2">
+        <div id="customize" class="scroll-mt-32 space-y-3 text-muted-foreground">
+          <p class="font-medium text-foreground">
+            This code uses your current settings. Wrap your plot in <code>&lt;Inspect&gt;</code> to use them.
+          </p>
+          <p>
+            Pass a value or signal to each switch. Set <code>motion</code> to false to skip transitions. Use <code>style</code> to set local CSS variables.
+          </p>
+          <p>
+            <code>hover</code> previews a mark. Set <code>tooltip</code> to <code>"fixed"</code> for a corner reading or false to hide it. Return plain text from{" "}
+            <code>formatTooltip</code>.
+          </p>
+          {guides && (
+            <p>
+              Set <code>guide</code> to auto, always or off. Auto hides the cursor after inspection.
+            </p>
+          )}
+          {axes && (
+            <p>
+              <code>zoom</code> enables pinch and wheel zoom. Enable <code>axisScale</code> for independent axes. Drag or use the arrow keys. Double-click or press 0 to reset.
+            </p>
+          )}
+          {marks && (
+            <p>
+              <code>selection</code> allows a pinned reading. Move away to restore it. Press Escape to clear it.
+            </p>
+          )}
+          {slug === "targets" && (
+            <p>
+              Set <code>selection</code> to false to lock editable targets.
+            </p>
+          )}
+          {cells && (
+            <p>
+              Choose cell, row, column or cross for <code>highlight</code>. Set <code>outline</code> to false to hide the cell border.
+            </p>
+          )}
+        </div>
+        {expanded.value && <SettingsExample slug={slug} />}
+      </div>
+    </details>
   );
 }

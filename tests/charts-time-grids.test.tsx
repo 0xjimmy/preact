@@ -141,3 +141,20 @@ test("grid outlines use only existing cells and leave the reading intact", () =>
   cursor.value = null;
   expect(draw("cell")).toContain("<path d data-chart-selection");
 });
+
+test("retention keeps exact readings when a label would cross a cell edge", () => {
+  const html = render(
+    <TimeGridChart
+      label="Active"
+      spec={{ kind: "retention", unit: "%", columns: ["M0", "M1", "M2", "M3", "M4", "M5"], rows: [{ id: "May", values: [100, 0, null, 72.34567] }] }}
+    />,
+  );
+  expect(html).toContain('role="slider"');
+  expect(html.match(/<rect [^>]*><desc>/g)).toHaveLength(4);
+  expect(html).toContain(">100%</text>");
+  expect(html).toContain(">0%</text>");
+  expect(html).toContain("<desc>May · M2 · No data</desc>");
+  expect(html).toContain("<desc>May · M3 · 72.34567%</desc>");
+  expect(html).not.toContain(">72.34567%</text>");
+  expect(html).not.toContain("May · M4");
+});

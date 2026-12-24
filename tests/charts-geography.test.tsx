@@ -31,6 +31,8 @@ test("the six geography examples include every reading and render deterministica
     expect(render(<>{example.render()}</>)).toBe(html);
     expect(html).not.toMatch(/NaN|Infinity|undefined|type="range"|<title>/);
     expect(html).toContain("data-chart-reading");
+    expect(html).not.toContain("transition:opacity");
+    if (["route", "rose", "globe"].includes(example.id)) expect(html).toContain("motion-safe:transition-opacity");
     expect(html.match(/<option /g)).toHaveLength(example.data.rows.length + 1);
     expect(example.data.rows.every((row) => row.length === example.data.columns.length)).toBe(true);
     expect(example.code).toContain('from "@0xjimmy/preact-ui-components"');
@@ -61,6 +63,7 @@ test("route arrows reverse and bearings rotate clockwise from north", () => {
     ],
     unit: "kn",
   });
+  expect(vectors).toContain("M22 10V170M278 10V170M10 90H290");
   expect(vectors).toContain("rotate(90)");
   expect(vectors).toContain("M0 12.5V-12.5");
   expect(vectors).toContain('circle r="2"');
@@ -91,7 +94,7 @@ test("the globe hides far-side coastlines and arcs but keeps every route availab
   expect(back).toContain('aria-label="Test. Central longitude"');
   expect(back).toContain('role="slider"');
   expect(back).toContain('aria-valuetext="180°W"');
-  expect(back).toContain('data-geo-id="pacific"');
+  expect(back).toContain('data-chart-mark="pacific"');
   expect(back).not.toMatch(/NaN|Infinity/);
 });
 

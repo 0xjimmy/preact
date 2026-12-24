@@ -132,6 +132,41 @@ async function axisChecks() {
   await page.press("0");
   await settle(page);
   assert.deepEqual(await scales(), [100, 100, 100]);
+  const liveScale = await evaluate(page, async () => {
+    const axis = document.querySelector<HTMLElement>("#candles [data-chart-axis=x]")!;
+    const plot = document.querySelector("#candles [role=slider]")!;
+    const read = () => [Number(axis.getAttribute("aria-valuenow")), Number(plot.getAttribute("aria-valuemin")), Number(plot.getAttribute("aria-valuemax"))] as const;
+    axis.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowUp", bubbles: true }));
+    await new Promise(requestAnimationFrame);
+    const before = read();
+    Array.from(document.querySelectorAll("#candles button"))
+      .find((el) => el.textContent === "Next candle")!
+      .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+    await new Promise(requestAnimationFrame);
+    return { before, after: read() };
+  });
+  report["liveScale"] = liveScale;
+  assert(
+    liveScale.before[0] > 100 && liveScale.after[0] === liveScale.before[0] && liveScale.after[1] === liveScale.before[1] + 5 && liveScale.after[2] === liveScale.before[2] + 5,
+    JSON.stringify(liveScale),
+  );
+  const series = await evaluate(page, async () => {
+    const key = document.querySelector<HTMLButtonElement>("#indexed [data-chart-reading] button")!;
+    const mark = document.querySelector<SVGGElement>("#indexed [data-plot-marks] > g")!;
+    const path = mark.querySelector("path")!;
+    const states = [];
+    for (let i = 0; i < 2; i++) {
+      key.click();
+      await new Promise(requestAnimationFrame);
+      states.push([key.getAttribute("aria-pressed"), getComputedStyle(mark).display, path === mark.querySelector("path")]);
+    }
+    return states;
+  });
+  assert.deepEqual(series, [
+    ["false", "none", true],
+    ["true", "inline", true],
+  ]);
+  report["series"] = series;
   await open("interaction");
   await locate("#brush [data-chart-axis=x]");
   const range = () =>
@@ -207,6 +242,19 @@ async function pinChecks() {
   report["pins"] = "Hover, click, preview, leave, Escape";
 }
 try {
+  await open("interaction#customize");
+  const settings = () => evaluate(page, () => document.querySelector("#customize + * code")?.textContent);
+  assert((await settings())?.includes("axisScale"), "Shared settings must open on a direct link");
+  await evaluate(page, () => {
+    const guide = document.querySelector<HTMLSelectElement>('fieldset select:has(option[value="auto"])')!;
+    guide.value = "off";
+    guide.dispatchEvent(new Event("change", { bubbles: true }));
+  });
+  await settle(page);
+  assert((await settings())?.includes('guide="off"'), "Copy settings must follow the editor");
+  await evaluate(page, () => document.querySelector<HTMLButtonElement>("fieldset button")!.click());
+  await settle(page);
+  report["settings"] = "Direct link and editor changes";
   await axisChecks();
   await pinChecks();
   await checkFocus("geography", "#globe svg[role=slider]");

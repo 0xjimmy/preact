@@ -83,9 +83,16 @@ test("ring visibility follows activity IDs while the buttons retain exact readin
   const data = rows.map((row) => ({ ...row, value: Math.abs(row.value), unit: "km", goal: 80 }));
   const plot = () => render(<TargetChart label="Travel" type="rings" data={data} hidden={hidden} />);
   expect(plot()).toContain('display="none"');
-  expect(plot()).toContain('aria-pressed="false"');
+  expect(plot()).toContain('aria-label="Left" aria-pressed="false"');
   expect(plot()).toContain("30 / 80 km");
   hidden.value = [];
   expect(plot()).not.toContain('display="none"');
+  expect(plot()).toContain('aria-label="Left" aria-pressed="true"');
   expect(plot().match(/aria-pressed="true"/g)).toHaveLength(2);
+});
+
+test("close bullet thresholds keep their exact band descriptions and share a tick", () => {
+  const html = render(<TargetChart type="bullet" label="Output" unit="kg" value={60} thresholds={[50, 51]} target={70} max={100} />);
+  expect(html).toContain("<desc>50–51 kg</desc>");
+  expect([...html.matchAll(/<text [^>]*>([^<]+)<\/text>/g)].map((m) => m[1])).toEqual(["0", "50", "100"]);
 });

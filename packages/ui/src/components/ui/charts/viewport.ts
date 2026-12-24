@@ -1,5 +1,5 @@
 import { batch, useSignal, type Signal } from "@preact/signals";
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useMemo, useRef } from "preact/hooks";
 import { plotFocus, plotOutline } from "./focus";
 import type { TargetedPointerEvent, TargetedWheelEvent } from "preact";
 import { useChartOptions } from "./options";
@@ -41,18 +41,36 @@ export function scaledDomain([low, high]: Window, scale: number): Window {
   return [low + inset, high - inset];
 }
 
-export function snapWindow(xs: readonly number[], [a, b]: Window): Window {
-  function nearest(v: number) {
-    let i = 0;
-    for (let j = 1; j < xs.length; j++) if (Math.abs(xs[j]! - v) < Math.abs(xs[i]! - v)) i = j;
-    return i;
+// Coordinates are ordered. A brush picks the earlier sample on a tie and the cursor picks the later one.
+export function nearestIndex<T>(rows: readonly T[], value: number, time: (row: T) => number, earlier = false) {
+  let lo = 0,
+    hi = rows.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi) >>> 1;
+    if (time(rows[mid]!) < value) lo = mid + 1;
+    else hi = mid;
   }
-  const left = Math.min(xs.length - 2, nearest(a));
-  return [xs[left]!, xs[Math.max(left + 1, nearest(b))]!];
+  if (!lo) return 0;
+  const left = value - time(rows[lo - 1]!),
+    right = time(rows[lo]!) - value;
+  return left < right || (earlier && left === right) ? lo - 1 : lo;
+}
+export function nearest(xs: readonly number[], value: number, earlier = false) {
+  return nearestIndex(xs, value, (x) => x, earlier);
+}
+export function snapWindow(xs: readonly number[], [a, b]: Window): Window {
+  const left = Math.min(xs.length - 2, nearest(xs, a, true));
+  return [xs[left]!, xs[Math.max(left + 1, nearest(xs, b, true))]!];
 }
 
-type Config<T extends Element> = { viewport: ChartViewport | undefined; start: number; end: number; onInspect: (fraction: number, event: TargetedPointerEvent<T>) => void };
-export function useChartViewport<T extends Element>(xs: readonly number[], { viewport, start, end, onInspect }: Config<T>) {
+type Config<T extends Element> = {
+  follow?: boolean;
+  viewport: ChartViewport | undefined;
+  start: number;
+  end: number;
+  onInspect: (fraction: number, event: TargetedPointerEvent<T>) => void;
+};
+export function useChartViewport<T extends Element>(xs: readonly number[], { follow, viewport, start, end, onInspect }: Config<T>) {
   const { hover, zoom, axisScale } = useChartOptions();
   const shared = viewport?.x;
   const state = useSignal<Extent | null>(null);
@@ -63,18 +81,29 @@ export function useChartViewport<T extends Element>(xs: readonly number[], { vie
   const enabled = zoom && xs.length > 2 && last > first;
   const axes = axisScale && zoom && xs.length > 1 && viewport?.axes !== false;
   const xAxis = enabled && axes && viewport?.axes !== "y";
+  const maxZoom = useMemo(() => {
+    if (!xAxis) return 100;
+    let gap = Infinity;
+    for (let i = 1; i < xs.length; i++) if (xs[i]! > xs[i - 1]!) gap = Math.min(gap, xs[i]! - xs[i - 1]!);
+    return Math.ceil((100 * (last - first)) / gap);
+  }, [xAxis, xs, first, last]);
   const yAxis = axes && viewport?.axes !== "x";
-  const current = state.value;
+  function local(current: Extent | null) {
+    if (!current || !enabled) return null;
+    if (current.first === first && current.last === last) return current.window;
+    // Translate a rolling window by the elapsed time. An external range always stays in absolute coordinates.
+    if (!follow || last - first !== current.last - current.first) return null;
+    const [a, b] = current.window;
+    return chartWindow(xs, b - a, a + last - current.last);
+  }
   const external = shared?.value;
-  const range =
-    external && (external[0] > first || external[1] < last) ? external : !shared && enabled && current?.first === first && current.last === last ? current.window : null;
+  const range = external ? (external[0] > first || external[1] < last ? external : null) : local(state.value);
   // Keep sub-sample movement until it crosses the next brush handle.
   const pending = useRef<{ written: Window; raw: Window } | null>(null);
   function limits(): Window {
     const value = shared?.peek();
     if (value) return pending.current?.written === value ? pending.current.raw : value;
-    const extent = state.peek();
-    return extent?.first === first && extent.last === last ? extent.window : [first, last];
+    return local(state.peek()) ?? [first, last];
   }
   const frame = useRef(0);
   const target = useRef<Window | null>(null);
@@ -97,7 +126,7 @@ export function useChartViewport<T extends Element>(xs: readonly number[], { vie
   function reset() {
     stop();
     batch(() => {
-      if (enabled) write(null);
+      if (enabled || shared) write(null);
       vertical.value = new Map();
     });
   }
@@ -111,13 +140,14 @@ export function useChartViewport<T extends Element>(xs: readonly number[], { vie
     const next = chartWindow(xs, span, a + anchor * (b - a - span));
     stop();
     // Direct manipulation and shared windows must track the input exactly.
-    if (!el || shared || !next || matchMedia("(prefers-reduced-motion: reduce)").matches) return write(next);
+    if (!el || shared || (!next && !range) || matchMedia("(prefers-reduced-motion: reduce)").matches) return write(next);
     const duration = getComputedStyle(el).getPropertyValue("--plot-duration").trim() || "180ms";
     const ms = Math.min(120, parseFloat(duration) * (duration.endsWith("ms") ? 1 : 1000));
     if (!(ms > 0)) return write(next);
     const from = limits(),
       at = performance.now();
-    target.current = next;
+    const to: Window = next ?? [first, last];
+    target.current = to;
     const draw = (now: number) => {
       const t = 1 - Math.pow(1 - clamp((now - at + 16) / ms, 0, 1), 3);
       if (t === 1) {
@@ -125,8 +155,8 @@ export function useChartViewport<T extends Element>(xs: readonly number[], { vie
         write(next);
         return;
       }
-      const left = from[0] + (next[0] - from[0]) * t;
-      const right = from[1] + (next[1] - from[1]) * t;
+      const left = from[0] + (to[0] - from[0]) * t;
+      const right = from[1] + (to[1] - from[1]) * t;
       write(chartWindow(xs, right - left, left));
       frame.current = requestAnimationFrame(draw);
     };
@@ -154,7 +184,7 @@ export function useChartViewport<T extends Element>(xs: readonly number[], { vie
       "aria-orientation": y ? ("vertical" as const) : ("horizontal" as const),
       "aria-valuemin": y ? 25 : 100,
       "aria-valuenow": Math.round(level * 100),
-      "aria-valuemax": y ? 1600 : Math.ceil((100 * (last - first)) / xs.slice(1).reduce((min, v, i) => Math.min(min, v - xs[i]!), Infinity)),
+      "aria-valuemax": y ? 1600 : maxZoom,
       "aria-valuetext": Math.round(level * 100) + "%",
       title: "Drag or use arrow keys to scale. Double-click or press 0 to reset.",
       class: plotOutline + (y ? " cursor-ns-resize touch-none" : " cursor-ew-resize touch-pan-y"),

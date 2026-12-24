@@ -1,6 +1,7 @@
 import { plotFocus } from "./focus";
 import { useChartOptions } from "./options";
-import { useComputed, useSignal } from "@preact/signals";
+import { useMemo } from "preact/hooks";
+import { computed, useSignal } from "@preact/signals";
 import { read, write, type Reactive } from "../../../lib/reactive";
 import { Sparkline, type SparklineProps } from "../sparkline";
 
@@ -21,18 +22,21 @@ export function InspectableSparkline({ values, variant = "line", index, onIndexC
   const local = useSignal(0);
   const selected = index ?? local;
   const length = read(values).length;
-  const active = useComputed(() => Math.max(0, Math.min(length - 1, Math.round(read(selected)) || 0)));
-  const position = useComputed(() => {
-    const i = active.value;
-    const x = variant === "line" || variant === "area" ? (length <= 1 ? 50 : 2 + (96 * i) / (length - 1)) : (100 * (i + 0.5)) / Math.max(1, length);
-    return "inset-inline-start:" + x + "%";
-  });
-  const reading = useComputed(() => {
-    if (!length) return "No samples";
-    const i = active.value;
-    const value = read(values)[i];
-    return format(value != null && Number.isFinite(value) ? value : null, i);
-  });
+  const { active, position, reading } = useMemo(() => {
+    const active = computed(() => Math.max(0, Math.min(length - 1, Math.round(read(selected)) || 0)));
+    const position = computed(() => {
+      const i = active.value;
+      const x = variant === "line" || variant === "area" ? (length <= 1 ? 50 : 2 + (96 * i) / (length - 1)) : (100 * (i + 0.5)) / Math.max(1, length);
+      return "inset-inline-start:" + x + "%";
+    });
+    const reading = computed(() => {
+      if (!length) return "No samples";
+      const i = active.value;
+      const value = read(values)[i];
+      return format(value != null && Number.isFinite(value) ? value : null, i);
+    });
+    return { active, position, reading };
+  }, [selected, values, variant, format, length]);
   function change(i: number) {
     if (!length || active.peek() === i) return;
     write(selected, i);
@@ -48,7 +52,7 @@ export function InspectableSparkline({ values, variant = "line", index, onIndexC
         {length > 0 && <span aria-hidden="true" class="pointer-events-none absolute inset-y-0 w-px bg-foreground" data-chart-guide="" style={position} />}
         <input
           type="range"
-          class="absolute inset-0 h-full w-full cursor-crosshair opacity-0"
+          class="absolute inset-0 h-full w-full cursor-crosshair opacity-0 outline-none"
           aria-label={label}
           aria-valuetext={reading}
           min={0}

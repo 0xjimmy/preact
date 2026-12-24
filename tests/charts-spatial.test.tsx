@@ -66,6 +66,7 @@ test("trajectory keeps time order, endpoint labels and a floor projection", () =
   );
   expect(plot.match(/<line /g)).toHaveLength(2);
   expect(plot).toContain("<polyline");
+  expect(plot.match(/<text [^>]*stroke="none"[^>]*>(Start|End)<\/text>/g)).toHaveLength(2);
   expect(plot).toContain(">Start</text>");
   expect(plot).toContain(">End</text>");
 });

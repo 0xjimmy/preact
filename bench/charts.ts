@@ -89,7 +89,8 @@ try {
       palette!.value = "Mono";
       style!.value = "Bold";
       for (const el of [palette, style]) el!.dispatchEvent(new Event("change", { bubbles: true }));
-      for (const input of [...editor.querySelectorAll("input")].slice(0, 2)) input.click();
+      const grid = [...editor.querySelectorAll("label")].some((label) => label.textContent?.trim() === "Grid");
+      for (const input of editor.querySelectorAll<HTMLInputElement>(":scope > div input[type=checkbox]")) input.click();
       await frame();
       const after = vars();
       palette!.value = "Custom";
@@ -121,10 +122,10 @@ try {
       for (const card of cards) button(card, 1).click();
       await frame();
       const code = cards.map((card) => card.querySelector("footer code")?.textContent?.includes("@/components/ui/charts/") ?? false);
-      return { before, after, reset, custom, editorMutations, siblingMutations: mutations, tables, code };
+      return { grid, before, after, reset, custom, editorMutations, siblingMutations: mutations, tables, code };
     });
     if (
-      controls.before.slice(0, 3).some((v, i) => v === controls.after[i]) ||
+      controls.before.slice(0, controls.grid ? 3 : 2).some((v, i) => v === controls.after[i]) ||
       Number.parseFloat(controls.after[3]!) !== 0 ||
       controls.before.join() !== controls.reset.join() ||
       controls.custom !== "#ba1292" ||

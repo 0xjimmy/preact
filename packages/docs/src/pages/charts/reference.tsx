@@ -18,6 +18,7 @@ const references: Record<FamilySlug, Reference> = {
       ["data", "Required", "Pass TrendRow[] or a signal. Use unique numeric times and null for gaps."],
       ["layers", "Required", "Match each TrendLayer ID to a value key. For a band, give the low and high keys."],
       viewport,
+      hidden,
       ["layout", "Optional", "Choose overlay (default), stream or panels."],
       ["cursor", "Optional", "The chart writes a time or null to your signal."],
     ],
@@ -131,6 +132,7 @@ const references: Record<FamilySlug, Reference> = {
       ["cursor", "Optional", "Pass a writable signal for the x coordinate or null."],
       ["domain", "Optional", "Fix the horizontal range to disable local pan and zoom."],
       viewport,
+      hidden,
       ["live", "Optional", "Use true for one step or { interval: 800 } for an 800 ms feed."],
       ["revealTo", "Fixed range", "Pass the last visible sample time or a signal for smooth replay."],
       ["onSeek", "Optional", "Receive the x coordinate on press or drag in a fixed range."],
@@ -143,6 +145,7 @@ const references: Record<FamilySlug, Reference> = {
     rows: [
       aria,
       ["data", "Brush", "Pass [x, y] pairs in ascending x order or a signal of pairs."],
+      ["reset", "Brush", "Set to false if the linked plot already has a reset button."],
       ["range", "Brush", "Pass a writable signal with two x values. Handles snap to samples."],
       ["index, length", "Playback", "Pass a writable frame index signal and the frame count."],
       ["running", "Optional", "Share a writable boolean signal with a play button."],
@@ -183,7 +186,7 @@ export function ChartReference({ slug }: { slug: FamilySlug }) {
       <summary class="cursor-pointer rounded-xl px-4 py-3 text-sm font-medium hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring">
         API reference <bdi class="ms-2 font-mono text-xs text-muted-foreground [overflow-wrap:anywhere]">{name}</bdi>
       </summary>
-      <div class="border-t px-4 py-4 text-sm">
+      <div id="chart-props" class="scroll-mt-32 border-t px-4 py-4 text-sm">
         <p class="max-w-prose">{note}</p>
         <table class="my-4 w-full table-fixed text-start text-xs leading-relaxed [overflow-wrap:anywhere] sm:text-sm">
           <caption class="sr-only">{name} key props</caption>

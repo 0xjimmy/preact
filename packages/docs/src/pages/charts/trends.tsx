@@ -52,14 +52,14 @@ function example(
     title,
     description,
     render: () => (id === "line" ? <WindowedLine {...props} /> : <TrendChart {...props} />),
-    code: `import { ChartSurface, TrendChart } from "@0xjimmy/preact-ui-components";
+    code: `${layers.length > 1 ? 'import { useSignal } from "@preact/signals";\n' : ""}import { ChartSurface, TrendChart } from "@0xjimmy/preact-ui-components";
 
 const data = [
 ${rows.map((row) => "  " + JSON.stringify(row) + ",").join("\n")}
 ];
 
 export function Example() {
-  return <ChartSurface axisScale><TrendChart label="${label}" data={data}${layout === "overlay" ? "" : ' layout="' + layout + '"'} layers={[
+${layers.length > 1 ? "  const hidden = useSignal<readonly string[]>([]);\n" : ""}  return <ChartSurface axisScale><TrendChart${layers.length > 1 ? " hidden={hidden}" : ""} label="${label}" data={data}${layout === "overlay" ? "" : ' layout="' + layout + '"'} layers={[
 ${layers.map((layer) => "    " + JSON.stringify(layer) + ",").join("\n")}
   ]} /></ChartSurface>;
 }`,
@@ -115,7 +115,7 @@ const examples: readonly ChartExample[] = [
   example(
     "stream",
     "Streamgraph",
-    "Compare the thickness of each travel mode as the mix changes.",
+    "Select a travel mode in the legend to hide or restore it. Compare the thickness of the remaining bands.",
     "June trips by transport",
     {
       bike: [15, 14, 20, 26, 28, 20, 12, 10, 18, 24, 34, 32, 28, 19, 13, 18, 26, 25, 22],

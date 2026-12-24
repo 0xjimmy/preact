@@ -23,3 +23,11 @@ export const families = [
   ["sparklines", "Sparklines"],
 ] as const;
 export type FamilySlug = (typeof families)[number][0];
+
+// Use the same capability list for the editor and the instructions on a family page.
+export function chartControls(slug?: FamilySlug) {
+  const axes = slug === "trends" || slug === "markets" || slug === "interaction";
+  const cells = slug === "time-grids";
+  const marks = cells || (!!slug && ["comparison", "composition", "distributions", "relationships", "geography", "flows"].includes(slug));
+  return { axes, cells, marks, guides: !slug || axes || slug === "sparklines" };
+}

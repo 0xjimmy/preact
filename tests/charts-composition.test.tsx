@@ -76,3 +76,30 @@ test("disabling pins keeps branch navigation available without toggle semantics"
   expect(html).toContain("Open group");
   expect(html).not.toContain("aria-pressed");
 });
+
+test("small treemap tiles keep their exact share in the legend and description", () => {
+  const html = render(
+    <CompositionChart
+      type="treemap"
+      label="Storage"
+      data={[
+        { id: "a", label: "A", value: 99 },
+        { id: "b", label: "B", value: 1 },
+      ]}
+    />,
+  );
+  expect(html).toContain(">99%</text>");
+  expect(html).not.toContain(">1%</text>");
+  expect(html).toContain("<desc>B · 1 · 1%</desc>");
+  expect(html).toContain("1 · 1%</span>");
+});
+
+test("split bar geometry follows the surface motion setting", () => {
+  const html = render(
+    <ChartSurface motion={false}>
+      <CompositionChart type="split" label="Shares" data={parts} />
+    </ChartSurface>,
+  );
+  expect(html).toContain("--plot-duration:0ms");
+  expect(html.match(/<rect [^>]*motion-safe:transition-[^>]*--plot-duration/g)).toHaveLength(2);
+});

@@ -16,6 +16,8 @@ export function useChartOptions() {
 
 export type ChartSurfaceProps = Partial<ReactiveProps<typeof defaults>> & {
   children: ComponentChildren;
+  /** Local CSS tokens, e.g. --chart-1 or --plot-stroke. */
+  style?: Reactive<string>;
   motion?: Reactive<boolean>;
   guide?: Reactive<ChartGuide>;
   tooltip?: Reactive<ChartTooltip>;
@@ -34,8 +36,8 @@ function reading(root: HTMLElement, target: Element): ChartReading {
   }
   const output = root.querySelector<HTMLElement>("[data-chart-reading],figcaption output");
   if (!output) return { label: "", fields: [] };
-  const lines = Array.from(output.children, (child) => child.textContent?.trim() ?? "").filter(Boolean);
-  if (lines.length > 1) return { label: lines[0]!, fields: lines.slice(1) };
+  const lines = Array.from(output.children, (child) => (child.getAttribute("aria-pressed") === "false" ? "" : (child.textContent?.trim() ?? ""))).filter(Boolean);
+  if (lines.length > 1 || output.querySelector('[aria-pressed="false"]')) return { label: lines[0]!, fields: lines.slice(1) };
   return { label: output.textContent?.trim() ?? "", fields: [] };
 }
 
@@ -56,7 +58,7 @@ const guides = {
 } satisfies Record<ChartGuide, string>;
 
 // One boundary shares gesture settings between nested panes. The overlay leaves chart layout and focus intact.
-export function ChartSurface({ children, motion = true, guide = "auto", tooltip = true, formatTooltip = defaultText, ...props }: ChartSurfaceProps) {
+export function ChartSurface({ children, style: tokens = "", motion = true, guide = "auto", tooltip = true, formatTooltip = defaultText, ...props }: ChartSurfaceProps) {
   const mode = read(guide),
     show = read(tooltip);
   const hover = read(props.hover ?? defaults.hover),
@@ -76,7 +78,13 @@ export function ChartSurface({ children, motion = true, guide = "auto", tooltip 
   function position(event: PointerEvent) {
     const target = event.target as Element;
     const root = event.currentTarget as HTMLElement;
-    if (!show || (!hover && !event.buttons && event.pointerType !== "touch") || !target.closest("svg,[data-pane],[data-slot=inspectable-sparkline]")) return hide();
+    if (
+      target.closest("button, [data-chart-axis]") ||
+      !show ||
+      (!hover && !event.buttons && event.pointerType !== "touch") ||
+      !target.closest("svg,[data-pane],[data-slot=inspectable-sparkline]")
+    )
+      return hide();
     const { clientX, clientY } = event;
     cancelAnimationFrame(pending.current);
     // Read the updated legend once per frame, after reactive bindings have settled.
@@ -97,10 +105,13 @@ export function ChartSurface({ children, motion = true, guide = "auto", tooltip 
     <Options.Provider value={options}>
       <div
         data-slot="chart-surface"
-        style={read(motion) ? undefined : "--plot-duration:0ms"}
+        style={read(motion) ? read(tokens) || undefined : read(tokens) + ";--plot-duration:0ms"}
         data-chart-hover={hover || undefined}
         data-guide={mode}
-        class={"relative min-w-0 " + guides[mode]}
+        class={
+          "relative min-w-0 motion-reduce:[--plot-duration:0ms]! motion-safe:starting:opacity-0 motion-safe:transition-opacity motion-safe:duration-[var(--plot-duration,180ms)] " +
+          guides[mode]
+        }
         onPointerMove={position}
         onPointerDown={position}
         onPointerLeave={(e) => {
@@ -119,7 +130,7 @@ export function ChartSurface({ children, motion = true, guide = "auto", tooltip 
           <div
             aria-hidden="true"
             data-slot="chart-tooltip"
-            class="pointer-events-none absolute z-10 w-max max-w-[min(100%,208px)] whitespace-pre-line tabular-nums wrap-anywhere rounded-md border bg-popover px-2.5 py-1.5 text-xs text-popover-foreground shadow-sm empty:hidden"
+            class="pointer-events-none absolute z-10 w-max max-w-[min(100%,208px)] whitespace-pre-line tabular-nums wrap-anywhere rounded-lg border bg-popover/95 px-3 py-2 text-xs leading-5 font-medium text-popover-foreground shadow-md empty:hidden"
             style={style}
           >
             {text}

@@ -1,3 +1,4 @@
+import { grid as border, ink, markMotion, muted, paper, radius, seriesColor, stroke } from "./style";
 import { labelInk } from "./labels";
 import { plotFocus, plotOutline } from "./focus";
 import { useMarkSelection } from "./mark-selection";
@@ -28,13 +29,9 @@ export type TimeGridChartProps = {
 type Cell = { id: string; row: number; x: number; y: number; width: number; height: number; detail: string };
 type Drawing = { cells: Cell[]; marks: ComponentChildren[] };
 
-const border = "var(--border)";
-const ink = "var(--foreground)";
-const muted = "var(--muted-foreground)";
-const radius = "var(--plot-radius, 4)";
-const colour = (index: number) => `var(--chart-${(index % 5) + 1})`;
 const clamp = (fraction: number) => Math.max(0, Math.min(1, fraction));
-const ramp = (fraction: number) => `color-mix(in oklab, color-mix(in oklab, var(--chart-2) 76%, var(--foreground)) ${14 + 86 * clamp(fraction)}%, var(--background))`;
+const peak = `color-mix(in oklab, ${seriesColor(1)} 82%, ${ink})`;
+const ramp = (fraction: number) => `color-mix(in oklab, ${peak} ${Math.round(10 + 90 * fraction)}%, ${paper})`;
 const short = (text: string, limit: number) => (text.length > limit ? text.slice(0, limit - 1) + "…" : text);
 const left = 65;
 const width = 270;
@@ -54,12 +51,21 @@ function drawGrid(spec: Exclude<TimeGridSpec, Clock>): Drawing {
   const { columns, rows } = grid;
   const cells: Cell[] = [];
   const marks: ComponentChildren[] = [];
-  const readings = rows.flatMap((row) => row.values.filter((value): value is number => Number.isFinite(value)));
-  const [low, high] = ("domain" in spec && spec.domain) || [Math.min(0, ...readings), Math.max(0, ...readings)];
+  const band = spec.kind === "horizon" ? spec.band : 0;
+  const domain = "domain" in spec && spec.domain;
+  let [low, high] = domain || [0, 0];
+  if (!domain && !band) {
+    for (const row of rows)
+      for (const value of row.values) {
+        if (value == null || !Number.isFinite(value)) continue;
+        low = Math.min(low, value);
+        high = Math.max(high, value);
+      }
+  }
   const step = width / Math.max(1, columns.length);
   const stride = Math.max(1, Math.ceil((spec.kind === "calendar" ? 46 : 34) / step));
   const pitch = 140 / Math.max(1, rows.length);
-  const band = spec.kind === "horizon" ? spec.band : 0;
+  const inset = Math.min(1.5, step / 5, pitch / 5);
   columns.forEach((label, c) => {
     if (c % stride === 0)
       marks.push(
@@ -101,28 +107,31 @@ function drawGrid(spec: Exclude<TimeGridSpec, Clock>): Drawing {
       const detail = `${name} · ${missing ? "No data" : value + spec.unit}`;
       cells.push({ id: key, row: r, x, y, width: step, height: pitch, detail });
       if (band > 0 && !missing) return;
-      const fraction = missing ? 0 : clamp((value - low) / (high - low || 1));
-      const inset = Math.min(1.5, step / 5, pitch / 5);
+      const fill = missing ? border : ramp(clamp((value - low) / (high - low || 1)));
       marks.push(
-        <g key={key}>
-          <rect
-            x={x + inset}
-            y={y + inset}
-            width={step - inset * 2}
-            height={pitch - inset * 2}
-            rx={radius}
-            fill={missing ? "none" : ramp(fraction)}
-            stroke={missing ? muted : "none"}
-            stroke-dasharray="3 2"
-          />
-          {missing && <path d={`M${x + step * 0.35} ${y + pitch * 0.7}l${step * 0.3} -${pitch * 0.4}`} stroke={muted} />}
-          {spec.kind === "retention" && !missing && step >= 36 && pitch >= 18 && (
-            <text x={x + step / 2} y={y + pitch / 2 + 4} text-anchor="middle" fill={labelInk(ramp(fraction))} font-weight="500">
-              {value}
-            </text>
-          )}
-        </g>,
+        <rect
+          key={`tile-${key}`}
+          x={x + inset}
+          y={y + inset}
+          width={step - inset * 2}
+          height={pitch - inset * 2}
+          rx={radius}
+          fill={fill}
+          fill-opacity={missing ? 0.45 : undefined}
+        />,
       );
+      if (missing) {
+        const size = Math.min(5, step / 4, pitch / 4);
+        marks.push(<path key={`gap-${key}`} d={`M${x + step / 2 - size} ${y + pitch / 2 + size}l${2 * size} -${2 * size}`} stroke={muted} stroke-linecap="round" />);
+      } else if (spec.kind === "retention" && pitch >= 18) {
+        const label = String(value) + (spec.unit === "%" && step >= 45 ? "%" : "");
+        if (label.length * 9 + 8 <= step)
+          marks.push(
+            <text key={`value-${key}`} x={x + step / 2} y={y + pitch / 2} dominant-baseline="central" text-anchor="middle" fill={labelInk(fill)} font-size="12" font-weight="500">
+              {label}
+            </text>,
+          );
+      }
     });
   });
   const levels = band > 0 ? [0, 1, 2] : [0, 1, 2, 3, 4];
@@ -178,17 +187,17 @@ function drawIntervals(spec: Extract<TimeGridSpec, Clock>): Drawing {
       const detail = `${id} · ${item.start}–${item.end}${spec.unit} · ${progress === null ? (state ?? "No data") : Math.round(progress * 100) + "%"}`;
       const key = JSON.stringify([id, item.id]);
       cells.push({ id: key, row: r, x: start, y: y + pitch * 0.16, width: span, height: pitch * 0.68, detail });
-      const fill = spec.kind === "timeline" ? colour(Math.max(0, spec.states.indexOf(state ?? ""))) : colour(r);
+      const fill = spec.kind === "timeline" ? seriesColor(Math.max(0, spec.states.indexOf(state ?? ""))) : seriesColor(0);
       const gap = Math.min(span * 0.1, 0.8);
       const box = { x: start + gap, y: y + pitch * 0.21, width: span - gap * 2, height: pitch * 0.58, rx: radius };
       marks.push(
         progress !== null ? (
           <g key={key} fill={fill}>
-            <rect {...box} fill-opacity="var(--plot-fill, .18)" stroke={fill} />
-            <rect {...box} width={box.width * progress} />
+            <rect {...box} class={markMotion} fill-opacity="var(--plot-fill, .18)" stroke={fill} stroke-opacity=".4" />
+            <rect {...box} class={markMotion} width={box.width * progress} />
           </g>
         ) : (
-          <rect key={key} {...box} fill={state === null ? "none" : fill} stroke={state === null ? muted : "none"} stroke-dasharray="4 2" />
+          <rect key={key} class={markMotion} {...box} fill={state === null ? "none" : fill} stroke={state === null ? muted : "none"} stroke-dasharray="4 2" />
         ),
       );
     }
@@ -198,7 +207,7 @@ function drawIntervals(spec: Extract<TimeGridSpec, Clock>): Drawing {
     labels.forEach((state, i) =>
       marks.push(
         <g key={state ?? "missing"} transform={`translate(${6 + (i * 334) / labels.length} 175)`}>
-          <rect width="11" height="11" rx="2" fill={state === null ? "none" : colour(i)} stroke={state === null ? muted : "none"} stroke-dasharray="3 2" />
+          <rect width="11" height="11" rx="2" fill={state === null ? "none" : seriesColor(i)} stroke={state === null ? muted : "none"} stroke-dasharray="3 2" />
           <text x="16" y="10">
             {state ?? "No data"}
           </text>
@@ -218,7 +227,8 @@ export function TimeGridChart({ spec, label, cursor }: TimeGridChartProps) {
   const focus = useMemo(() => {
     const first = input.kind === "calendar" ? cells.findIndex((cell) => cell.id === input.start) : 0;
     const index = computed(() => {
-      const i = cells.findIndex((cell) => cell.id === selected.value);
+      const id = selected.value;
+      const i = id === null ? -1 : cells.findIndex((cell) => cell.id === id);
       return i < 0 ? Math.max(0, first) : i;
     });
     const active = computed(() => cells[index.value]);
@@ -228,7 +238,10 @@ export function TimeGridChart({ spec, label, cursor }: TimeGridChartProps) {
       box: computed(() => {
         const cell = active.value;
         if (!cell || !outline || cell.id !== selected.value) return "";
-        const box = ({ x, y, width, height }: Cell) => `M${x} ${y}h${width}v${height}h-${width}Z`;
+        const box = ({ x, y, width, height }: Cell) => {
+          const r = Math.min(5, width / 2, height / 2);
+          return `M${x + r} ${y}H${x + width - r}q${r} 0 ${r} ${r}V${y + height - r}q0 ${r} -${r} ${r}H${x + r}q-${r} 0 -${r} -${r}V${y + r}q0 -${r} ${r} -${r}Z`;
+        };
         if (highlight === "cell" || "ticks" in input) return box(cell);
         return cells
           .filter((other) => (highlight !== "column" && other.row === cell.row) || (highlight !== "row" && other.x === cell.x))
@@ -242,7 +255,8 @@ export function TimeGridChart({ spec, label, cursor }: TimeGridChartProps) {
     <figure class="w-full min-w-0" onKeyDown={inspect.escape}>
       <svg
         {...plotFocus}
-        class={"w-full max-h-52 rounded-sm " + plotOutline}
+        {...inspect.marks}
+        class={"w-full max-h-52 rounded-sm tabular-nums " + plotOutline}
         viewBox="0 0 340 194"
         direction="ltr"
         font-size="13"
@@ -293,32 +307,13 @@ export function TimeGridChart({ spec, label, cursor }: TimeGridChartProps) {
       >
         {marks}
         {cells.map((cell) => (
-          <rect
-            key={cell.id}
-            x={cell.x}
-            y={cell.y}
-            width={cell.width}
-            height={cell.height}
-            fill="transparent"
-            class="cursor-crosshair"
-            {...inspect.target(cell.id)}
-            onClick={() => inspect.toggle(cell.id)}
-          >
+          <rect key={`target-${cell.id}`} x={cell.x} y={cell.y} width={cell.width} height={cell.height} fill="transparent" class="cursor-crosshair" data-chart-mark={cell.id}>
             <desc>{cell.detail}</desc>
           </rect>
         ))}
-        <path
-          d={focus.box}
-          data-chart-selection=""
-          stroke={ink}
-          stroke-width="var(--plot-stroke, 2)"
-          fill="none"
-          pointer-events="none"
-          stroke-linejoin="round"
-          class="motion-safe:transition-[d] motion-safe:duration-(--plot-duration)"
-        />
+        <path d={focus.box} data-chart-selection="" stroke={ink} stroke-width={stroke} fill="none" pointer-events="none" stroke-linejoin="round" />
       </svg>
-      <figcaption class="text-center text-xs tabular-nums wrap-anywhere" dir="auto">
+      <figcaption class="mt-1 text-center text-xs font-medium tabular-nums wrap-anywhere" dir="auto">
         {focus.detail}
       </figcaption>
     </figure>

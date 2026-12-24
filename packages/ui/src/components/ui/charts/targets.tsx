@@ -1,3 +1,5 @@
+import { markMotion as motion, grid as border, ink, muted, paper, radius, stroke, seriesColor as color } from "./style";
+import { SeriesKey } from "./legend";
 import { plotFocus, plotOutline } from "./focus";
 import { useChartOptions } from "./options";
 import { computed, useSignal, type Signal } from "@preact/signals";
@@ -18,14 +20,8 @@ export type TargetChartProps = { label: string } & (
   ChangeProps | RuleProps | (Scale & { type: "gauge" }) | { type: "rings"; hidden?: Signal<readonly string[]>; data: Reactive<readonly ActivityGoal[]> }
 );
 
-const motion = "motion-safe:transition-[x,y,width,height,d,transform,stroke-dasharray] motion-safe:duration-[var(--plot-duration,180ms)]";
-const ink = "var(--foreground)";
-const muted = "var(--muted-foreground)";
-const border = "var(--border)";
-const stroke = "var(--plot-stroke, 2)";
-const radius = "var(--plot-radius, 4)";
-const gain = "var(--chart-2)";
-const loss = "var(--chart-1)";
+const gain = color(1);
+const loss = color(0);
 const signed = (n: number) => (n > 0 ? "+" : "") + n;
 const clamp = (n: number) => Math.min(1, Math.max(0, n));
 const compact = new Intl.NumberFormat("en", { notation: "compact", maximumSignificantDigits: 3 });
@@ -50,12 +46,8 @@ function waterfall(data: readonly TargetReading[], initial: number, unit: string
   const step = 320 / bars.length;
   return (
     <>
-      <svg class="w-full" height="176" role="img" aria-label={`Running total in ${unit}`} viewBox="0 0 320 186" text-anchor="middle" font-size="14" fill={ink}>
-        <g opacity="var(--plot-grid, 1)" stroke={border} stroke-dasharray="3 4">
-          {ticks.map((t) => (
-            <path key={t} d={`M0 ${26 + 116 * t}h320`} />
-          ))}
-        </g>
+      <svg class="w-full" height="176" role="img" aria-label={`Running total in ${unit}`} viewBox="0 0 320 186" text-anchor="middle" font-size="13" fill={ink}>
+        <path opacity="var(--plot-grid, 1)" stroke={border} stroke-dasharray="3 4" d={ticks.map((t) => `M0 ${26 + 116 * t}h320`).join("")} />
         <path d={`M0 ${y(0)}h320`} stroke={muted} />
         {bars.map(({ id, label, value, from, to }, i) => {
           const x = (i + 0.5) * step;
@@ -69,9 +61,9 @@ function waterfall(data: readonly TargetReading[], initial: number, unit: string
                 {label} · {text} {unit} · Balance {to}
               </desc>
               {i < bars.length - 1 && <path class={motion} d={`M${x + step * 0.32} ${y(to)}h${step * 0.36}`} stroke={muted} stroke-dasharray="3 2" />}
-              <rect class={motion} x={x - step * 0.32} y={top} width={step * 0.64} height={bottom - top} rx={radius} fill={change ? (value < 0 ? loss : gain) : "var(--chart-3)"} />
+              <rect class={motion} x={x - step * 0.32} y={top} width={step * 0.64} height={bottom - top} rx={radius} fill={change ? (value < 0 ? loss : gain) : color(2)} />
               <text class={motion} transform={`translate(${x} ${value < 0 ? bottom + 15 : top - 7})`} direction="ltr" font-weight="600">
-                {text.length > 6 ? compact.format(value) : text}
+                {text.length > 6 ? (change && value > 0 ? "+" : "") + compact.format(value) : text}
               </text>
               <text x={x} y="180" fill={muted}>
                 {label.length * 8 > step ? label.slice(0, Math.max(1, Math.floor(step / 8) - 1)) + "…" : label}
@@ -80,7 +72,7 @@ function waterfall(data: readonly TargetReading[], initial: number, unit: string
           );
         })}
       </svg>
-      <figcaption class="text-center text-sm">
+      <figcaption class="text-center text-xs text-muted-foreground">
         {initial} → {balance} {unit} · Net {signed(balance - initial)}
       </figcaption>
     </>
@@ -92,12 +84,8 @@ function diverging(rows: readonly TargetReading[], unit: string) {
   const step = 160 / rows.length;
   return (
     <>
-      <svg class="w-full" height="178" role="img" aria-label={`Change in ${unit}`} viewBox="0 0 320 180" fill={ink} font-size="14">
-        <g opacity="var(--plot-grid, 1)" stroke={border} stroke-dasharray="3 4">
-          {ticks.map((t) => (
-            <path key={t} d={`M${84 + t * 180} 4v160`} />
-          ))}
-        </g>
+      <svg class="w-full" height="178" role="img" aria-label={`Change in ${unit}`} direction="ltr" viewBox="0 0 320 180" fill={ink} font-size="13">
+        <path opacity="var(--plot-grid, 1)" stroke={border} stroke-dasharray="3 4" d={ticks.map((t) => `M${84 + t * 180} 4v160`).join("")} />
         <path d="M174 4v160" stroke={muted} stroke-width={stroke} />
         {rows.map(({ id, label, value }, i) => {
           const width = (Math.abs(value) / limit) * 90;
@@ -107,11 +95,11 @@ function diverging(rows: readonly TargetReading[], unit: string) {
               <desc>
                 {label} · {signed(value)} {unit}
               </desc>
-              <text x="40" y="5" text-anchor="middle">
+              <text x="2" y="4" text-anchor="start">
                 {label.length > 10 ? label.slice(0, 9) + "…" : label}
               </text>
               <rect class={motion} x={value < 0 ? 174 - width : 174} y={-height / 2} width={width} height={height} rx={radius} fill={value < 0 ? loss : gain} />
-              <text x="294" y="5" text-anchor="middle" direction="ltr" font-weight="600">
+              <text x="318" y="4" text-anchor="end" direction="ltr" font-weight="600">
                 {signed(value)}
               </text>
             </g>
@@ -168,11 +156,14 @@ function Rule(props: RuleProps) {
     move(Math.round((((x - 8) / 304) * max) / increment) * increment);
   }
   const bands = meter ? [] : [0, ...props.thresholds, max];
-  const labels = meter ? (max > 1 ? [0, Math.floor(max / 2), max] : [0, max]) : bands;
+  const labels = meter ? [Math.floor(max / 2)] : props.thresholds;
+  const visible = [0];
+  for (const n of labels) if (n - visible.at(-1)! >= max * 0.14 && n <= max * 0.86) visible.push(n);
+  visible.push(max);
   return (
     <>
       <div class="flex flex-wrap items-baseline justify-between gap-1 text-sm">
-        <strong class="text-xl">
+        <strong class="text-xl font-semibold">
           {value} {unit}
         </strong>
         <span>
@@ -183,6 +174,7 @@ function Rule(props: RuleProps) {
         class={editable ? "w-full touch-pan-y cursor-ew-resize rounded-sm " + plotOutline : "w-full"}
         role={editable ? "slider" : "img"}
         aria-label={editable ? name + " in " + unit : `${value} of ${max} ${unit}`}
+        direction="ltr"
         viewBox="0 0 320 84"
         height="86"
         {...(editable && {
@@ -227,7 +219,7 @@ function Rule(props: RuleProps) {
                 y="16"
                 width={(304 * (end - bands[i]!)) / max}
                 height="36"
-                fill={["var(--chart-1)", "var(--chart-4)", "var(--chart-2)"][i]}
+                fill={[loss, color(3), gain][i]}
                 fill-opacity="var(--plot-fill, .18)"
               >
                 <desc>
@@ -235,15 +227,15 @@ function Rule(props: RuleProps) {
                 </desc>
               </rect>
             ))}
-            <rect class={motion} x="8" y="26" width={304 * clamp(value / max)} height="16" rx={radius} fill="var(--chart-3)" />
+            <rect class={motion} x="8" y="26" width={304 * clamp(value / max)} height="16" rx={radius} fill={color(2)} />
           </>
         )}
         <line x1={position} x2={position} y1="8" y2="60" stroke={ink} stroke-width={stroke} />
         <circle cx={position} cy="8" r="4" fill={ink} />
-        <g text-anchor="middle" font-size="14" fill={muted}>
-          {labels.map((n, i) => (
-            <text key={i} x={Math.max(10, Math.min(304, 8 + (304 * n) / max))} y="78">
-              {n}
+        <g text-anchor="middle" font-size="13" fill={muted}>
+          {visible.map((n, i) => (
+            <text key={i} x={8 + (304 * n) / max} text-anchor={n === 0 ? "start" : n === max ? "end" : "middle"} y="78">
+              {compact.format(n)}
             </text>
           ))}
         </g>
@@ -267,11 +259,11 @@ function gauge(value: number, max: number, unit: string) {
           <path d={dial} pathLength="1" stroke={gain} stroke-dasharray={`${ratio} 1`} class={motion} />
         </g>
         <g opacity="var(--plot-grid, 1)" stroke={muted} stroke-width={stroke}>
-          {Array.from({ length: 21 }, (_, i) => (
-            <path key={i} transform={`rotate(${i * 9} 150 134)`} d={`M56 134h${i % 5 ? 4 : 9}`} />
+          {ticks.map((t) => (
+            <path key={t} transform={`rotate(${t * 180} 150 134)`} d="M56 134h6" />
           ))}
         </g>
-        <circle class={motion} transform={`rotate(${ratio * 180} 150 134)`} cx="40" cy="134" r="6" fill={ink} stroke="var(--background)" stroke-width={stroke} />
+        <circle class={motion} transform={`rotate(${ratio * 180} 150 134)`} cx="40" cy="134" r="6" fill={ink} stroke={paper} stroke-width={stroke} />
         <text x="150" y="114" font-size="34" font-weight="600" fill={ink}>
           {value}
         </text>
@@ -287,7 +279,7 @@ function gauge(value: number, max: number, unit: string) {
           </text>
         </g>
       </svg>
-      <figcaption class="text-center text-sm">
+      <figcaption class="text-center text-xs text-muted-foreground">
         Limit {max} {unit}
       </figcaption>
     </>
@@ -298,43 +290,34 @@ function Rings({ data, hidden }: Extract<TargetChartProps, { type: "rings" }>) {
   const rows = read(data);
   const local = useSignal<readonly string[]>([]);
   const disabled = hidden ?? local;
-  const omitted = disabled.value;
+  const displays = useMemo(() => rows.map(({ id }) => computed(() => (disabled.value.includes(id) ? "none" : "inline"))), [rows, disabled]);
   if (!rows.length || rows.some(({ value, goal }) => !Number.isFinite(value) || !Number.isFinite(goal) || goal <= 0 || value < 0)) return missing;
   const step = 78 / rows.length;
-  const color = (i: number) => `var(--chart-${1 + (i % 5)})`;
+
   return (
     <div class="grid grid-cols-[minmax(0,1.3fr)_minmax(7rem,1fr)] items-center gap-2">
       <svg class="w-full" viewBox="0 0 200 200" height="196" role="img" aria-label="Progress toward each goal">
         {rows.map(({ id, label, value, goal, unit }, i) => {
           const r = 96 - (i + 0.5) * step;
           return (
-            <g key={id} display={omitted.includes(id) ? "none" : undefined} fill="none" stroke={color(i)} stroke-width={step * 0.8} transform="rotate(-90 100 100)">
+            <g key={id} display={displays[i]} fill="none" stroke={color(i)} stroke-width={step * 0.8} transform="rotate(-90 100 100)">
               <desc>
                 {label} · {value} of {goal} {unit}
               </desc>
               <circle cx="100" cy="100" r={r} stroke-opacity="var(--plot-fill, .18)" />
-              <circle cx="100" cy="100" r={r} pathLength="1" stroke-dasharray={`${clamp(value / goal)} 1`} class={motion} />
+              <circle cx="100" cy="100" r={r} pathLength="1" stroke-dasharray={`${clamp(value / goal)} 1`} class={motion + " motion-safe:starting:[stroke-dasharray:0_1]"} />
             </g>
           );
         })}
       </svg>
-      <ul class="grid gap-3 text-xs">
+      <ul class="grid gap-1 text-xs">
         {rows.map(({ id, label, goal, value, unit }, i) => (
           <li key={id}>
-            <button
-              type="button"
-              class="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 text-start aria-[pressed=false]:line-through"
-              aria-pressed={!omitted.includes(id)}
-              onClick={() => {
-                disabled.value = omitted.includes(id) ? omitted.filter((item) => item !== id) : [...omitted, id];
-              }}
-            >
-              <span class="size-2.5 rounded-full" style={{ background: color(i) }} />
-              <span class="truncate font-medium">{label}</span>
-              <span class="col-start-2 text-muted-foreground">
+            <SeriesKey id={id} label={label} color={color(i)} hidden={disabled} class="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 gap-y-0.5 wrap-anywhere">
+              <span class="col-start-2 font-medium">
                 {value} / {goal} {unit}
               </span>
-            </button>
+            </SeriesKey>
           </li>
         ))}
       </ul>

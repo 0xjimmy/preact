@@ -82,14 +82,14 @@ const examples: readonly ChartExample[] = [
   example(
     "surface",
     "3D surface",
-    "Drag the ridge or use the arrow keys to rotate it. Each grid step covers one metre.",
+    "Drag or use the arrow keys to rotate the ridge. Each grid step is one metre.",
     { type: "surface", label: "Height of the ridge in metres", data: heights },
     survey,
   ),
   example(
     "scatter",
     "3D scatter",
-    "Drag to rotate the bird sightings. Dashed lines show altitude above the ground.",
+    "Dashed lines show each bird’s altitude. Select XY plane to compare positions on the ground.",
     { type: "scatter", label: "Bird positions in metres", data: detections },
     { columns: ["East (m)", "North (m)", "Altitude (m)"], rows: detections },
   ),

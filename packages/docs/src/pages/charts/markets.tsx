@@ -50,7 +50,6 @@ function Terminal() {
   const query = useSignal("");
   const selected = useSignal(0);
   const interval = useSignal(5);
-  const overlay = useSignal(true);
   const bars = useComputed(() => {
     const rows = candles[selected.value]!;
     if (interval.value === 5) return rows;
@@ -88,17 +87,6 @@ function Terminal() {
           <option value={5}>5 min</option>
           <option value={15}>15 min</option>
         </select>
-        <label class="inline-flex items-center gap-1">
-          <input
-            type="checkbox"
-            checked={overlay}
-            class="accent-foreground"
-            onChange={(event) => {
-              overlay.value = event.currentTarget.checked;
-            }}
-          />{" "}
-          3-bar mean
-        </label>
       </div>
       <div role="group" aria-label="Watchlist" class="flex flex-wrap gap-1 text-xs">
         {matches.length ? (
@@ -126,7 +114,10 @@ function Terminal() {
           {
             id: "price",
             height: 118,
-            layers: [{ id: symbol, mark: "candles", data: bars }, ...(overlay.value ? [{ id: "Mean", mark: "line" as const, data: mean, color: "var(--chart-2)" }] : [])],
+            layers: [
+              { id: symbol, mark: "candles", data: bars },
+              { id: "3-bar mean", mark: "line", data: mean, color: "var(--chart-2)" },
+            ],
           },
         ]}
       />
@@ -208,7 +199,7 @@ export function Example(){
   plot(
     "indexed",
     "Indexed comparison",
-    "All three series start at 100. A reading of 105 means a 5% gain.",
+    "Select a name to hide a series. Each starts at 100. A reading of 105 means a 5% gain.",
     [{ id: "index", layers: labels.map((id, i) => ({ id, mark: "line", data: indexes[i]! })) }],
     { columns: ["Time (UTC)", ...labels], rows: alp.map(([x], i) => [clock(x), ...indexes.map((series) => series[i]![1])]) },
   ),

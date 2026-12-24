@@ -63,7 +63,8 @@ test("missing samples break areas and have no synthetic cursor value", () => {
   ]);
   const cursor = signal<number | null>(3);
   const view = () => render(<LayerPlot aria-label="Volume" cursor={cursor} panes={[{ id: "volume", layers: [{ id: "Units", mark: "area", data: rows }] }]} />);
-  expect(view().match(/fill-opacity=/g)).toHaveLength(2);
+  expect(view().match(/fill="url\(#/g)).toHaveLength(2);
+  expect(view().match(/<linearGradient/g)).toHaveLength(1);
   expect(view()).toContain('aria-valuetext="3, Units —"');
   rows.value = [
     [1, 0],
@@ -260,4 +261,66 @@ test("replay exposes only revealed timestamps and keeps future geometry for reve
   const second = frame();
   expect(second).toContain('aria-valuemax="3"');
   expect(second.match(/<path [^>]+/g)).toEqual(first.match(/<path [^>]+/g));
+});
+
+test("a hidden layer keeps its time and y domain without contributing a cursor reading", () => {
+  const hidden = signal<readonly string[]>(["B"]);
+  const panes: PlotPane[] = [
+    {
+      id: "a",
+      layers: [
+        {
+          id: "A",
+          mark: "line",
+          data: [
+            [0, 1],
+            [1, 2],
+          ],
+        },
+        {
+          id: "B",
+          mark: "area",
+          data: [
+            [0, 30],
+            [1, 40],
+          ],
+        },
+      ],
+    },
+  ];
+  const draw = () => render(<LayerPlot aria-label="Traffic" panes={panes} hidden={hidden} />);
+  const html = draw();
+  expect(html).toContain('aria-valuetext="1, A 2"');
+  expect(html).toContain('aria-pressed="false"');
+  expect(html).toContain('display="none"');
+  hidden.value = [];
+  expect(draw()).toContain('aria-valuetext="1, A 2, B 40"');
+  expect(draw().match(/<path [^>]+/g)).toEqual(html.match(/<path [^>]+/g));
+});
+test("a shared window outside the data can be reset", () => {
+  const x = signal<readonly [number, number]>([10, 20]);
+  const html = render(
+    <LayerPlot
+      aria-label="Time"
+      viewport={{ x }}
+      panes={[
+        {
+          id: "a",
+          layers: [
+            {
+              id: "Data",
+              mark: "line",
+              data: [
+                [0, 1],
+                [1, 2],
+                [2, 3],
+              ],
+            },
+          ],
+        },
+      ]}
+    />,
+  );
+  expect(html).toContain("No observations");
+  expect(html).toContain("Reset zoom");
 });

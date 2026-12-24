@@ -1,7 +1,8 @@
+import { nearestIndex } from "./viewport";
 import { plotFocus, plotOutline } from "./focus";
 import { ChevronLeft, ChevronRight } from "../../../lib/icons";
-import { batch, useComputed, useSignal, type Signal } from "@preact/signals";
-import { useEffect, useRef } from "preact/hooks";
+import { batch, computed, useSignal, type Signal } from "@preact/signals";
+import { useMemo, useEffect, useRef } from "preact/hooks";
 import { read, type Reactive } from "../../../lib/reactive";
 export { LayerPlot } from "./markets";
 
@@ -13,6 +14,8 @@ export type ChartBrushProps = {
   data: Reactive<readonly (readonly [x: number, y: number])[]>;
   range: Signal<Range>;
   variant?: "line" | "bars";
+  /** Hide when a linked plot already provides the same reset action. */
+  reset?: boolean;
   format?: (x: number) => string;
 };
 
@@ -22,19 +25,29 @@ function clamp(value: number, min: number, max: number) {
 }
 
 /** The application owns the selected domain. Drag the centre to pan, or change either edge. */
-export function ChartBrush({ "aria-label": label, data, range, variant = "line", format = String }: ChartBrushProps) {
+export function ChartBrush({ "aria-label": label, data, range, variant = "line", reset = true, format = String }: ChartBrushProps) {
   const drag = useRef<{ edge: 0 | 1 | null; from: number; a: number; b: number } | null>(null);
   const rows = read(data);
-  if (rows.length < 2) return <p class="text-sm text-muted-foreground">Select from at least two observations.</p>;
+  // A drag changes only the window. Rebuild the overview when its samples or variant change.
+  const overview = useMemo(() => {
+    if (rows.length < 2) return null;
+    const lo = rows[0]![0],
+      hi = rows.at(-1)![0];
+    const x = (index: number) => (rows[index]![0] - lo) / (hi - lo || 1);
+    let min = variant === "bars" ? 0 : Infinity,
+      max = variant === "bars" ? 0 : -Infinity;
+    for (const [, value] of rows) {
+      min = Math.min(min, value);
+      max = Math.max(max, value);
+    }
+    const y = (v: number) => (max === min ? 25 : 46 - (42 * (v - min)) / (max - min));
+    const points = variant === "line" ? rows.map(([, v], i) => `${x(i) * 360},${y(v)}`).join(" ") : undefined;
+    return { lo, hi, x, y, points };
+  }, [rows, variant]);
+  if (!overview) return <p class="text-sm text-muted-foreground">Select from at least two observations.</p>;
+  const { lo, hi, x, y, points } = overview;
   const last = rows.length - 1;
-  const lo = rows[0]![0];
-  const hi = rows[last]![0];
-  const x = (index: number) => (rows[index]![0] - lo) / (hi - lo || 1);
-  const values = rows.map((row) => row[1]);
-  const min = variant === "bars" ? Math.min(0, ...values) : Math.min(...values);
-  const max = variant === "bars" ? Math.max(0, ...values) : Math.max(...values);
-  const y = (v: number) => (max === min ? 25 : 46 - (42 * (v - min)) / (max - min));
-  const nearest = (v: number) => rows.reduce((best, row, i) => (Math.abs(row[0] - v) < Math.abs(rows[best]![0] - v) ? i : best), 0);
+  const nearest = (v: number) => nearestIndex(rows, v, (row) => row[0], true);
   const left = Math.min(last - 1, nearest(range.value[0]));
   const right = Math.max(left + 1, nearest(range.value[1]));
   function move(a: number, b: number) {
@@ -93,13 +106,7 @@ export function ChartBrush({ "aria-label": label, data, range, variant = "line",
               );
             })
           ) : (
-            <polyline
-              points={rows.map(([, v], i) => `${x(i) * 360},${y(v)}`).join(" ")}
-              fill="none"
-              stroke="var(--chart-1)"
-              stroke-width="var(--plot-stroke, 2)"
-              vector-effect="non-scaling-stroke"
-            />
+            <polyline points={points} fill="none" stroke="var(--chart-1)" stroke-width="var(--plot-stroke, 2)" vector-effect="non-scaling-stroke" />
           )}
         </svg>
         <div
@@ -141,9 +148,11 @@ export function ChartBrush({ "aria-label": label, data, range, variant = "line",
         <span dir="ltr">
           {format(rows[left]![0])} – {format(rows[right]![0])}
         </span>
-        <button type="button" class={button} disabled={left === 0 && right === last} onClick={() => move(0, last)}>
-          Reset
-        </button>
+        {reset && (
+          <button type="button" class={button} disabled={left === 0 && right === last} onClick={() => move(0, last)}>
+            Reset
+          </button>
+        )}
       </div>
     </div>
   );
@@ -168,10 +177,10 @@ export function ChartPlayback({ index, length, restartAt = 0, running, interval 
   const active = playing.value;
   const rate = speed.value;
   const end = Math.max(0, length - 1);
-  const frame = useComputed(() => index.value + 1);
-  const atStart = useComputed(() => index.value <= 0);
-  const atEnd = useComputed(() => index.value >= end);
-  const action = useComputed(() => (playing.value ? "Pause" : atEnd.value ? "Restart" : mode === "stream" ? "Resume" : "Play"));
+  const frame = useMemo(() => computed(() => index.value + 1), [index]);
+  const atStart = useMemo(() => computed(() => index.value <= 0), [index]);
+  const atEnd = useMemo(() => computed(() => index.value >= end), [index, end]);
+  const action = useMemo(() => computed(() => (playing.value ? "Pause" : atEnd.value ? "Restart" : mode === "stream" ? "Resume" : "Play")), [playing, atEnd, mode]);
   function seek(next: number) {
     batch(() => {
       playing.value = false;

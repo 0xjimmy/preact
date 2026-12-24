@@ -1,8 +1,9 @@
+import { fade, grid, ink, muted, paper, seriesColor, stroke } from "./style";
 import { labelInk } from "./labels";
-import { plotFocus, plotOutline } from "./focus";
-import { batch, useComputed, useSignal, type Signal } from "@preact/signals";
+import { plotFocus, plotImage, plotOutline } from "./focus";
+import { batch, computed, useComputed, useSignal, type ReadonlySignal, type Signal } from "@preact/signals";
 import { useMemo, useRef } from "preact/hooks";
-import { useMarkSelection } from "./mark-selection";
+import { markId, useMarkSelection } from "./mark-selection";
 
 /** Longitude east, latitude north, in degrees. Keep longitudes continuous across a coastline. */
 type Point = readonly [number, number];
@@ -24,13 +25,8 @@ export type GeographySpec = { unit: string } & (
 export type GeographyChartProps = { label: string; spec: GeographySpec; selection?: Signal<string> };
 
 const rad = Math.PI / 180;
-const ink = "var(--foreground)";
-const paper = "var(--background)";
-const accent = "var(--chart-1)";
-const secondary = "var(--chart-2)";
-const muted = "var(--muted-foreground)";
-const stroke = "var(--plot-stroke, 2)";
-const fade = "opacity var(--plot-duration, 180ms) ease";
+const accent = seriesColor(0);
+const secondary = seriesColor(1);
 const round = (n: number) => Math.round(n * 100) / 100;
 
 function polar(x: number, y: number, radius: number, bearing: number): Point {
@@ -59,7 +55,7 @@ function fit(points: readonly Point[], padding: number): (p: Point) => Point {
   return ([lon, lat]: Point): Point => [round(150 + (lon - (west + east) / 2) * scale * aspect), round(90 + (mid - lat) * scale)];
 }
 
-type Inspect = { active: string; select: (id: string) => void };
+type Highlight = <T extends string | number>(id: string, selected: T, normal: T) => ReadonlySignal<T>;
 type Flat = Extract<GeographySpec, { kind: "choropleth" | "symbol" | "route" }>;
 
 function endpoints(rows: readonly Route[]) {
@@ -80,6 +76,7 @@ function Tag({ site, project, offset = 0, fill = ink }: { fill?: string; site: S
       font-size="12"
       font-weight="600"
       fill={fill}
+      stroke="none"
       pointer-events="none"
     >
       {site.tag}
@@ -87,7 +84,11 @@ function Tag({ site, project, offset = 0, fill = ink }: { fill?: string; site: S
   );
 }
 
-function FlatMap({ spec, active, select }: { spec: Flat } & Inspect) {
+function regionOpacity(value: number, [low, high]: readonly [number, number]) {
+  return 0.12 + 0.88 * Math.max(0, Math.min(1, (value - low) / (high - low || 1)));
+}
+
+function FlatMap({ spec, active }: { spec: Flat; active: Highlight }) {
   const { land } = spec;
   const { project, shapes } = useMemo(() => {
     const project = fit(
@@ -96,25 +97,24 @@ function FlatMap({ spec, active, select }: { spec: Flat } & Inspect) {
     );
     return { project, shapes: land.filter((region) => region.outline.length >= 3).map((region) => ({ id: region.id, d: `M${region.outline.map(project).join("L")}Z` })) };
   }, [land]);
-  const max = Math.max(0, ...spec.rows.map((row) => row.value));
+  const readings = new Map(spec.rows.map((row) => [row.id, row]));
+  const max = spec.rows.reduce((max, row) => Math.max(max, row.value), 0);
   return (
     <>
       {shapes.map(({ id, d }) => {
-        const reading = spec.kind === "choropleth" && spec.rows.find((row) => row.id === id);
-        if (!reading || spec.kind !== "choropleth") return <path key={id} d={d} stroke={muted} stroke-width=".7" fill={muted} fill-opacity="var(--plot-fill, .18)" />;
-        const [low, high] = spec.domain;
-        const t = Math.max(0, Math.min(1, (reading.value - low) / (high - low || 1)));
+        const reading = readings.get(id);
+        if (!reading || spec.kind !== "choropleth")
+          return <path key={id} d={d} stroke={muted} stroke-opacity=".65" stroke-width=".7" fill={muted} fill-opacity="var(--plot-fill, .18)" />;
         return (
           <path
             key={id}
             d={d}
             fill={accent}
-            fill-opacity={0.12 + 0.88 * t}
-            stroke={active === id ? ink : paper}
-            stroke-width={active === id ? stroke : 1}
-            style={{ cursor: "pointer" }}
-            data-geo-id={id}
-            onClick={() => select(id)}
+            fill-opacity={regionOpacity(reading.value, spec.domain)}
+            stroke={active(id, ink, paper)}
+            stroke-width={active(id, stroke, "1")}
+            class="cursor-pointer"
+            data-chart-mark={id}
           >
             <desc>
               {reading.label} · {reading.value} {spec.unit}
@@ -125,12 +125,10 @@ function FlatMap({ spec, active, select }: { spec: Flat } & Inspect) {
       {spec.kind === "choropleth" && (
         <>
           {spec.rows.map((row) => {
-            const [low, high] = spec.domain;
-            const fraction = Math.max(0, Math.min(1, (row.value - low) / (high - low || 1)));
-            const fill = row.tagSide ? ink : labelInk(`color-mix(in srgb, ${accent} ${12 + fraction * 88}%, ${paper})`);
+            const fill = row.tagSide ? ink : labelInk(`color-mix(in srgb, ${accent} ${regionOpacity(row.value, spec.domain) * 100}%, ${paper})`);
             return <Tag key={row.id} site={row} project={project} fill={fill} />;
           })}
-          <g transform="translate(5 161)" font-size="12" fill={ink}>
+          <g transform="translate(5 155)" font-size="12" fill={ink}>
             {Array.from({ length: 10 }, (_, i) => (
               <rect key={i} x={i * 8} width="8" height="6" fill={accent} fill-opacity={0.12 + (0.88 * i) / 9} />
             ))}
@@ -147,11 +145,11 @@ function FlatMap({ spec, active, select }: { spec: Flat } & Inspect) {
           const [cx, cy] = project(row.at);
           const r = round(Math.sqrt(Math.max(0, row.value) / (max || 1)) * 14);
           return (
-            <g key={row.id} data-geo-id={row.id} onClick={() => select(row.id)} style={{ cursor: "pointer" }}>
+            <g key={row.id} data-chart-mark={row.id} class="cursor-pointer">
               <desc>
                 {row.label} · {row.value} {spec.unit}
               </desc>
-              <circle cx={cx} cy={cy} r={r} fill={secondary} fill-opacity=".78" stroke={active === row.id ? ink : paper} stroke-width={active === row.id ? stroke : 1} />
+              <circle cx={cx} cy={cy} r={r} fill={secondary} fill-opacity=".78" stroke={active(row.id, ink, paper)} stroke-width={active(row.id, stroke, "1")} />
               <Tag site={row} project={project} offset={r + 9} />
             </g>
           );
@@ -164,10 +162,10 @@ function FlatMap({ spec, active, select }: { spec: Flat } & Inspect) {
             dy = v - y;
           const cx = (x + u) / 2 + dy * 0.16,
             cy = (y + v) / 2 - dx * 0.16;
-          const color = active === row.id ? accent : secondary;
+          const color = active(row.id, accent, secondary);
           // At t = 1/2 the tangent of a quadratic Bézier is parallel to its chord.
           return (
-            <g key={row.id} data-geo-id={row.id} onClick={() => select(row.id)} style={{ cursor: "pointer", transition: fade }} opacity={active === row.id ? 1 : 0.72}>
+            <g key={row.id} data-chart-mark={row.id} class={fade + " cursor-pointer"} opacity={active(row.id, 1, 0.72)}>
               <desc>
                 {row.label} · {row.value} {spec.unit}
               </desc>
@@ -186,7 +184,7 @@ function FlatMap({ spec, active, select }: { spec: Flat } & Inspect) {
           );
         })}
       {spec.kind === "symbol" && max > 0 && (
-        <g transform="translate(20 145)" fill={muted} font-size="12">
+        <g transform="translate(20 154)" fill={muted} font-size="12">
           <circle r="14" fill="none" stroke={secondary} />
           <circle cy="7" r="7" fill={secondary} fill-opacity=".78" />
           <text x="19" y="-4">
@@ -211,12 +209,12 @@ function FlatMap({ spec, active, select }: { spec: Flat } & Inspect) {
   );
 }
 
-function Rose({ spec, active, select }: { spec: Extract<GeographySpec, { kind: "rose" }> } & Inspect) {
+function Rose({ spec, active }: { spec: Extract<GeographySpec, { kind: "rose" }>; active: Highlight }) {
   const max = Math.max(0, ...spec.rows.map((row) => row.value)) || 1;
   const half = Math.min(179, spec.sectorDegrees * 0.46);
   return (
     <>
-      <g fill="none" stroke="var(--border)" opacity="var(--plot-grid, 1)">
+      <g fill="none" stroke={grid} opacity="var(--plot-grid, 1)">
         {[18, 36, 54, 72].map((r) => (
           <circle key={r} cx="150" cy="90" r={r} />
         ))}
@@ -230,11 +228,10 @@ function Rose({ spec, active, select }: { spec: Extract<GeographySpec, { kind: "
           <path
             key={row.id}
             d={`M150 90L${a}A${r} ${r} 0 ${half > 90 ? 1 : 0} 1 ${b}Z`}
-            fill={active === row.id ? accent : secondary}
-            opacity={active === row.id ? 1 : 0.77}
-            style={{ cursor: "pointer", transition: fade }}
-            data-geo-id={row.id}
-            onClick={() => select(row.id)}
+            fill={active(row.id, accent, secondary)}
+            opacity={active(row.id, 1, 0.77)}
+            class={fade + " cursor-pointer"}
+            data-chart-mark={row.id}
           >
             <desc>
               {row.label} · {row.value} {spec.unit}
@@ -245,7 +242,7 @@ function Rose({ spec, active, select }: { spec: Extract<GeographySpec, { kind: "
       {["N", "NE", "E", "SE", "S", "SW", "W", "NW"].map((label, i) => {
         const [x, y] = polar(150, 90, 82, i * 45);
         return (
-          <text key={label} x={x} y={y} dominant-baseline="central" text-anchor="middle" fill={ink} font-size="13">
+          <text key={label} x={x} y={y} dominant-baseline="central" text-anchor="middle" fill={i % 2 ? muted : ink} font-weight={i % 2 ? 400 : 600} font-size="13">
             {label}
           </text>
         );
@@ -258,32 +255,24 @@ function Rose({ spec, active, select }: { spec: Extract<GeographySpec, { kind: "
   );
 }
 
-function Field({ spec, active, select }: { spec: Extract<GeographySpec, { kind: "vector" }> } & Inspect) {
-  const project = fit(
-    spec.rows.map((row) => row.at),
-    22,
-  );
+function Field({ spec, active }: { spec: Extract<GeographySpec, { kind: "vector" }>; active: Highlight }) {
+  const points = spec.rows.map((row) => row.at);
+  const positions = points.map(fit(points, 22));
+  const lines = Array.from(new Set(positions.map(([x]) => `M${x} 10V170`))).join("") + Array.from(new Set(positions.map(([, y]) => `M10 ${y}H290`))).join("");
   const max = Math.max(0, ...spec.rows.map((row) => row.value)) || 1;
   return (
     <>
-      <g opacity="var(--plot-grid, 1)" stroke="var(--border)">
-        {Array.from(new Set(spec.rows.map((row) => project(row.at)[0]))).map((x) => (
-          <path key={x} d={`M${x} 10V170`} />
-        ))}
-        {Array.from(new Set(spec.rows.map((row) => project(row.at)[1]))).map((y) => (
-          <path key={y} d={`M10 ${y}H290`} />
-        ))}
-      </g>
-      {spec.rows.map((row) => {
-        const [x, y] = project(row.at);
+      <path opacity="var(--plot-grid, 1)" stroke={grid} stroke-dasharray="2 3" d={lines} />
+      {spec.rows.map((row, i) => {
+        const [x, y] = positions[i]!;
         const length = round((25 * row.value) / max);
-        const color = active === row.id ? accent : secondary;
+        const color = active(row.id, accent, secondary);
         return (
-          <g key={row.id} transform={`translate(${x} ${y}) rotate(${row.bearing})`} data-geo-id={row.id} onClick={() => select(row.id)} style={{ cursor: "pointer" }} fill={color}>
+          <g key={row.id} transform={`translate(${x} ${y}) rotate(${row.bearing})`} data-chart-mark={row.id} class="cursor-pointer" fill={color}>
             <desc>
               {row.label} · {row.bearing}° · {row.value} {spec.unit}
             </desc>
-            <circle r="14" fill={active === row.id ? color : "transparent"} fill-opacity="var(--plot-fill, .18)" />
+            <circle r="14" fill={active(row.id, accent, "transparent")} fill-opacity="var(--plot-fill, .18)" />
             {length > 0 ? (
               <path d={`M0 ${length / 2}V${-length / 2}m-4 5 4 -5 4 5`} fill="none" stroke={color} stroke-width={stroke} stroke-linejoin="round" stroke-linecap="round" />
             ) : (
@@ -365,10 +354,7 @@ function greatCircle(from: Point, to: Point, center: number) {
 }
 
 type GlobeSpec = Extract<GeographySpec, { kind: "globe" }>;
-function mark(target: EventTarget | null) {
-  return target instanceof Element ? target.closest("[data-geo-id]")?.getAttribute("data-geo-id") : null;
-}
-function Globe({ spec, active, longitude, label, select }: { spec: GlobeSpec; longitude: Signal<number>; label: string } & Inspect) {
+function Globe({ spec, active, longitude, label, select }: { spec: GlobeSpec; longitude: Signal<number>; label: string; active: Highlight; select: (id: string) => void }) {
   const drag = useRef<{ x: number; center: number; moved: boolean; route: string | null | undefined } | null>(null);
   const center = longitude.value;
   const coast = useMemo(() => spec.land.map((region) => ({ id: region.id, d: coastline(region.outline, center) })), [spec.land, center]);
@@ -421,7 +407,7 @@ function Globe({ spec, active, longitude, label, select }: { spec: GlobeSpec; lo
       onPointerDown={(event) => {
         if (!event.isPrimary || event.button !== 0) return;
         event.currentTarget.setPointerCapture(event.pointerId);
-        drag.current = { x: event.clientX, center, moved: false, route: mark(event.target) };
+        drag.current = { x: event.clientX, center, moved: false, route: markId(event.target) };
       }}
       onPointerMove={(event) => {
         if (!event.isPrimary || !drag.current || !event.currentTarget.hasPointerCapture(event.pointerId)) return;
@@ -445,19 +431,19 @@ function Globe({ spec, active, longitude, label, select }: { spec: GlobeSpec; lo
       }}
     >
       <circle cx="150" cy="90" r={radius} stroke={muted} fill={accent} fill-opacity="var(--plot-fill, .18)" />
-      <g stroke={muted} stroke-width=".6" fill="none" opacity="var(--plot-grid, 1)">
+      <g stroke={muted} stroke-width=".6" stroke-opacity=".48" fill="none" opacity="var(--plot-grid, 1)">
         {[-60, -30, 0, 30, 60].map((lat) => (
-          <path key={lat} d={`M${sphere([-90, lat])}L${sphere([90, lat])}`} stroke-opacity=".48" />
+          <path key={lat} d={`M${sphere([-90, lat])}L${sphere([90, lat])}`} />
         ))}
         {[0, 30, 60, 90, 120, 150].map((lon) => {
           const angle = wrap(lon - center + 90);
           const delta = angle < 0 ? angle + 90 : angle - 90;
           const rx = round(radius * Math.abs(Math.sin(delta * rad)));
-          return <path key={lon} d={`M150 4A${rx} 86 0 0 ${delta > 0 ? 1 : 0} 150 176`} stroke-opacity=".48" />;
+          return <path key={lon} d={`M150 4A${rx} 86 0 0 ${delta > 0 ? 1 : 0} 150 176`} />;
         })}
       </g>
       {coast.map(({ id, d }) => (
-        <path key={id} d={d} fill={paper} stroke={secondary} stroke-width=".8" stroke-linejoin="round" />
+        <path key={id} d={d} fill={paper} stroke={muted} stroke-width=".8" stroke-linejoin="round" />
       ))}
       {spec.rows.map((route) => {
         const d = greatCircle(route.from.at, route.to.at, center);
@@ -465,13 +451,13 @@ function Globe({ spec, active, longitude, label, select }: { spec: GlobeSpec; lo
           d && (
             <path
               key={route.id}
-              data-geo-id={route.id}
+              data-chart-mark={route.id}
               d={d}
-              stroke={active === route.id ? accent : secondary}
+              stroke={active(route.id, accent, secondary)}
               fill="none"
-              stroke-width={stroke}
-              opacity={active === route.id ? 1 : 0.72}
-              style={{ transition: fade }}
+              stroke-width={active(route.id, `calc(${stroke} * 1.5)`, stroke)}
+              opacity={active(route.id, 1, 0.72)}
+              class={fade}
             >
               <desc>
                 {route.label} · {route.value} {spec.unit}
@@ -502,9 +488,24 @@ export function GeographyChart({ spec, label, selection }: GeographyChartProps) 
   const inspect = useMarkSelection("", selection);
   const longitude = useSignal(wrap(spec.kind === "globe" ? (spec.longitude ?? 0) : 0));
   const meridian = useComputed(() => formatMeridian(longitude.value));
-  const reading = spec.rows.find((row) => row.id === inspect.active.value) ?? spec.rows[0];
-  const current = inspect.active.value ? (reading?.id ?? "") : "";
-  const active = inspect.outline ? current : "";
+  // Moving between regions changes the reading and mark attributes. The projection stays fixed.
+  const labels = useMemo(
+    () => new Map(spec.rows.map((row) => [row.id, `${row.label} · ${"bearing" in row ? row.bearing + "° · " : ""}${row.value} ${spec.unit}`])),
+    [spec.rows, spec.unit],
+  );
+  const { active: selected, outline } = inspect;
+  const { current, detail, active } = useMemo(() => {
+    const current = computed(() => {
+      const id = selected.value;
+      return id && !labels.has(id) ? (spec.rows[0]?.id ?? "") : id;
+    });
+    const detail = computed(() => {
+      const text = labels.get(current.value);
+      return text && spec.kind === "globe" ? text + " · " : (text ?? "");
+    });
+    const active: Highlight = (id, on, off) => computed(() => (outline && current.value === id ? on : off));
+    return { current, detail, active };
+  }, [selected, outline, labels, spec.kind, spec.rows]);
   const select = (id: string, fromList = false) =>
     batch(() => {
       if (fromList) inspect.choose(id);
@@ -514,56 +515,32 @@ export function GeographyChart({ spec, label, selection }: GeographyChartProps) 
         if (route) longitude.value = wrap(Math.round(route.from.at[0] + wrap(route.to.at[0] - route.from.at[0]) / 2));
       }
     });
-  if (!reading) return <p class="text-sm text-muted-foreground">{label} · No readings</p>;
+  if (!spec.rows.length) return <p class="text-sm text-muted-foreground">{label} · No readings</p>;
   return (
-    <figure
-      class="grid w-full min-w-0 gap-1"
-      onKeyDown={inspect.escape}
-      onPointerOver={(event) => {
-        if (event.buttons) return;
-        const id = mark(event.target);
-        if (id) inspect.enter(id, event);
-        else inspect.leave();
-      }}
-      onPointerLeave={inspect.leave}
-      onPointerCancel={inspect.leave}
-    >
+    <figure class="grid w-full min-w-0 grid-cols-1 gap-2 tabular-nums" onKeyDown={inspect.escape} {...(spec.kind === "globe" ? inspect.previewEvents : inspect.marks)}>
       {spec.kind === "globe" ? (
         <Globe spec={spec} active={active} longitude={longitude} label={label} select={select} />
       ) : (
-        <svg class="w-full" height="188" viewBox="0 0 300 180" role="img" tabIndex={-1} aria-label={label} direction="ltr">
-          {spec.kind === "rose" ? (
-            <Rose spec={spec} active={active} select={select} />
-          ) : spec.kind === "vector" ? (
-            <Field spec={spec} active={active} select={select} />
-          ) : (
-            <FlatMap spec={spec} active={active} select={select} />
-          )}
+        <svg {...plotImage()} height="188" viewBox="0 0 300 180" aria-label={label} direction="ltr">
+          {spec.kind === "rose" ? <Rose spec={spec} active={active} /> : spec.kind === "vector" ? <Field spec={spec} active={active} /> : <FlatMap spec={spec} active={active} />}
         </svg>
       )}
       <figcaption class="min-w-0">
         <div data-chart-reading class={spec.kind === "globe" ? "mb-1 text-center text-xs tabular-nums" : "sr-only"}>
-          {current && (
-            <span class="sr-only">
-              {reading.label} · {"bearing" in reading ? `${reading.bearing}° · ` : ""}
-              {reading.value} {spec.unit}
-              {spec.kind === "globe" ? " · " : ""}
-            </span>
-          )}
+          <span class="sr-only">{detail}</span>
           {spec.kind === "globe" && <span dir="ltr">Longitude {meridian}</span>}
         </div>
         <select
-          class="h-8 w-full min-w-0 rounded-md border bg-background px-2 text-xs text-foreground"
+          class="h-8 w-full min-w-0 truncate rounded-md border bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           aria-label={`Inspect ${label}`}
           value={current}
           onBlur={inspect.leave}
           onChange={(event) => select(event.currentTarget.value, true)}
         >
           <option value="">Show all</option>
-          {spec.rows.map((row) => (
-            <option key={row.id} value={row.id}>
-              {row.label} · {"bearing" in row ? `${row.bearing}° · ` : ""}
-              {row.value} {spec.unit}
+          {Array.from(labels, ([id, text]) => (
+            <option key={id} value={id}>
+              {text}
             </option>
           ))}
         </select>

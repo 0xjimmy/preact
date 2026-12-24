@@ -63,7 +63,8 @@ test("hidden profiles are excluded from inspection and retain their legend butto
   ]);
   const plot = () => render(<RelationshipChart label="Ratings" kind="parallel" axes={["X", "Y", "Z"]} rows={rows} hidden={hidden} selection={selection} />);
   expect(plot()).toContain("<output>X 4 · Y 5 · Z 6</output>");
-  expect(plot()).toContain('aria-pressed="false"');
+  expect(plot()).toContain('aria-label="A" aria-pressed="false"');
+  expect(plot()).toContain('aria-label="B" aria-pressed="true"');
   hidden.value = ["A", "B"];
   expect(plot()).toContain("No matches");
   hidden.value = [];

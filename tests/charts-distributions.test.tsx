@@ -83,3 +83,26 @@ test("the histogram demo and copyable example step through the same three days",
   expect(code).toContain("Next day");
   for (const column of [2, 3, 4]) expect(data.rows.reduce((sum, row) => sum + Number(row[column]), 0)).toBe(100);
 });
+
+test("invalid summary values do not produce broken SVG marks", () => {
+  const row = { ...group, low: 0, high: 10, q1: 2, median: 5, q3: 8 };
+  expect(render(<DistributionChart {...props} kind="box" rows={[{ ...row, median: 9, outliers: [] }]} />)).not.toContain("<svg");
+  expect(
+    render(
+      <DistributionChart
+        {...props}
+        kind="violin"
+        rows={[
+          {
+            ...row,
+            n: 3,
+            density: [
+              [0, 0],
+              [5, NaN],
+            ],
+          },
+        ]}
+      />,
+    ),
+  ).not.toContain("<svg");
+});

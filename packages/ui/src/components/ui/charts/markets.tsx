@@ -1,9 +1,12 @@
 import type { ComponentChildren } from "preact";
 import { plotFocus, plotOutline } from "./focus";
 import { computed, useSignal, type Signal } from "@preact/signals";
+import { AreaGradient } from "./gradient";
+import { SeriesKey } from "./legend";
+import { seriesColor } from "./style";
 import { usePlotMotion } from "./motion";
-import { scaledDomain, useChartViewport, type ChartViewport } from "./viewport";
-import { useLayoutEffect, useMemo, useRef } from "preact/hooks";
+import { nearest, scaledDomain, useChartViewport, type ChartViewport } from "./viewport";
+import { useId, useLayoutEffect, useMemo, useRef } from "preact/hooks";
 import { read, type Reactive } from "../../../lib/reactive";
 import { lineSegments } from "../../../lib/line-segments";
 
@@ -27,6 +30,8 @@ export type PlotPane = { id: string; layers: readonly PlotLayer[]; height?: numb
 export type LayerPlotProps = {
   "aria-label": string;
   panes: readonly PlotPane[];
+  /** Hide matching series without changing either scale. Rules remain available. */
+  hidden?: Signal<readonly string[]>;
   /** A fixed horizontal domain prevents local pan and zoom. */
   domain?: Domain;
   viewport?: ChartViewport;
@@ -43,25 +48,13 @@ export type LayerPlotProps = {
 };
 
 const width = 360;
-const palette = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"];
 const numberLabel = (v: number) => String(+v.toFixed(2));
-
-function nearest(xs: number[], target: number) {
-  let left = 0;
-  let right = xs.length - 1;
-  while (left < right) {
-    const mid = (left + right) >>> 1;
-    if (xs[mid]! < target) left = mid + 1;
-    else right = mid;
-  }
-  return left > 0 && target - xs[left - 1]! < xs[left]! - target ? left - 1 : left;
-}
 
 function source(layer: PlotLayer) {
   return layer.mark === "rule" ? [] : read<readonly (PlotPoint | PlotCandle)[]>(layer.data);
 }
 
-function prepare(pane: PlotPane, domain: Domain | undefined, zoom: boolean) {
+function prepare(pane: PlotPane, domain: Domain | undefined, zoom: boolean, hidden: Signal<readonly string[]> | null) {
   let min = Infinity;
   let max = -Infinity;
   const layers = pane.layers.map((layer, i) => {
@@ -79,7 +72,9 @@ function prepare(pane: PlotPane, domain: Domain | undefined, zoom: boolean) {
       max = Math.max(max, row.length === 5 ? row[2] : row[1]!);
       readings.set(row[0], row);
     }
-    return { layer, rows: zoom && (layer.mark === "line" || layer.mark === "area") ? data : rows, readings, format, color: layer.color ?? palette[i % palette.length]! };
+    const key = layer.mark === "rule" ? null : hidden;
+    const display = key ? computed(() => (key.value.includes(layer.id) ? ("none" as const) : ("inline" as const))) : undefined;
+    return { layer, display, key, rows: zoom && (layer.mark === "line" || layer.mark === "area") ? data : rows, readings, format, color: layer.color ?? seriesColor(i) };
   });
   const limits: Domain = min === Infinity ? [0, 1] : min === max ? [min - 1, max + 1] : [min, max];
   return { ...pane, layers, limits: pane.domain ?? limits };
@@ -123,7 +118,7 @@ function Rule({ layer, color, y, limits }: { layer: Extract<PlotLayer, { mark: "
   );
 }
 
-function draw({ layer, rows, color }: Prepared["layers"][number], x: (v: number) => number, y: (v: number) => number, bottom: number) {
+function draw({ layer, rows, color }: Prepared["layers"][number], x: (v: number) => number, y: (v: number) => number, bottom: number, gradient: string) {
   if (layer.mark === "rule") return null;
   if (layer.mark === "line" || layer.mark === "area") {
     const runs = lineSegments(
@@ -142,7 +137,7 @@ function draw({ layer, rows, color }: Prepared["layers"][number], x: (v: number)
           .join("");
       return (
         <g key={first.x}>
-          {layer.mark === "area" && <path d={`${path}V${bottom}H${first.x}Z`} fill={color} fill-opacity="var(--plot-fill, .18)" />}
+          {layer.mark === "area" && <path d={`${path}V${bottom}H${first.x}Z`} fill={`url(#${gradient})`} />}
           <path d={path} fill="none" stroke={color} stroke-width="var(--plot-stroke, 2)" stroke-linejoin="round" vector-effect="non-scaling-stroke" />
         </g>
       );
@@ -191,10 +186,11 @@ function project(
   active: Signal<number | null>,
   padding: number,
   zoom: boolean,
+  hidden: Signal<readonly string[]> | null,
   revealTo?: Reactive<number>,
 ) {
   const inner = width - 2 * padding;
-  const plots = panes.map((pane) => prepare(pane, domain, zoom));
+  const plots = panes.map((pane) => prepare(pane, domain, zoom, hidden));
   const items = plots.flatMap((p) => p.layers);
   const xs = domain ? all.filter((x) => x >= domain[0] && x <= domain[1]) : all;
   const [start, end] = domain ?? [xs[0] ?? 0, xs.at(-1) ?? 0];
@@ -204,21 +200,23 @@ function project(
   // A single clip edge can reverse direction without interpolating unrelated paths or bridging gaps.
   const clip = revealTo === undefined ? undefined : computed(() => `clip-path:inset(0 ${100 * (1 - x(last.value) / width)}% 0 0)`);
   const guide = computed(() => x(selected.value));
-  const legends = items.map(({ layer, readings, color, format }, index) => {
+  const legends = items.map(({ layer, readings, color, format, display, key }, index) => {
     const value = computed(() => {
+      if (display?.value === "none") return "";
       if (layer.mark === "rule") return format(read<number>(layer.value));
       const row = readings.get(selected.value);
       if (!row) return "—";
       return row.length === 5 ? `O ${format(row[1])} · H ${format(row[2])} · L ${format(row[3])} · C ${format(row[4])}` : format(row[1]!);
     });
-    return { label: layer.id, color, value, index };
+    return { label: layer.id, color, value, index, key };
   });
   const time = computed(() => formatX(selected.value));
-  const text = computed(() => [time.value, ...legends.map((item) => `${item.label} ${item.value.value}`)].join(", "));
+  const text = computed(() => [time.value, ...legends.filter((item) => item.value.value !== "").map((item) => `${item.label} ${item.value.value}`)].join(", "));
   return { plots, xs, start, end, x, selected, guide, legends, time, text, last, clip };
 }
 
 function PaneMarks({
+  origin,
   start,
   end,
   live,
@@ -229,6 +227,7 @@ function PaneMarks({
   y,
   bottom,
 }: {
+  origin: number;
   start: number;
   end: number;
   live: LayerPlotProps["live"];
@@ -239,7 +238,8 @@ function PaneMarks({
   y: (v: number) => number;
   bottom: number;
 }) {
-  const ref = usePlotMotion(start, end, live ? (x(end) - x(start)) / width : 0, typeof live === "object" ? live.interval : undefined);
+  // A pan moves the viewport, but only new source data should start a feed animation.
+  const ref = usePlotMotion(origin, origin + (end - start), live ? (x(end) - x(start)) / width : 0, typeof live === "object" ? live.interval : undefined);
   const previous = useRef<{ start: number; end: number; pane: Prepared } | null>(null);
   const last = previous.current;
   // The previous window can still be a fraction of a frame short of its destination.
@@ -263,7 +263,7 @@ function PaneMarks({
         0,
         prior.rows.findLastIndex((row) => row[0] < last.start),
       );
-      const outgoing = prior.rows.slice(from).filter((row) => row[0] < start);
+      const outgoing = prior.rows.slice(from).filter((row) => row[0] < Math.min(start, series.rows[0]![0]));
       return outgoing.length ? { ...series, rows: [...outgoing, ...series.rows] } : series;
     });
   }, [pane, start, end, live]);
@@ -271,7 +271,17 @@ function PaneMarks({
   useLayoutEffect(() => {
     previous.current = live ? { start, end, pane: { ...pane, layers } } : null;
   }, [pane, start, end, live, layers]);
-  const marks = layers.map((series) => series.layer.mark !== "rule" && <g key={series.layer.id}>{draw(series, x, y, bottom)}</g>);
+  const id = useId();
+  const marks = layers.map((series, i) => {
+    if (series.layer.mark === "rule") return null;
+    const gradient = id + "-" + i;
+    return (
+      <g key={series.layer.id} display={series.display}>
+        {series.layer.mark === "area" && <AreaGradient id={gradient} color={series.color} />}
+        {draw(series, x, y, bottom, gradient)}
+      </g>
+    );
+  });
   return (
     <>
       <g data-plot-marks="" ref={ref}>
@@ -300,15 +310,18 @@ function coordinates(panes: readonly PlotPane[]) {
 }
 
 /** Panes share x in domain units. Pointer and keyboard reads only move the guide and reading. */
-export function LayerPlot({ panes, domain, viewport, revealTo, onSeek, formatX = numberLabel, cursor, pinned = false, live = false, "aria-label": label }: LayerPlotProps) {
+export function LayerPlot({ panes, hidden, domain, viewport, revealTo, onSeek, formatX = numberLabel, cursor, pinned = false, live = false, "aria-label": label }: LayerPlotProps) {
   const local = useSignal<number | null>(null);
   const active = cursor ?? local;
+  const omitted = useSignal<readonly string[]>([]);
+  const keys = hidden ?? (panes.some((p) => p.layers.filter((l) => l.mark !== "rule").length > 1) ? omitted : null);
   // A line meets the viewport edge. Bars and candles need space for half of the mark.
   const padding = live && panes.every((p) => p.layers.every((l) => l.mark === "line" || l.mark === "area" || l.mark === "rule")) ? 0 : 8;
   const inner = width - 2 * padding;
   const all = useMemo(() => computed(() => coordinates(panes)), [panes]);
   const { range, bind, reset, zoomed, axis, xAxis, yAxis, yScale } = useChartViewport<HTMLDivElement>(domain ? [] : all.value, {
     viewport: domain ? undefined : viewport,
+    follow: !!live,
     start: padding / width,
     end: 1 - padding / width,
     onInspect(fraction, event) {
@@ -326,22 +339,31 @@ export function LayerPlot({ panes, domain, viewport, revealTo, onSeek, formatX =
   });
   const visible = domain ?? range ?? undefined;
   const view = useMemo(
-    () => computed(() => project(panes, all.value, visible, formatX, active, padding, !!range, domain ? revealTo : undefined)),
-    [panes, all, visible, formatX, active, padding, range, domain, revealTo],
+    () => computed(() => project(panes, all.value, visible, formatX, active, padding, !!range, keys, domain ? revealTo : undefined)),
+    [panes, all, visible, formatX, active, padding, range, keys, domain, revealTo],
   );
   const { plots, xs, start, end, x, selected, guide, legends, time, text, last, clip } = view.value;
   const horizontal = xAxis ? axis(label + " horizontal scale") : undefined;
-  if (!xs.length) return <p class="text-sm text-muted-foreground">No observations</p>;
+  if (!xs.length)
+    return (
+      <p class="text-sm text-muted-foreground">
+        No observations{" "}
+        {range && all.value.length > 1 && (
+          <button type="button" class="underline" onClick={reset}>
+            Reset zoom
+          </button>
+        )}
+      </p>
+    );
   return (
     <div data-slot="layer-plot" class="grid min-w-0 grid-cols-1 gap-2 text-xs tabular-nums">
       <div class="flex flex-wrap items-center gap-1">
-        <div data-chart-reading class="flex flex-wrap items-center gap-x-3 gap-y-1" aria-hidden="true">
+        <div data-chart-reading class="flex flex-wrap items-center gap-x-3 gap-y-1">
           <strong>{time}</strong>
           {legends.map((item) => (
-            <span key={item.index} class="inline-flex items-center gap-1">
-              <span class="size-2 rounded-full" style={{ background: item.color }} />
-              <span class="text-muted-foreground">{item.label}</span> {item.value}
-            </span>
+            <SeriesKey key={item.index} id={item.label} label={item.label} hidden={item.key} color={item.color}>
+              {item.value}
+            </SeriesKey>
           ))}
         </div>
         {zoomed && (
@@ -389,21 +411,42 @@ export function LayerPlot({ panes, domain, viewport, revealTo, onSeek, formatX =
           return (
             <div key={pane.id} data-pane={pane.id} class="relative">
               <svg aria-hidden="true" class="w-full" height={height} viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none">
-                <g stroke="var(--border)" opacity="var(--plot-grid, 1)">
+                <g stroke="var(--border)" stroke-dasharray="3 3" opacity="var(--plot-grid, 1)">
                   {[8, height / 2, bottom].map((h) => (
                     <line key={h} y1={h} y2={h} x2={width} />
                   ))}
                 </g>
-                <PaneMarks clip={clip} start={start} end={end} live={range ? false : live} pane={scale === 1 ? pane : { ...pane, limits }} x={x} y={y} bottom={bottom}>
+                <PaneMarks
+                  origin={all.value[0] ?? start}
+                  clip={clip}
+                  start={start}
+                  end={end}
+                  live={live}
+                  pane={scale === 1 ? pane : { ...pane, limits }}
+                  x={x}
+                  y={y}
+                  bottom={bottom}
+                >
                   <line data-chart-guide="" x1={guide} x2={guide} y2={height} pointer-events="none" stroke="var(--muted-foreground)" stroke-dasharray="3 3" />
-                  {pane.layers.map(({ layer, readings, color }) => {
+                  {pane.layers.map(({ layer, readings, color, display }) => {
                     if (layer.mark !== "line" && layer.mark !== "area") return null;
                     const cy = computed(() => {
                       const v = readings.get(selected.value)?.[1];
                       return v == null ? -10 : y(v);
                     });
                     return (
-                      <circle key={layer.id} pointer-events="none" data-chart-guide="" cx={guide} cy={cy} r="3.5" fill={color} stroke="var(--background)" stroke-width="1.5" />
+                      <circle
+                        key={layer.id}
+                        display={display}
+                        pointer-events="none"
+                        data-chart-guide=""
+                        cx={guide}
+                        cy={cy}
+                        r="3.5"
+                        fill={color}
+                        stroke="var(--background)"
+                        stroke-width="1.5"
+                      />
                     );
                   })}
                 </PaneMarks>

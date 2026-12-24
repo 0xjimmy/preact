@@ -1,3 +1,4 @@
+import { fade, grid, ink, muted, paper, radius, seriesColor, stroke } from "./style";
 import { plotFocus, plotOutline } from "./focus";
 import { batch, useSignal, type Signal } from "@preact/signals";
 import type { ComponentChildren, TargetedPointerEvent } from "preact";
@@ -17,12 +18,10 @@ export type SpatialChartProps = { label: string } & (
   | { type: "polar"; data: Reactive<readonly number[]>; period: number; unit: string }
 );
 
-const ink = "var(--foreground)";
-const border = "var(--border)";
-const paper = "var(--background)";
-const stroke = "var(--plot-stroke, 2)";
-const colors = ["var(--chart-1)", "var(--chart-2)", "var(--chart-3)", "var(--chart-4)", "var(--chart-5)"] as const;
-const buttonClass = "h-7 rounded-md border px-2 motion-safe:transition-colors motion-safe:duration-[var(--plot-duration,180ms)] hover:bg-muted disabled:opacity-40";
+const colors = [0, 1, 2, 3, 4].map(seriesColor);
+const ramp = colors.map((color, i) => `${color} ${i * 20}% ${(i + 1) * 20}%`).join(",");
+const buttonClass =
+  "h-8 rounded-md border bg-background px-2 font-medium focus-visible:ring-2 focus-visible:ring-ring aria-pressed:bg-muted motion-safe:transition-colors motion-safe:duration-[var(--plot-duration,180ms)] hover:bg-muted disabled:opacity-40";
 const round = (n: number) => Math.round(n * 100) / 100;
 const coord = (x: number, y: number) => `${round(x)},${round(y)}`;
 const tone = (fraction: number) => colors[Math.min(4, Math.floor(fraction * 5))];
@@ -68,7 +67,7 @@ function Plot({ label, children, control }: { label: string; children: Component
       style={control ? { touchAction: "pan-y", cursor: control.inspect ? "crosshair" : "grab" } : undefined}
       direction="ltr"
       text-anchor="middle"
-      fill="var(--muted-foreground)"
+      fill={muted}
       font-size="13"
       onKeyDown={(event) => {
         if (!control || event.altKey || event.metaKey || event.ctrlKey) return;
@@ -179,23 +178,27 @@ function Frame({ project, flat, children }: { project: Project; flat: boolean; c
   const top = project(leftX, leftY, 1);
   return (
     <>
-      <g opacity="var(--plot-grid, 1)" stroke={border} fill="none">
-        {steps.map((t) => {
-          const n = 2 * t - 1;
-          return <path key={t} d={`M${floor(n, -1)}L${floor(n, 1)}M${floor(-1, n)}L${floor(1, n)}`} />;
-        })}
+      <g opacity="var(--plot-grid, 1)" stroke={grid} fill="none">
+        <path
+          d={steps
+            .map((t) => {
+              const n = 2 * t - 1;
+              return `M${floor(n, -1)}L${floor(n, 1)}M${floor(-1, n)}L${floor(1, n)}`;
+            })
+            .join("")}
+        />
         {!flat && <path stroke-dasharray="3 3" d={corners.map(([x, y]) => `M${floor(x, y)}L${project(x, y, 1).xy}`).join("")} />}
       </g>
       {!flat && (
         <>
           <path d={`M${floor(leftX, leftY)}L${top.xy}`} stroke="currentColor" opacity=".4" />
-          <text x={top.x - 10} y={top.y + 4}>
+          <text fill={ink} font-weight="500" x={top.x - 10} y={top.y + 4}>
             Z
           </text>
         </>
       )}
       {children}
-      <g>
+      <g fill={ink} font-weight="500" stroke="none">
         <text x={axisX.x} y={axisX.y + 4}>
           X
         </text>
@@ -240,7 +243,7 @@ function Surface({ field, project, flat, z }: { field: Field; project: Project; 
     }),
   );
   return (
-    <g stroke={paper} stroke-width=".75" stroke-linejoin="round">
+    <g stroke={paper} stroke-width=".65" stroke-opacity=".72" stroke-linejoin="round">
       {faces
         .sort((a, b) => b.depth - a.depth)
         .map((face) => (
@@ -292,11 +295,11 @@ function Space(props: Extract<SpatialChartProps, { type: "surface" | "scatter" |
           {field && <Surface field={field} project={project} flat={flat.value} z={z} />}
           {type === "scatter" && (
             <>
-              {!flat.value && <path stroke={border} stroke-dasharray="3 2" d={path.map((p) => `M${p.floor}L${p.xy}`).join("")} />}
+              {!flat.value && <path stroke={grid} stroke-dasharray="3 2" d={path.map((p) => `M${p.floor}L${p.xy}`).join("")} />}
               {path
                 .sort((a, b) => b.depth - a.depth)
                 .map((p) => (
-                  <circle key={p.i} cx={p.x} cy={p.y} r="var(--plot-radius, 4)" fill={tone(p.level)} stroke={paper}>
+                  <circle key={p.i} cx={p.x} cy={p.y} r={radius} fill={tone(p.level)} stroke={paper}>
                     <desc>{p.title}</desc>
                   </circle>
                 ))}
@@ -312,10 +315,10 @@ function Space(props: Extract<SpatialChartProps, { type: "surface" | "scatter" |
               ))}
               {[path[0]!, path.at(-1)!].map((p, i) => (
                 <g key={i}>
-                  <circle cx={p.x} cy={p.y} r="var(--plot-radius, 4)" fill={tone(i)} stroke={paper}>
+                  <circle cx={p.x} cy={p.y} r={radius} fill={tone(i)} stroke={paper}>
                     <desc>{p.title}</desc>
                   </circle>
-                  <text x={p.x} y={p.y + (p.y < 27 || (i === 0 && p.y < 158) ? 18 : -10)} fill={ink}>
+                  <text x={p.x} y={p.y + (p.y < 27 || (i === 0 && p.y < 158) ? 18 : -10)} fill={ink} font-weight="600" stroke="none">
                     {i ? "End" : "Start"}
                   </text>
                 </g>
@@ -326,15 +329,9 @@ function Space(props: Extract<SpatialChartProps, { type: "surface" | "scatter" |
       </Plot>
       <p class="flex flex-wrap items-center justify-center gap-x-1 text-muted-foreground" dir="ltr">
         {extent}
-        {type !== "trajectory" && z.low !== z.high && (
-          <span aria-hidden="true" class="flex overflow-hidden rounded-sm">
-            {colors.map((color) => (
-              <span key={color} class="size-2" style={{ backgroundColor: color }} />
-            ))}
-          </span>
-        )}
+        {type !== "trajectory" && z.low !== z.high && <span aria-hidden="true" class="h-2 w-12 rounded-sm" style={{ background: `linear-gradient(to right,${ramp})` }} />}
       </p>
-      <div class="flex items-center gap-2">
+      <div class="mt-1.5 flex items-center gap-2">
         <button type="button" class={buttonClass} aria-pressed={flat} onClick={() => (flat.value = !flat.value)}>
           {field ? "Heatmap" : "XY plane"}
         </button>
@@ -410,21 +407,17 @@ function Contours({ label, data, levels }: Extract<SpatialChartProps, { type: "c
           },
         }}
       >
-        <g stroke={border} opacity="var(--plot-grid, 1)">
-          {steps.map((t) => (
-            <path key={t} d={`M20 ${16 + t * 152}h280 M${20 + t * 280} 16v152`} />
-          ))}
-        </g>
+        <path stroke={grid} opacity="var(--plot-grid, 1)" stroke-dasharray="2 3" d={steps.map((t) => `M20 ${16 + t * 152}h280 M${20 + t * 280} 16v152`).join("")} />
         {levels.map((level, i) => (
           <path
             key={i}
             fill="none"
             stroke={tone(i / levels.length)}
             d={paths[i]}
-            stroke-width={i === index ? "calc(var(--plot-stroke, 2) * 1.65)" : stroke}
+            stroke-width={i === index ? `calc(${stroke} * 1.65)` : stroke}
             stroke-linecap="round"
             opacity={i === index ? 1 : 0.56}
-            class="motion-safe:transition-opacity motion-safe:duration-[var(--plot-duration,180ms)]"
+            class={fade}
             aria-label={`Level ${level}`}
           />
         ))}
@@ -460,7 +453,7 @@ function Wave({ values, rate, peak }: { values: readonly number[]; rate: number;
   }
   return (
     <>
-      <path stroke={border} opacity="var(--plot-grid, 1)" d="M20 18h280M20 52h280M20 120h280M20 154h280" />
+      <path stroke={grid} opacity="var(--plot-grid, 1)" stroke-dasharray="2 3" d="M20 18h280M20 52h280M20 120h280M20 154h280M90 18v136M160 18v136M230 18v136" />
       <path stroke="currentColor" opacity=".45" d="M20 86h280" />
       <text x="9" y="90">
         0
@@ -485,13 +478,11 @@ function Polar({ values, period, unit, peak }: { values: readonly number[]; peri
   const points = values.map((v, i) => radial(i / values.length, v / peak));
   return (
     <>
-      <g fill="none" stroke={border} opacity="var(--plot-grid, 1)">
+      <g fill="none" stroke={grid} opacity="var(--plot-grid, 1)">
         {steps.slice(1).map((t) => (
           <circle key={t} cx="160" cy="94" r={64 * t} />
         ))}
-        {Array.from({ length: 12 }, (_, i) => (
-          <path key={i} d={`M160 94L${radial(i / 12, 1)}`} />
-        ))}
+        <path stroke-dasharray="2 2" d={Array.from({ length: 12 }, (_, i) => `M160 94L${radial(i / 12, 1)}`).join("")} />
       </g>
       <text x="160" y="15">{`0 / ${period} ${unit}`}</text>
       <text x="245" y="98">
@@ -552,9 +543,9 @@ function Cursor({
       >
         {children}
         <path stroke={ink} stroke-dasharray="3 2" d={polar ? `M160 94L${radial(i / values.length, 1)}` : `M${x} 12V160`} />
-        <circle transform={`translate(${at})`} r="var(--plot-radius, 4)" fill={ink} stroke={paper} />
+        <circle transform={`translate(${at})`} r={radius} fill={ink} stroke={paper} stroke-width="2" />
       </Plot>
-      <output data-chart-reading class="block text-center" dir="ltr">
+      <output data-chart-reading class="block text-center font-medium" dir="ltr">
         {reading}
       </output>
     </>

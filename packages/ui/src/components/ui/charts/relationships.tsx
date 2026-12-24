@@ -1,3 +1,6 @@
+import { plotImage } from "./focus";
+import { markMotion as motion, grid as border, ink, muted, paper, stroke, seriesColor as color } from "./style";
+import { SeriesKey } from "./legend";
 import { useMarkSelection } from "./mark-selection";
 import { read, type Reactive } from "../../../lib/reactive";
 import { computed, useSignal, type Signal } from "@preact/signals";
@@ -20,20 +23,15 @@ type Profiles = {
 
 export type RelationshipChartProps = { label: string; selection?: Signal<string> } & (XY | Profiles);
 
-const motion = "motion-safe:transition-[transform,cx,cy,r,fill-opacity,d] motion-safe:duration-[var(--plot-duration,180ms)]";
-const stroke = "var(--plot-stroke, 2)";
-const ink = "var(--foreground)";
-const paper = "var(--background)";
-const primary = "var(--chart-1)";
-const color = (index: number) => `var(--chart-${(index % 5) + 1})`;
+const primary = color(0);
 type Mark = { id: string; reading: string; drawing: ComponentChildren; scores?: readonly number[] };
 type Position = { x: number; y: number };
 
-function arrow(start: Position, end: Position) {
+function arrow(start: Position, end: Position, id: string) {
   const dx = end.x - start.x;
   const dy = end.y - start.y;
   if (Math.hypot(dx, dy) < 14) return null;
-  return <path transform={`translate(${start.x + dx * 0.55} ${start.y + dy * 0.55}) rotate(${(Math.atan2(dy, dx) * 180) / Math.PI})`} d="M-4 -4L4 0L-4 4Z" fill={ink} />;
+  return <path key={id} transform={`translate(${start.x + dx * 0.55} ${start.y + dy * 0.55}) rotate(${(Math.atan2(dy, dx) * 180) / Math.PI})`} d="M-4 -4L4 0L-4 4Z" fill={ink} />;
 }
 
 // Point-up hexagons tile the plane. The nearest centre lies on one of the two adjacent rows.
@@ -86,7 +84,7 @@ function cartesian(spec: XY) {
   const [xu, x0, x1] = spec.x;
   const [yu, y0, y1] = spec.y;
   if (
-    !(x0 < x1 && y0 < y1) ||
+    !(x0 < x1 && y0 < y1 && Number.isFinite(x1 - x0) && Number.isFinite(y1 - y0)) ||
     rows.some((p) => !(p.x >= x0 && p.x <= x1 && p.y >= y0 && p.y <= y1)) ||
     (spec.kind === "bubble" && read(spec.rows).some((p) => !Number.isFinite(p.size) || p.size < 0))
   )
@@ -94,23 +92,20 @@ function cartesian(spec: XY) {
   const x = (v: number) => 42 + ((v - x0) / (x1 - x0)) * 246;
   const y = (v: number) => 132 - ((v - y0) / (y1 - y0)) * 98;
   const points = rows.map((p) => ({ x: x(p.x), y: y(p.y) }));
+  const ticks = Array.from({ length: 5 }, (_, i) => ({ a: x0 + ((x1 - x0) * i) / 4, b: y0 + ((y1 - y0) * i) / 4 }));
   const grid = (
     <>
-      {Array.from({ length: 5 }, (_, i) => {
-        const a = x0 + ((x1 - x0) * i) / 4;
-        const b = y0 + ((y1 - y0) * i) / 4;
-        return (
-          <g key={i}>
-            <path d={`M${x(a)} 34V132M42 ${y(b)}H288`} stroke="var(--border)" opacity="var(--plot-grid, 1)" />
-            <text x={x(a)} y="161">
-              {Number(a.toPrecision(4))}
-            </text>
-            <text x="21" y={y(b) + 4} text-anchor="end">
-              {Number(b.toPrecision(4))}
-            </text>
-          </g>
-        );
-      })}
+      <path d={ticks.map(({ a, b }) => `M${x(a)} 34V132M42 ${y(b)}H288`).join("")} stroke={border} stroke-dasharray="3 4" opacity="var(--plot-grid, 1)" />
+      {ticks.map(({ a, b }, i) => (
+        <g key={i}>
+          <text x={x(a)} y="161">
+            {Number(a.toPrecision(4))}
+          </text>
+          <text x="25" y={y(b) + 4} text-anchor="end">
+            {Number(b.toPrecision(4))}
+          </text>
+        </g>
+      ))}
       <text x="5" y="14" text-anchor="start">
         {yu}
       </text>
@@ -139,14 +134,12 @@ function cartesian(spec: XY) {
   const path = spec.kind === "connected" && (
     <>
       <polyline points={points.map((p) => `${p.x},${p.y}`).join(" ")} stroke={primary} stroke-width={stroke} fill="none" stroke-linejoin="round" />
-      {points.slice(1).map((end, i) => (
-        <g key={rows[i + 1]!.id}>{arrow(points[i]!, end)}</g>
-      ))}
+      {points.slice(1).map((end, i) => arrow(points[i]!, end, rows[i + 1]!.id))}
     </>
   );
   const key = spec.kind === "bubble" && largest > 0 && (
     <g transform="translate(192 15)">
-      <circle r="13" fill="none" stroke="var(--muted-foreground)" />
+      <circle r="13" fill="none" stroke={muted} />
       <text x="20" y="4" text-anchor="start">
         {largest} {spec.sizeUnit}
       </text>
@@ -206,7 +199,13 @@ function profiles(spec: Profiles) {
     <>
       {[0, 25, 50, 75, 100].map((score) => (
         <g key={score}>
-          <polyline points={line(spec.axes.map(() => score)) + (radar ? ` 160,${84 - score * 0.61}` : "")} fill="none" stroke="var(--border)" opacity="var(--plot-grid, 1)" />
+          <polyline
+            points={line(spec.axes.map(() => score)) + (radar ? ` 160,${84 - score * 0.61}` : "")}
+            fill="none"
+            stroke={border}
+            stroke-dasharray="3 4"
+            opacity="var(--plot-grid, 1)"
+          />
           {!radar && score % 50 === 0 && (
             <text x="27" y={position(0, score).y + 4} text-anchor="end">
               {score}
@@ -220,7 +219,7 @@ function profiles(spec: Profiles) {
         const t = position(i, radar ? 126 : -17);
         return (
           <g key={label}>
-            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke="var(--muted-foreground)" stroke-opacity=".55" />
+            <line x1={a.x} y1={a.y} x2={b.x} y2={b.y} stroke={muted} stroke-opacity=".55" />
             <text x={t.x} y={t.y + 4} text-anchor={radar && Math.abs(t.x - 160) > 1 ? (t.x > 160 ? "start" : "end") : "middle"}>
               {label}
             </text>
@@ -235,7 +234,14 @@ function profiles(spec: Profiles) {
     reading: scores.map((s, j) => `${spec.axes[j]} ${s}`).join(" · "),
     drawing: (
       <g stroke={color(i)} stroke-width={stroke} stroke-linejoin="round">
-        <path class={motion} d={`M${line(scores)}${radar ? "Z" : ""}`} fill={radar ? color(i) : "none"} fill-opacity="var(--plot-fill, .18)" pointer-events="stroke" />
+        <path
+          key={spec.kind + spec.axes.join("|")}
+          class={motion}
+          d={`M${line(scores)}${radar ? "Z" : ""}`}
+          fill={radar ? color(i) : "none"}
+          fill-opacity="var(--plot-fill, .18)"
+          pointer-events="stroke"
+        />
         {scores.map((score, j) => {
           const p = position(j, score);
           return <circle class={motion} key={spec.axes[j]} cx={p.x} cy={p.y} r="3.2" fill={paper} />;
@@ -252,47 +258,50 @@ export function RelationshipChart(props: RelationshipChartProps) {
   const { active: selected, outline, selection } = inspect;
   const local = useSignal<readonly string[]>([]);
   const hidden = ("axes" in props && props.hidden) || local;
-  const omitted = "axes" in props ? hidden.value : [];
+
   const axis = useSignal(0);
   const min = useSignal("0");
   const max = useSignal("100");
   const { grid, marks }: { grid: ComponentChildren; marks: Mark[] } = useMemo(() => computed(() => ("axes" in props ? profiles(props) : cartesian(props))), [props]).value;
   const controls = useMemo(() => {
-    const matches = marks.map((m) =>
-      computed(() => {
-        if (omitted.includes(m.id)) return false;
-        if (props.kind !== "parallel" || !m.scores) return true;
-        const score = m.scores[axis.value] ?? 0;
-        return score >= Number(min.value || "0") && score <= Number(max.value || "100");
-      }),
+    const disabled = marks.map(
+      ({ id, scores }) =>
+        scores &&
+        computed(() => {
+          if (hidden.value.includes(id)) return true;
+          if (props.kind !== "parallel") return false;
+          const score = scores[axis.value] ?? 0;
+          return score < Number(min.value) || score > Number(max.value || "100");
+        }),
     );
     const active = computed(() => {
-      const index = marks.findIndex((m, i) => m.id === selected.value && matches[i]!.value);
-      return marks[index >= 0 ? index : matches.findIndex((m) => m.value)];
+      const index = marks.findIndex((m, i) => m.id === selected.value && !disabled[i]?.value);
+      return marks[index >= 0 ? index : disabled.findIndex((m) => !m?.value)];
     });
     return {
       id: computed(() => active.value?.id ?? ""),
       reading: computed(() => active.value?.reading ?? "No matches"),
       groups: marks.map((m, i) => ({
-        hidden: computed(() => !matches[i]!.value),
-        style: computed(() => (matches[i]!.value ? "" : "pointer-events:none")),
-        outline: computed(() => (outline && active.value === m ? ink : paper)),
-        opacity: computed(() => (!matches[i]!.value ? 0.08 : !outline || active.value === m ? 1 : m.scores ? 0.48 : 1)),
+        hidden: disabled[i],
+        display: m.scores && computed(() => (hidden.value.includes(m.id) ? "none" : "inline")),
+        style: props.kind === "parallel" ? computed(() => (!disabled[i]?.value ? "" : "pointer-events:none")) : undefined,
+        outline: m.scores || !outline ? paper : computed(() => (active.value === m ? ink : paper)),
+        opacity: m.scores && computed(() => (disabled[i]?.value ? 0.08 : !outline || active.value === m ? 1 : 0.48)),
       })),
     };
-  }, [marks, selected, axis, min, max, props.kind, omitted, outline]);
+  }, [marks, selected, axis, min, max, props.kind, hidden, outline]);
   if (!marks.length) return <p>{read(props.rows).length ? "Check the chart data and axis limits." : "No observations"}</p>;
   return (
     <figure onKeyDown={inspect.escape} class="w-full" data-slot="relationship-chart">
       <svg
-        role="img"
+        {...plotImage()}
+        {...inspect.marks}
         aria-label={props.label}
-        class="w-full"
-        viewBox="0 0 320 166"
+        viewBox="0 -6 320 174"
         style={{ minHeight: 145, maxHeight: props.kind === "parallel" ? 164 : 190 }}
         direction="ltr"
         font-size="12"
-        fill="var(--muted-foreground)"
+        fill={muted}
         text-anchor="middle"
       >
         {grid}
@@ -303,11 +312,10 @@ export function RelationshipChart(props: RelationshipChartProps) {
               key={m.id}
               stroke={binding.outline}
               opacity={binding.opacity}
-              display={omitted.includes(m.id) ? "none" : undefined}
+              display={binding.display}
               class={selection ? "cursor-pointer" : undefined}
               style={binding.style}
-              {...inspect.target(m.id)}
-              onClick={() => inspect.toggle(m.id)}
+              data-chart-mark={m.id}
             >
               <desc>
                 {m.id} · {m.reading}
@@ -317,31 +325,17 @@ export function RelationshipChart(props: RelationshipChartProps) {
           );
         })}
       </svg>
-      <figcaption class="flex flex-col gap-1 text-xs tabular-nums">
-        {"axes" in props && (marks.length > 1 || omitted.length > 0) && (
+      <figcaption class="mt-1 flex flex-col gap-2 text-xs tabular-nums wrap-anywhere">
+        {"axes" in props && (marks.length > 1 || props.hidden) && (
           <div role="group" aria-label="Visible profiles" class="flex flex-wrap justify-center gap-x-3">
-            {marks.map(({ id }, i) => {
-              const visible = !omitted.includes(id);
-              return (
-                <button
-                  key={id}
-                  type="button"
-                  aria-pressed={visible}
-                  class="inline-flex items-center gap-1 py-1"
-                  onClick={() => {
-                    hidden.value = visible ? [...omitted, id] : omitted.filter((item) => item !== id);
-                  }}
-                >
-                  <span class="size-2 rounded-full" style={{ background: color(i) }} />
-                  <span class={visible ? undefined : "line-through"}>{id}</span>
-                </button>
-              );
-            })}
+            {marks.map(({ id }, i) => (
+              <SeriesKey key={id} id={id} label={id} color={color(i)} hidden={hidden} />
+            ))}
           </div>
         )}
         {props.kind === "parallel" && (
-          <div class="flex items-center gap-1">
-            <select aria-label="Filter axis" class="rounded-md border bg-background p-1" value={axis} onChange={(e) => (axis.value = Number(e.currentTarget.value))}>
+          <div class="flex flex-wrap items-center justify-center gap-1.5">
+            <select aria-label="Filter axis" class="max-w-full rounded-md border bg-background p-1" value={axis} onChange={(e) => (axis.value = Number(e.currentTarget.value))}>
               {props.axes.map((label, i) => (
                 <option value={i} key={label}>
                   {label}
@@ -357,7 +351,7 @@ export function RelationshipChart(props: RelationshipChartProps) {
           <select
             onBlur={inspect.leave}
             aria-label={`Inspect ${props.label}`}
-            class="max-w-2/5 rounded-md border bg-background p-1"
+            class="max-w-2/5 shrink-0 rounded-md border bg-background px-2 py-1.5"
             value={controls.id}
             onChange={(e) => inspect.choose(e.currentTarget.value)}
           >

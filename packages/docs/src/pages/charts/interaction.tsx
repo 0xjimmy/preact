@@ -18,7 +18,7 @@ function Overview() {
   return (
     <div class="grid gap-2">
       <LayerPlot aria-label="Requests per minute in selected window" viewport={{ x: range, snap: true }} panes={[{ ...panel, height: 100, layers: [series] }]} />
-      <ChartBrush aria-label="Minute" range={range} data={data} />
+      <ChartBrush reset={false} aria-label="Minute" range={range} data={data} />
     </div>
   );
 }
@@ -185,7 +185,7 @@ const examples: readonly ChartExample[] = [
     <LayerPlot aria-label="Requests" viewport={{x:range,snap:true}} panes={[
       {id:"traffic",domain:[0,90],height:100,layers:[{id:"Requests",mark:"area",data}]}
     ]} />
-    <ChartBrush aria-label="Minute" range={range} data={data} />
+    <ChartBrush reset={false} aria-label="Minute" range={range} data={data} />
   </>;`,
     ),
   },

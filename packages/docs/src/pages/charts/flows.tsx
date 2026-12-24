@@ -43,7 +43,7 @@ export function Example() {
 }
 
 const examples: readonly ChartExample[] = [
-  example("funnel", "Funnel", "Follow visitors through checkout. The last column shows the change from the previous stage.", "Checkout stages", {
+  example("funnel", "Funnel", "Bar width shows the visitor count. The last column shows the change since the previous step.", "Checkout stages", {
     kind: "funnel",
     stages: [
       { id: "Visit", count: 1280 },
@@ -73,7 +73,7 @@ const examples: readonly ChartExample[] = [
       { source: "Guide", target: "Exit", weight: 165 },
     ],
   }),
-  example("chord", "Chord", "Wider ribbons mean more shared code reviews. Select a team to isolate its partners.", "Shared reviews by team", {
+  example("chord", "Chord", "Wider ribbons show more shared reviews. Select a team to see its partners.", "Shared reviews by team", {
     kind: "chord",
     groups: ["Web", "API", "Data", "Ops", "Mobile"],
     links: [

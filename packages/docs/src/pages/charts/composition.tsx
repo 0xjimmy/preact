@@ -41,13 +41,13 @@ const examples: readonly ChartExample[] = [
     { id: "bus", label: "By bus", value: 192 },
     { id: "bike", label: "By bike", value: 138 },
   ]),
-  example("Split bar", "Inspect the share of each order status in the daily queue.", "split", "Orders", [
+  example("Split bar", "Select a segment or its label to highlight an order status.", "split", "Orders", [
     { id: "sent", label: "Shipped", value: 136 },
     { id: "packed", label: "Packed", value: 43 },
     { id: "open", label: "Pending", value: 26 },
     { id: "held", label: "On hold", value: 5 },
   ]),
-  example("Waffle", "Each square is 1% of votes. Round shares down, then give spare squares to the largest remainders.", "waffle", "Votes", [
+  example("Waffle", "Each square represents 1% of votes. The legend gives the exact counts.", "waffle", "Votes", [
     { id: "garden", label: "Garden", value: 86 },
     { id: "play", label: "Play area", value: 54 },
     { id: "trails", label: "Trails", value: 37 },

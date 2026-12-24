@@ -1,3 +1,5 @@
+import { plotImage } from "./focus";
+import { fade, grid, ink, muted, paper, radius, seriesColor, stroke } from "./style";
 import { useMarkSelection } from "./mark-selection";
 import { computed, type Signal } from "@preact/signals";
 import type { ComponentChildren } from "preact";
@@ -27,12 +29,6 @@ export type FlowChartProps = {
 type Mark = { id: string; detail: string; shape: ComponentChildren };
 type Line = Edge & { shape: ComponentChildren };
 type Scene = { nodes: Mark[]; links: Line[]; guides?: ComponentChildren };
-const colour = (index: number) => `var(--chart-${(index % 5) + 1})`;
-const ink = "var(--foreground)";
-const bg = "var(--background)";
-const muted = "var(--muted-foreground)";
-const stroke = "var(--plot-stroke, 2)";
-const radius = "var(--plot-radius, 4)";
 const short = (name: string, limit = 8) => (name.length > limit ? name.slice(0, limit - 1) + "…" : name);
 
 function funnel({ stages }: Extract<FlowSpec, { kind: "funnel" }>): Scene {
@@ -48,7 +44,15 @@ function funnel({ stages }: Extract<FlowSpec, { kind: "funnel" }>): Scene {
       shape: (
         <g transform={`translate(0 ${4 + i * pitch})`}>
           <rect width="340" height={pitch} fill="transparent" />
-          <rect x={161 - width / 2} y={2} width={width} height={Math.max(0, pitch - 4)} rx={radius} fill={colour(i)} />
+          <rect
+            x={161 - width / 2}
+            y={2}
+            width={width}
+            height={Math.max(0, pitch - 4)}
+            rx={radius}
+            fill={seriesColor(0)}
+            fill-opacity={1 - (0.52 * i) / Math.max(1, stages.length - 1)}
+          />
           <text x="73" y={pitch / 2 + 4} text-anchor="end">
             {short(id, 9)}
           </text>
@@ -62,7 +66,7 @@ function funnel({ stages }: Extract<FlowSpec, { kind: "funnel" }>): Scene {
       ),
     };
   });
-  return { nodes, links: [] };
+  return { nodes, links: [], guides: <path d="M161 4v184" stroke={grid} stroke-dasharray="2 3" opacity="var(--plot-grid, 1)" /> };
 }
 
 function trace({ spans, unit }: Extract<FlowSpec, { kind: "trace" }>): Scene {
@@ -73,14 +77,12 @@ function trace({ spans, unit }: Extract<FlowSpec, { kind: "trace" }>): Scene {
   const pitch = 164 / Math.max(spans.length, 1);
   const guides = (
     <g fill={muted}>
+      <path d="M102 23v162M157 23v162M212 23v162M267 23v162M322 23v162" stroke={grid} opacity="var(--plot-grid, 1)" stroke-dasharray="2 3" />
       {[0, 0.5, 1].map((t) => (
-        <g key={t} transform={`translate(${102 + 220 * t} 0)`}>
-          <path d="M0 23v162" stroke="var(--border)" opacity="var(--plot-grid, 1)" stroke-dasharray="3 3" />
-          <text y="15" text-anchor={t === 1 ? "end" : "middle"}>
-            {Number((min + t * (max - min)).toFixed(2))}
-            {unit}
-          </text>
-        </g>
+        <text key={t} x={102 + 220 * t} y="15" text-anchor={t === 1 ? "end" : "middle"}>
+          {Number((min + t * (max - min)).toFixed(2))}
+          {unit}
+        </text>
       ))}
     </g>
   );
@@ -107,8 +109,8 @@ function trace({ spans, unit }: Extract<FlowSpec, { kind: "trace" }>): Scene {
             width={Math.max(0, x(end) - x(start))}
             height={pitch * 0.56}
             rx={radius}
-            fill={critical ? colour(1) : colour(2)}
-            opacity={critical ? 1 : 0.55}
+            fill={critical ? seriesColor(1) : seriesColor(2)}
+            opacity={critical ? 1 : 0.75}
           />
           {critical && <path d={`M${x(start)} ${y + pitch * 0.83}H${x(end)}`} stroke={ink} stroke-width={stroke} />}
         </g>
@@ -129,7 +131,7 @@ function network(spec: Extract<FlowSpec, { nodes: readonly Position[] }>): Scene
     const middle = (a.x + b.x) / 2;
     const sign = b.x >= a.x ? 1 : -1;
     const d = directed ? `M${a.x} ${a.y}C${middle} ${a.y} ${middle} ${b.y} ${b.x - sign * 12} ${b.y}m${-sign * 5} -4l${sign * 5} 4l${-sign * 5} 4` : `M${a.x} ${a.y}L${b.x} ${b.y}`;
-    links.push({ source, target, shape: <path d={d} stroke={muted} stroke-width={stroke} opacity=".72" fill="none" stroke-linecap="round" stroke-linejoin="round" /> });
+    links.push({ source, target, shape: <path d={d} stroke={muted} stroke-width={stroke} opacity=".58" fill="none" stroke-linecap="round" stroke-linejoin="round" /> });
   }
   const nodes = spec.nodes.map(({ id }, i) => {
     const neighbours = links.flatMap((edge) => (edge.source === id ? [edge.target] : !directed && edge.target === id ? [edge.source] : []));
@@ -139,10 +141,10 @@ function network(spec: Extract<FlowSpec, { nodes: readonly Position[] }>): Scene
       detail: id + (neighbours.length ? (directed ? " → " : " · ") + neighbours.join(", ") : ""),
       shape: (
         <g transform={`translate(${x} ${y})`}>
-          <circle r="14" fill="transparent" />
-          <circle r="9" fill={colour(i)} stroke={bg} stroke-width="2" />
-          <circle r="3" fill={bg} />
-          <text y="24" text-anchor="middle" fill={ink}>
+          <circle r="14" fill={seriesColor(i)} fill-opacity="var(--plot-fill, .18)" />
+          <circle r="9" fill={seriesColor(i)} stroke={paper} stroke-width="2" />
+          <circle r="3" fill={paper} />
+          <text y="24" text-anchor="middle" stroke="none">
             {short(id, 8)}
           </text>
         </g>
@@ -154,7 +156,7 @@ function network(spec: Extract<FlowSpec, { nodes: readonly Position[] }>): Scene
 
 function sankey({ stages, links }: Extract<FlowSpec, { kind: "sankey" }>): Scene {
   const slots = new Map<string, { stage: number; colour: string; in: number; out: number; x: number }>();
-  stages.forEach((stage, i) => stage.forEach((id, j) => slots.set(id, { stage: i, colour: colour(i + j), in: 0, out: 0, x: 6 + (i * 318) / Math.max(1, stages.length - 1) })));
+  stages.forEach((stage, i) => stage.forEach((id, j) => slots.set(id, { stage: i, colour: seriesColor(i + j), in: 0, out: 0, x: 6 + (i * 318) / Math.max(1, stages.length - 1) })));
   const transfers = links.filter((link) => {
     const a = slots.get(link.source),
       b = slots.get(link.target);
@@ -183,7 +185,7 @@ function sankey({ stages, links }: Extract<FlowSpec, { kind: "sankey" }>): Scene
         shape: (
           <g transform={`translate(${slot.x} ${y})`}>
             <rect width="10" height={h} fill={slot.colour} rx={radius} />
-            <text x={end ? -5 : 15} y={h / 2 + 4} text-anchor={end ? "end" : "start"} fill={ink}>
+            <text x={end ? -5 : 15} y={h / 2 + 4} text-anchor={end ? "end" : "start"} stroke="none">
               {short(id)}
             </text>
           </g>
@@ -243,7 +245,7 @@ function chord({ groups, links }: Extract<FlowSpec, { kind: "chord" }>): Scene {
       detail: `${id} · ${sector.sum}`,
       shape: (
         <g>
-          <path d={path} fill="none" stroke-width="10" stroke={colour(i)} />
+          <path d={path} fill="none" stroke-width="10" stroke={seriesColor(i)} />
           <text x={170 + 85 * Math.cos(mid)} y={100 + 84 * Math.sin(mid)} text-anchor={Math.abs(Math.cos(mid)) < 0.3 ? "middle" : Math.cos(mid) > 0 ? "start" : "end"} fill={ink}>
             {short(id)}
           </text>
@@ -255,6 +257,7 @@ function chord({ groups, links }: Extract<FlowSpec, { kind: "chord" }>): Scene {
     const a = sectors.get(source)!,
       b = sectors.get(target)!;
     const size = weight * scale;
+    const color = seriesColor(groups.indexOf(source));
     const d = `M${point(a.angle, 65)}${arc(a.angle, 65, size)}Q170 96 ${point(b.angle, 65)}${arc(b.angle, 65, size)}Q170 96 ${point(a.angle, 65)}Z`;
     a.angle += size;
     b.angle += size;
@@ -262,7 +265,7 @@ function chord({ groups, links }: Extract<FlowSpec, { kind: "chord" }>): Scene {
       source,
       target,
       shape: (
-        <path d={d} fill={colour(groups.indexOf(source))} fill-opacity="var(--plot-fill, .18)" stroke={colour(groups.indexOf(source))} stroke-width=".7">
+        <path d={d} fill={color} fill-opacity="var(--plot-fill, .18)" stroke={color} stroke-width=".7">
           <desc>
             {source} ↔ {target} · {weight}
           </desc>
@@ -325,40 +328,27 @@ export function FlowChart({ spec, label, focus }: FlowChartProps) {
     };
   }, [active, outline, input, nodes, links]);
   if (!nodes.length) return <p>{label} · No data</p>;
-  const motion = "motion-safe:transition-opacity motion-safe:duration-(--plot-duration) cursor-pointer";
+  const motion = fade + " cursor-pointer";
   return (
-    <figure class="w-full min-w-0 text-center" onKeyDown={inspect.escape}>
-      <svg role="img" tabIndex={-1} aria-label={label} class="w-full max-h-52" viewBox="0 0 340 192" direction="ltr" font-size="13" fill={ink}>
+    <figure class="grid w-full min-w-0 grid-cols-1 gap-2 text-center tabular-nums" onKeyDown={inspect.escape}>
+      <svg {...plotImage("max-h-52")} {...inspect.marks} aria-label={label} viewBox="0 0 340 192" direction="ltr" font-size="13" fill={ink}>
         {guides}
         {links.map((line, i) => (
-          <g
-            key={JSON.stringify([line.source, line.target])}
-            class={motion}
-            opacity={bindings.links[i]!}
-            {...inspect.target(line.source)}
-            onClick={() => inspect.toggle(line.source)}
-          >
+          <g key={JSON.stringify([line.source, line.target])} class={motion} opacity={bindings.links[i]!} data-chart-mark={line.source}>
             {line.shape}
           </g>
         ))}
         {nodes.map((node, i) => (
-          <g
-            key={node.id}
-            class={motion}
-            opacity={bindings.nodes[i]!.opacity}
-            font-weight={bindings.nodes[i]!.weight}
-            {...inspect.target(node.id)}
-            onClick={() => inspect.toggle(node.id)}
-          >
+          <g key={node.id} data-chart-mark={node.id} class={motion} opacity={bindings.nodes[i]!.opacity} font-weight={bindings.nodes[i]!.weight}>
             <desc>{node.detail}</desc>
             {node.shape}
           </g>
         ))}
       </svg>
-      <figcaption>
+      <figcaption class="min-w-0">
         <select
           aria-label={`Focus on ${label}`}
-          class="max-w-full truncate rounded-md border bg-background px-2 py-1 text-xs text-foreground"
+          class="h-8 w-full min-w-0 truncate rounded-md border bg-background px-2 text-xs text-foreground focus-visible:ring-2 focus-visible:ring-ring"
           value={bindings.value}
           onBlur={inspect.leave}
           onChange={(event) => inspect.choose(event.currentTarget.value || null)}

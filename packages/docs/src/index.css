@@ -1,6 +1,17 @@
 @import "tailwindcss" source(none);
 @import "@0xjimmy/preact-ui-components/styles/globals.css";
 
+/* Match the pointer and keyboard policy in main.tsx for all app controls. */
+@custom-variant focus-visible (&:focus-visible:not(:where([data-pointer-focus])));
+
+@layer base {
+  /* Chromium can draw a native SVG outline even without :focus-visible. */
+  :focus:not(:focus-visible),
+  :focus[data-pointer-focus] {
+    outline: none;
+  }
+}
+
 @font-face {
   font-family: "Geist";
   font-style: normal;

@@ -64,7 +64,7 @@ const examples: readonly ChartExample[] = [
       ],
     },
   ),
-  example("calendar", "Calendar heatmap", "Each column starts on Monday in UTC. A pale cell means zero commits. A slash means no data.", "Daily commits in April and May 2026", {
+  example("calendar", "Calendar heatmap", "Weeks start on Monday in UTC. A slash marks a day with no data.", "Daily commits in April and May 2026", {
     kind: "calendar",
     unit: " commits",
     start: "2026-04-01",
@@ -132,26 +132,20 @@ const examples: readonly ChartExample[] = [
       0,
     ],
   }),
-  example(
-    "retention",
-    "Retention triangle",
-    "Read across each signup month to see the percentage still active. Blank cells are future months.",
-    "Monthly user retention by signup month",
-    {
-      kind: "retention",
-      unit: "%",
-      domain: [0, 100],
-      columns: ["M0", "M1", "M2", "M3", "M4", "M5"],
-      rows: [
-        { id: "Jan", values: [100, 78, 63, 51, 45, 41] },
-        { id: "Feb", values: [100, 66, 55, 46, 39] },
-        { id: "Mar", values: [100, 71, 65, 61] },
-        { id: "Apr", values: [100, 82, 73] },
-        { id: "May", values: [100, 88] },
-        { id: "Jun", values: [100] },
-      ],
-    },
-  ),
+  example("retention", "Retention triangle", "M0 is the signup month. A slash marks missing data. Blank cells are future months.", "Monthly user retention by signup month", {
+    kind: "retention",
+    unit: "%",
+    domain: [0, 100],
+    columns: ["M0", "M1", "M2", "M3", "M4", "M5"],
+    rows: [
+      { id: "Jan", values: [100, 78, 63, 51, 45, 41] },
+      { id: "Feb", values: [100, 66, null, 46, 39] },
+      { id: "Mar", values: [100, 71, 65, 61] },
+      { id: "Apr", values: [100, 82, 73] },
+      { id: "May", values: [100, 88] },
+      { id: "Jun", values: [100] },
+    ],
+  }),
   example("timeline", "State timeline", "Track service status over 24 hours in UTC. Dashed gaps show when monitoring stopped.", "Regional service status by UTC hour", {
     kind: "timeline",
     unit: " h",
@@ -210,7 +204,7 @@ const examples: readonly ChartExample[] = [
   example(
     "horizon",
     "Horizon rows",
-    "Each darker band adds 100 ms to the response time. Inspect a 30-minute period for its exact value.",
+    "Each additional band adds 100 ms to the response time. Inspect a 30-minute period for its exact value.",
     "Service response time by half hour in UTC",
     {
       kind: "horizon",

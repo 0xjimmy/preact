@@ -2,7 +2,7 @@
 
 Open the [gallery](http://localhost:5173/charts). Each card has a link in its title. Use that link to share a specific example for review. The examples use local data.
 
-Use [design](design.md) and [testing](testing.md). This first version is for visual and interaction review. The overview uses live family plots. Each title links to a family. Keep the public Chart and Sparkline APIs compatible. No release or performance tuning yet.
+Use [design](design.md) and [testing](testing.md). This first version is for visual and interaction review. The overview uses live family plots. Each title links to a family. Keep the public Chart and Sparkline APIs compatible. Use the measurements below to check changes before release.
 
 ## Shared contract
 
@@ -14,7 +14,7 @@ Use [design](design.md) and [testing](testing.md). This first version is for vis
 
 ## Review the interactions
 
-- The editor owns the settings for the current browser tab. Select Custom to change the five series colors. Reset plot restores the chart defaults. The site theme has its own setting.
+- The editor owns the settings for the current browser tab. Select Custom to change the five series colors. Reset plot restores the chart defaults. The site theme has its own setting. Select Theme in the palette list to use the site colors. The other presets use different colors for light and dark backgrounds. Open Interactions to change inspection and navigation. The Copy settings link opens a TSX example that follows the editor.
 - Each card has a [ChartSurface](../packages/ui/src/components/ui/charts/options.tsx). This wrapper positions the tooltip and supplies hover and zoom preferences to child plots. A plot can use a signal from its caller for selection. Its label and guide can change while the other cards stay still. Static sparklines have no pointer target.
 - Set `<ChartSurface guide="auto">` to show the line and point on hover, touch or keyboard inspection. Use `guide="always"` to keep them visible or `guide="off"` to hide them. The setting accepts a signal. It applies to trends, layer plots and inspectable sparklines. The cell border in a time grid has a separate purpose.
 - Test a click, an arrow key, a second click and Tab on the same plot. Only keyboard navigation shows the outer focus indicator. [Plot focus](../packages/ui/src/components/ui/charts/focus.ts) preserves native focus and pointer capture. A drag on a plot must leave adjacent text unselected.
@@ -33,6 +33,16 @@ Use [design](design.md) and [testing](testing.md). This first version is for vis
 - Set `motion={false}` on the surface to turn transitions off. Respect the user’s reduced motion setting. Update a direct manipulation immediately. Do not interpolate path commands across window changes or missing samples.
 - Each family page has an API reference, shared settings and a Data and Code panel for each example. Copy examples use the installed paths. Select the matching family in the installer.
 
+## Shared rendering rules
+
+- The editor changes the CSS variables on a single ancestor. A palette change must leave each card DOM tree unchanged. The API example and syntax highlighter mount only when the reader opens Shared settings.
+- Use [SeriesKey](../packages/ui/src/components/ui/charts/legend.tsx) for a series key and the [style helpers](../packages/ui/src/components/ui/charts/style.ts) for the palette and motion. Keep a hidden series in the legend with its original color. Pass a signal of hidden IDs to share its state. A mark preview and a saved selection use different signals.
+- Use [mark selection](../packages/ui/src/components/ui/charts/mark-selection.ts) once per plot. Put `data-chart-mark` on a mark or its group. Spread `inspect.marks` on the SVG. For custom activation such as drill-down or globe rotation, use `inspect.previewEvents` and keep the activation handler. A click pins the mark. Escape clears the pin. Keyboard controls and the native select remain available.
+- The map binds the region highlight, value and accessible reading to the current ID. A region change must keep paths, labels and options in place. The brush caches the overview by samples and variant. Pass a new sample array when the data changes.
+- The trend cursor owns the current time. A keyboard step changes only the range input, guide and legend values. The plotted paths and adjacent cards must stay unchanged. The benchmark records this separately from the Data panel.
+- Keep live time and the displayed range separate. A feed with a constant span moves the local range by the elapsed time. A shared range keeps the times set by its owner. A layer toggle preserves the scale and path data in LayerPlot.
+- Give gradients an ID from `useId` and share the ramp across disconnected runs of one series. Each series and each pane needs a unique ID among its siblings. A change of scale must not animate a path between unrelated observations.
+
 ## Capture the review
 
 Run these checks in order. The first run provides measurements for review. It does not set acceptance thresholds.
@@ -41,7 +51,8 @@ Run these checks in order. The first run provides measurements for review. It do
 bun run check
 bun bench/charts.ts
 bun bench/chart-gestures.ts
+bun bench/chart-focus.ts
 bun bench chart-trends chart-comparison chart-targets chart-composition chart-distributions chart-relationships chart-time-grids chart-flows chart-geography chart-markets chart-interaction chart-spatial chart-sparklines
 ```
 
-The [page checks](../bench/charts.ts) save a contact sheet and page measurements in `bench/results/charts`. The [gesture checks](../bench/chart-gestures.ts) use Chromium with emulated touch. The component inspector opens and closes Data on the first example in each family. Its render and mutation counts apply to that action. They do not measure a continuous feed.
+The [page checks](../bench/charts.ts) save a contact sheet and page measurements in `bench/results/charts`. The [gesture checks](../bench/chart-gestures.ts) use Chromium with emulated touch. The [focus checks](../bench/chart-focus.ts) click each example, use the keyboard, click again and tap at a narrow width. They also test a chart footer and a control outside the charts. Open `focus.json` for the targets and results. The component inspector opens and closes Data on the first example in each family. Its render and mutation counts apply to that action. They do not measure a continuous feed.

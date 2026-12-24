@@ -1,5 +1,6 @@
+import { ink, markMotion, muted, paper, radius, seriesColor } from "./style";
 import { labelInk } from "./labels";
-import { plotFocus, plotOutline } from "./focus";
+import { plotFocus, plotImage, plotOutline } from "./focus";
 import { useMarkSelection } from "./mark-selection";
 import { batch, computed, useSignal } from "@preact/signals";
 import { useMemo, useRef } from "preact/hooks";
@@ -17,10 +18,6 @@ export type CompositionChartProps = { label: string; data: Reactive<readonly Com
 type Part = { id: string; label: string; value: number; children: Part[] };
 
 const total = (parts: Part[]) => parts.reduce((sum, part) => sum + part.value, 0);
-const color = (index: number) => `var(--chart-${1 + (index % 5)})`;
-const radius = "var(--plot-radius, 4)";
-const background = "var(--background)";
-const foreground = "var(--foreground)";
 const percent = (share: number) => `${Number((share * 100).toFixed(1))}%`;
 
 function weigh(rows: readonly CompositionPart[]): Part[] {
@@ -100,26 +97,26 @@ function marks(type: CompositionChartProps["type"], parts: Part[], inner: number
       return cells[i]!.map((n) => <rect key={n} x={3 + (n % 10) * 19.6} y={179.4 - Math.floor(n / 10) * 19.6} width={17.6} height={17.6} rx={radius} />);
     }
     if (type === "split") {
-      return <rect x={3 + 314 * start} y={4} width={314 * share} height={32} rx={radius} />;
+      return <rect class={markMotion} x={3 + 314 * start} y={7} width={314 * share} height={26} rx={radius} />;
     }
     if (type === "treemap") {
       const box = boxes[i]!;
       const children = tiles(part.children, box);
       return (
         <>
-          <rect {...box} rx={radius} />
+          <rect class={markMotion} {...box} rx={radius} />
           {children.map((tile, j) => {
             const child = part.children[j]!;
             return (
-              <rect key={child.id} {...tile} rx={radius} fill={background} fill-opacity={j % 2 ? "var(--plot-fill, .18)" : 0}>
+              <rect key={child.id} class={markMotion} {...tile} rx={radius} fill={paper} fill-opacity={j % 2 ? "var(--plot-fill, .18)" : 0}>
                 <desc>
                   {child.label} · {child.value}
                 </desc>
               </rect>
             );
           })}
-          {box.width > 52 && box.height > 26 && (
-            <text fill={labelInk(color(i))} x={box.x + box.width / 2} y={box.y + box.height / 2 + 5}>
+          {!children.length && box.width > 66 && box.height > 30 && (
+            <text fill={labelInk(seriesColor(i))} stroke="none" x={box.x + box.width / 2} y={box.y + box.height / 2} dominant-baseline="central">
               {percent(share)}
             </text>
           )}
@@ -127,15 +124,15 @@ function marks(type: CompositionChartProps["type"], parts: Part[], inner: number
       );
     }
     const sun = type === "sunburst" && part.children.length > 0;
-    const [x, y] = point(start + share / 2, 61);
+    const [x, y] = type === "pie" ? point(start + share / 2, 61) : [];
     return (
       <>
-        <path d={sector(start, share, inner, sun ? 61 : 96)} />
+        <path class={markMotion} d={sector(start, share, inner, sun ? 61 : 96)} />
         {sun &&
           shares(part.children).map(
             ({ part: child, start: offset, share: fraction }, j) =>
               fraction > 0 && (
-                <path key={child.id} d={sector(start + share * offset, share * fraction, 61, 96)} fill-opacity={j % 2 ? 0.55 : 0.8}>
+                <path key={child.id} class={markMotion} d={sector(start + share * offset, share * fraction, 61, 96)} fill-opacity={j % 2 ? 0.55 : 0.8}>
                   <desc>
                     {child.label} · {child.value}
                   </desc>
@@ -143,7 +140,7 @@ function marks(type: CompositionChartProps["type"], parts: Part[], inner: number
               ),
           )}
         {type === "pie" && share >= 0.14 && (
-          <text fill={labelInk(color(i))} x={x} y={y + 5}>
+          <text fill={labelInk(seriesColor(i))} stroke="none" x={x} y={y} dominant-baseline="central">
             {percent(share)}
           </text>
         )}
@@ -180,14 +177,9 @@ export function CompositionChart(props: CompositionChartProps) {
     return {
       value: computed(() => selected.value?.value ?? sum),
       share: computed(() => (selected.value ? percent(selected.value.value / sum) : "Total")),
-      parts: parts.map((part) => ({
-        stroke: computed(() => (outline && selected.value === part ? foreground : background)),
-        width: computed(() => (outline && selected.value === part ? "var(--plot-stroke, 2)" : type === "waffle" ? 0 : 1.5)),
-        active: computed(() => (selected.value === part ? "" : undefined)),
-        pressed: computed(() => pin.value === part.id),
-      })),
+      parts: parts.map((part) => ({ active: computed(() => (selected.value === part ? "" : undefined)), pressed: computed(() => pin.value === part.id) })),
     };
-  }, [parts, active, pin, outline, sum, type]);
+  }, [parts, active, pin, sum]);
   if (!sum || !Number.isFinite(sum)) return <p role="status">{label} · No positive values</p>;
 
   function navigate(ids: string[]) {
@@ -207,6 +199,7 @@ export function CompositionChart(props: CompositionChartProps) {
   return (
     <figure
       ref={figure}
+      {...inspect.previewEvents}
       onKeyDown={inspect.escape}
       tabIndex={-1}
       aria-label={label}
@@ -235,25 +228,26 @@ export function CompositionChart(props: CompositionChartProps) {
       )}
       <div class={wide ? "grid gap-3" : "grid grid-cols-[minmax(0,1.3fr)_minmax(7rem,1fr)] items-center gap-2"}>
         <svg
-          role="img"
-          tabIndex={-1}
+          {...plotImage(outline ? "[&>g[data-active]]:stroke-foreground [&>g[data-active]]:[stroke-width:var(--plot-stroke,2)]" : "")}
           aria-label={label}
-          class="w-full"
-          height={type === "split" ? 52 : type === "treemap" ? 120 : 188}
+          height={type === "split" ? 40 : type === "treemap" ? 144 : 188}
           viewBox={type === "split" ? "0 0 320 40" : type === "treemap" ? "0 0 320 140" : "0 0 200 200"}
           preserveAspectRatio={type === "split" ? "none" : "xMidYMid meet"}
           text-anchor="middle"
-          font-size="16"
+          direction="ltr"
+          font-size="15"
           font-weight="600"
         >
           {parts.map((part, i) => (
             <g
               key={part.id}
-              fill={color(i)}
-              stroke={bindings.parts[i]!.stroke}
-              stroke-width={bindings.parts[i]!.width}
-              class="cursor-pointer motion-safe:transition-[stroke] motion-safe:duration-[var(--plot-duration,180ms)] [&_text]:pointer-events-none [&_text]:stroke-none"
-              {...inspect.target(part.id)}
+              fill={seriesColor(i)}
+              stroke={paper}
+              stroke-width={type === "waffle" ? 0 : 2}
+              stroke-linejoin="round"
+              data-active={bindings.parts[i]!.active}
+              class="cursor-pointer motion-safe:transition-[stroke] motion-safe:duration-[var(--plot-duration,180ms)] [&_text]:pointer-events-none"
+              data-chart-mark={part.id}
               onClick={() => activate(part)}
             >
               <desc>
@@ -263,11 +257,11 @@ export function CompositionChart(props: CompositionChartProps) {
             </g>
           ))}
           {type === "donut" && inner >= 44 && (
-            <g fill={foreground} pointer-events="none">
+            <g fill={ink} pointer-events="none">
               <text x="100" y="100" font-size="24">
                 {bindings.value}
               </text>
-              <text x="100" y="122" font-weight="400" fill="var(--muted-foreground)">
+              <text x="100" y="122" font-weight="400" fill={muted}>
                 {bindings.share}
               </text>
             </g>
@@ -282,17 +276,16 @@ export function CompositionChart(props: CompositionChartProps) {
                   type="button"
                   disabled={part.value === 0}
                   aria-pressed={drill || !inspect.selection ? undefined : bindings.parts[i]!.pressed}
-                  class="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 rounded-md p-1 text-start enabled:cursor-pointer data-[active]:bg-muted focus-visible:outline-2"
+                  class="grid w-full grid-cols-[auto_minmax(0,1fr)] items-center gap-x-1.5 rounded-md p-1.5 text-start enabled:cursor-pointer data-[active]:bg-muted focus-visible:outline-2 disabled:opacity-50 motion-safe:transition-colors motion-safe:duration-[var(--plot-duration,180ms)]"
                   data-active={bindings.parts[i]!.active}
                   onClick={() => activate(part)}
-                  {...inspect.target(part.id)}
-
+                  data-chart-mark={part.id}
                   onFocus={(event) => {
                     if (event.currentTarget.matches(":focus-visible")) inspect.preview.value = part.id;
                   }}
                   onBlur={inspect.leave}
                 >
-                  <span class="size-2.5 rounded-sm" style={{ background: color(i) }} />
+                  <span class="size-2 rounded-full" style={{ background: seriesColor(i) }} />
                   <span class="truncate font-medium">
                     {part.label}
                     {drill && <span aria-hidden="true"> +</span>}
